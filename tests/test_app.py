@@ -1,0 +1,122 @@
+"""Checks for Pixel Pet. Run from anywhere:
+
+    pip install playwright pillow && playwright install chromium
+    python3 tests/test_app.py            # all checks, about 3 minutes
+    python3 tests/test_app.py poses      # only those whose name contains "poses"
+
+Pictures go to tests/out/ (not in git). LOOK AT THEM: most bugs in this app are visible, not thrown.
+The app's own names (s, me, cat, pal, run, act, pass ...) are global in the page, so a test can use them in evaluate().
+"""
+import http.server, os, sys, threading, functools, inspect
+from playwright.sync_api import sync_playwright
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "tests", "out"); os.makedirs(OUT, exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=server.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{server.server_port}/"
+PETS = ["cat", "dog", "horse", "bear", "bunny", "cow"]
+GOOD = "s.v={food:5,fun:4.5,study:4.5,rest:5,clean:5,health:4.9};s.asleep=false;s.poops=[];s.due=[];s.dust=[];s.crumbs=[];s.poopAt=Date.now()+9e8;s.dustAt=Date.now()+9e8;wantsPoop=false;0;"
+HOLD = "run((function*(){cat.x=W/2;cat.y=floorY(.62);cat.flip=false;face({pose:'sit',eyes:'open',mouth:'smile',tail:'up'});%s;yield* wait(999)})());0"
+errors, failed = [], []
+
+def page(b, when="2026-12-16T13:00", w=390, h=844, scale=1, **kw):
+    """A page whose clock starts at `when` (local time in Los Angeles) and runs on from there. __skew jumps ahead, in ms."""
+    c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=scale, timezone_id="America/Los_Angeles", locale="en-US", service_workers="block", **kw); g = c.new_page()
+    g.on("pageerror", lambda e: errors.append(str(e)[:300]))
+    g.add_init_script("{const R=Date,off=new R('%s').getTime()-R.now();window.__skew=0;Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+off+__skew)} static now(){return R.now()+off+__skew}}}" % when)
+    g.goto(URL); g.evaluate(GOOD); g.wait_for_timeout(300); return g
+def check(ok, text): print(("  ok    " if ok else "  FAIL  ") + text); failed.append(text) if not ok else None
+def sheet(name, shots, cols, size):
+    s = Image.new("RGB", (cols * size[0], -(-len(shots) // cols) * size[1]))
+    for i, f in enumerate(shots): s.paste(Image.open(f).convert("RGB").resize((size[0] - 4, size[1] - 4)), (i % cols * size[0], i // cols * size[1]))
+    s.save(os.path.join(OUT, name + ".png")); print("  look:  tests/out/" + name + ".png")
+def shot(g, shots, clip=None): f = os.path.join(OUT, f"_{len(shots)}.png"); g.screenshot(path=f, **({"clip": clip} if clip else {})); shots.append(f)
+def done(g, script, sec=60):
+    g.evaluate("window.__fin=0;run((function*(){yield* %s;__fin=1;yield* wait(999)})());0" % script)
+    try: g.wait_for_function("__fin", timeout=sec * 1000); return True
+    except Exception: return False
+
+def test_versions(b):
+    a = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read().split("VERSION = ")[1].split(";")[0]; c = open(os.path.join(ROOT, "sw.js")).read().split('"pixel-pet-')[1].split('"')[0]
+    check(a == c, f"VERSION in index.html ({a}) and CACHE in sw.js ({c}) are the same")
+
+def test_rooms(b):
+    shots = []
+    for when in ("2026-12-16T13:00", "2026-12-16T20:00", "2027-02-13T13:00", "2027-03-27T13:00", "2027-07-04T21:30", "2026-10-30T20:00", "2027-05-10T13:00", "2027-05-10T21:30"):
+        g = page(b, when); g.evaluate(HOLD % ""); g.wait_for_timeout(1500); shot(g, shots); print("  ", when, "holiday:", g.evaluate("holiday(Date.now())") or "none", "dark:", g.evaluate("isDark(Date.now())")); g.close()
+    sheet("rooms", shots, 4, (264, 571))
+
+def test_homes(b):
+    shots = []
+    for when in ("2027-05-10T13:00", "2027-05-10T22:00"):
+        g = page(b, when); g.evaluate("s.asleep=false;" + HOLD % "")
+        for h in g.evaluate("Object.keys(HOMES)"): g.evaluate(f"s.home='{h}';s.touch=Date.now();0"); g.wait_for_timeout(2300); shot(g, shots)
+        g.close()
+    sheet("homes", shots, 6, (200, 432))
+
+def test_poses(b):
+    g = page(b, scale=2); g.evaluate("s.deco='off';0"); shots = []; clip = {"x": 85, "y": 420, "width": 220, "height": 220}
+    for pet in PETS:
+        for set_ in ("", "cat.pose='walk0'", "cat.pose='eat0';cat.eyes='down'", "cat.pose='loaf';cat.eyes='shut'", "cat.pose='wave0'", "cat.pose='back'", "cat.arms=[2,2]", "cat.arms=[2,0];cat.light=true;cat.lean=.1", "cat.specs=true;book=true;cat.eyes='down'", "cat.broom=true;cat.pose='wave1'"):
+            g.evaluate(f"s.pet='{pet}';" + HOLD % set_); g.wait_for_timeout(120); shot(g, shots, clip)
+    sheet("poses", shots, 10, (150, 150)); g.close()
+
+def test_buttons(b):
+    g = page(b); key = lambda t: g.locator("nav button", has_text=t)
+    for label, k, low in (("Feed", "food", 2), ("Wash", "clean", 1.5), ("Heal", "health", 1)):
+        g.evaluate(GOOD + f"s.v.{k}={low};ui()"); key(label).click(); check(g.evaluate(f"s.v.{k}") > low + .5, f"{label} raises {k}"); g.wait_for_timeout(300)
+    g.evaluate(GOOD + "s.v.rest=1;ui()"); key("Sleep").click(); check(g.evaluate("s.asleep"), "Sleep puts him to bed"); key("Wake").click(); check(not g.evaluate("s.asleep"), "Wake gets him up")
+    g.evaluate(GOOD + "s.v.health=1;ui()"); key("Study").click(); check(not g.evaluate("!!s.school"), "a sick pet does not go to school")
+    g.evaluate(GOOD); g.locator("#gear").click(); g.wait_for_timeout(500); g.screenshot(path=os.path.join(OUT, "settings.png")); g.locator("#done").click(); g.close()
+
+def test_activities(b):
+    g = page(b)
+    for script, pre in (("dancing()", ""), ("training()", ""), ("reading()", ""), ("sweeping()", ""), ("dusting()", "s.dust=[[20,.5,1],[60,.6,2]];"), ("poking()", "s.v.fun=1;s.dust=[[50,.6,1]];"), ("inviting()", "s.v.fun=1.8;"), ("gazing()", ""), ("exploring()", ""), ("loving()", ""), ("crying()", "s.v.fun=.2;"), ("eating(false)", ""), ("washing()", ""), ("healing()", ""), ("petted()", ""), ("pooping()", ""), ("eggHunt()", "")):
+        g.evaluate(GOOD + pre); before = g.evaluate("s.v.fun"); ok = done(g, script); check(ok, script + " ends")
+        if script == "dusting()": check(g.evaluate("s.dust.length") == 1, "he sweeps one dust bunny only")
+        if script == "poking()": check(g.evaluate("s.v.fun") <= before, "pushing dust around gives no Fun")
+    g.close()
+
+def test_toy(b):
+    g = page(b); g.evaluate(GOOD + "s.v.fun=1.5;run((function*(){yield* wait(999)})());ball.x=40;ball.y=floorY(.5);0"); g.wait_for_timeout(200)
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+ball.x/W*r.width,r.top+(ball.y-3)/H*r.height]})()"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0] + 40, q[1] - 90, steps=4); g.mouse.up(); g.wait_for_timeout(9000)
+    v = g.evaluate("s.v.fun"); check(1.5 < v < 1.9, f"a throw gives about a fifth of a mark (1.50 -> {v:.2f})"); g.close()
+
+def test_friend(b):
+    for name, v, plays in (("bored", "s.v.fun=.2", True), ("hungry", "s.v.food=1", False), ("sick", "s.v.health=.5", False)):
+        g = page(b); g.evaluate(GOOD + v + ";s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); f = g.evaluate("s.v.fun"); check(g.evaluate("!unhappy()") == plays, f"{name}: {'plays' if plays else 'does not play'} with a friend")
+        g.wait_for_timeout(10000); check(g.evaluate("s.v.fun") > f, f"{name}: Fun rises while the friend is there"); g.evaluate("act.friend();0"); g.wait_for_function("!pal", timeout=30000); check(True, f"{name}: the friend goes home"); g.close()
+
+def test_school(b):
+    g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;0"); g.wait_for_timeout(1200); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
+    check(not g.evaluate("fireOn()") and not g.evaluate("candleOn()"), "fire and candle are out while he is at school"); a = g.evaluate("s.v.study"); g.evaluate("for(let i=0;i<60;i++)pass(1000,Date.now(),false)"); check(abs(g.evaluate("s.v.study") - a - 1) < .1, "a mark of Smarts a minute")
+    g.evaluate("for(let i=0;i<180;i++)pass(1000,Date.now(),false)"); g.wait_for_function("!s.school", timeout=30000); check(g.evaluate("s.v.study") > 4.8 and g.evaluate("fireOn()"), "he comes home when Smarts are full, and the fire is lit again"); g.close()
+
+def test_balance(b):
+    """The pace of everything. Change these numbers on purpose only."""
+    g = page(b, "2026-12-16T13:00")
+    sim = """([h0,mins,away,v])=>{const N=40,a={};let sum={};for(let k=0;k<N;k++){const D=new Date();D.setHours(h0,0,0,0);s.poops=[];s.dust=[];s.due=[];s.poopAt=0;s.dustAt=0;s.school=null;s.asleep=false;s.fat=0;s.touch=+D;s.v={food:5,fun:5,study:5,rest:5,clean:5,health:5,...v};for(let i=0;i<mins;i++){if(!away)s.touch=+D+i*60000;pass(60000,+D+i*60000,away)}for(const q in s.v)sum[q]=(sum[q]||0)+s.v[q]/N;sum.poop=(sum.poop||0)+s.poops.length/N;sum.dustBunnies=(sum.dustBunnies||0)+s.dust.length/N}wantsPoop=false;for(const q in sum)a[q]=+sum[q].toFixed(1);return a}"""
+    for name, args in (("15 min open", [13, 15, False, {}]), ("1 h closed", [12, 60, True, {}]), ("3 h closed", [12, 180, True, {}]), ("8 h closed", [9, 480, True, {}]), ("night 22:00 to 7:30", [22, 570, True, {}])):
+        r = g.evaluate(sim, args); print("  ", name, r)
+        if name == "8 h closed": check(r["health"] > 2.1, "a working day alone does not make him sick")
+        if name.startswith("night"): check(1 <= r["poop"] <= 3 and 2 <= r["dustBunnies"] <= 5, "there is something to clean in the morning")
+    g.close()
+
+def test_upright(b):
+    shots = []
+    g = page(b, w=844, h=390, is_mobile=True, has_touch=True, screen={"width": 390, "height": 844}); g.evaluate("resize();0"); g.wait_for_timeout(500); shot(g, shots); check(g.evaluate("turn") != 0, "on a phone held sideways the app turns itself back"); sheet("sideways", shots, 1, (844, 390)); g.close()
+
+if __name__ == "__main__":
+    want = sys.argv[1:]; tests = [(n[5:], f) for n, f in list(globals().items()) if n.startswith("test_") and (not want or any(w in n for w in want))]
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        for n, f in tests:
+            print(n)
+            try: f(b)
+            except Exception as e: failed.append(n); print("  FAIL  ", str(e).split("\n")[0])
+        b.close()
+    for f in os.listdir(OUT):
+        if f.startswith("_"): os.remove(os.path.join(OUT, f))
+    check(not errors, "no errors in the page " + " | ".join(errors[:3])); print("\n" + ("FAILED: " + "; ".join(failed) if failed else "All good")); sys.exit(bool(failed))

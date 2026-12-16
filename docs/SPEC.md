@@ -1,0 +1,121 @@
+# Pixel Pet: the full specification (version 47)
+
+The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
+
+## 1. The app
+
+- Files: `index.html` (everything), `sw.js`, `manifest.webmanifest`, `icon-180.png`, `icon-192.png`, `icon-512.png`.
+- Installed with Safari, Share, Add to Home Screen. Standalone, portrait, colors `#FADCE0`. Status bar style `default`, `viewport-fit=cover`, no zoom, no text selection.
+- A phone does not let a web app lock its rotation, so on a phone held sideways (`pointer: coarse`, shorter side under 600) the app turns itself back with a CSS transform (`upright()`, class `turned`). Touch positions are turned too.
+- **Offline and updates:** `sw.js` answers from the network first (`cache: "no-cache"`), after 2.5 s or without a network from its cache. A new `CACHE` name installs the new version, removes only our own old caches (other apps share the github.io address), and the page saves and reloads once on `controllerchange`. It looks for an update each time the app is opened again. Registered only on `*.github.io` and `localhost`.
+- **Save:** the object `s` as JSON in `localStorage["pixelpet.v1"]`, every 5 s, after each action, and when the app is hidden.
+
+| Field of `s` | Meaning |
+| --- | --- |
+| `born`, `at`, `touch` | first start; last moment lived through; last time the owner touched anything |
+| `v` | the six needs, 0 to 5: `food, fun, study, rest, clean, health` |
+| `fat` | 0 to 5 |
+| `ill` | what made him sick: `food`, `fun` or `study` |
+| `asleep`, `school` | `school = {from, until, fire, candle}`; `until` is `OUT` (7e15) while he is there, 9e15 on his way |
+| `poops`, `due`, `poopAt` | `[x 0..1, y 0..1]` on the floor; times of those to come; next one without a meal |
+| `dust`, `dustAt`, `sweptAt` | `[x, floor 0..1, phase]`; time of the next; when he last swept one |
+| `crumbs`, `strain` | crumbs by the bowl; throws in a row |
+| `pet`, `home`, `spot`, `deco`, `wx`, `place`, `beeps`, `air` | settings (absent means the standard) |
+| `friend`, `nextPal`, `lastPal`, `lastVisit`, `lamp`, `fire`, `candle`, `sky` | visitor; lights switched by hand, each good until the next change of day and night; last weather answer |
+
+## 2. The screen
+
+- Canvas `#room` fills everything above the buttons. Art pixels: 76 wide (`W`), height `H` follows the phone, the floor starts at 56% (`horizon`). Device pixel ratio up to 3, no smoothing.
+- Top left: one word in 34 px bold (mood, or a short message for 2.2 s). Under it 5 small pixel marks for the need that matters now; for Fun they take the shape of the pet's toy. Top right: `Day 3, 9 lb` (kg outside the US), and under it `Fun 2 of 5`, or `Full in 2:15`, `Napping`, `Until morning`.
+- Buttons: Feed, Study, Sleep, Wash, Heal, Friend. Each is a disc with a pixel icon and a ring that shows its need. The one that he needs most nudges up and down, with a bold label. After an action small arrows rise over every ring that changed. Labels change: Wake, Home, Bye. Friend shows the head of the animal that will come. Heal is dim when health is full.
+- A gear at the bottom right of the room opens Settings.
+- Font: `ui-rounded, "SF Pro Rounded", system-ui`.
+
+## 3. Needs and time (`NEED`, `pass`, `catchUp`)
+
+`pass(ms, now, away)` moves time on. Open: every frame. Closed: `catchUp()` runs it minute by minute, at most 4 days.
+
+| Need (button) | One of 5 marks lasts, app open | While the app is closed |
+| --- | --- | --- |
+| Food (Feed) | 45 min | half speed |
+| Fun (Friend) | 5 min | x 0.025 |
+| Smarts (Study) | 6 min | x 0.04 |
+| Energy (Sleep) | 2.5 h | half speed |
+| Clean (Wash) | 75 min | half speed |
+| Health (Heal) | see below | x 0.1 |
+
+- **Night** is 22:00 to 7:00. He falls asleep by himself after 10 minutes without a touch, and needs run at x 0.12. A nap by day runs at x 0.5. Sleep gives 36 marks of Energy an hour (a full nap is 8 minutes) and costs 0.3 Fun a mark. By day he wakes when Energy is full.
+- **Health** falls by 0.8 a mark-hour always, plus 3 an hour for each of: Food 2 or less, Clean 2 or less or poop on the floor, Energy 2 or less while awake. (While closed, dirt does not count.) Plus 1/0.75 an hour when Food or Clean is 0, and 1 an hour when very fat (`fat` 4 or more). Only Heal raises it. Sick is 2 or less.
+- **Moods** in this order: At school, Asleep, sick (`Tummy ache`, `Worn out`, `Sick`), Starving or Hungry (Food 2 or less), Sleepy (Energy 1 or less), Pooped, Dirty (Clean 1 or less), `Playing` (Fun 2 or less with a friend), `Let's play!` (Fun 2 or less), Bored (Fun under 0.6), Puzzled (Smarts 1 or less), Chubby (`fat` 3 or more), Happy (no need under 2.2, average over 3, health over 3), Fine.
+- **Smart** (`clever()`) is Smarts 3.2 or more, **slow** (`slow()`) under 1.8.
+
+### What each button does
+
+| Button | Effect |
+| --- | --- |
+| Feed | Food +1, Clean -0.3, Energy -0.1, fat +0.4. With Food over 4.4: "Too full", Health -1, fat +1. Poop in 6 minutes |
+| Study | He takes his backpack and leaves by the left. A mark of Smarts a minute until full or until Home; each mark costs Energy 0.2, Food 0.12, Fun 0.35. A visitor leaves first. Not when sick ("Too sick"), Energy under 0.4 ("Too tired") or full ("Knows it all") |
+| Sleep / Wake | See above. "Not tired" when Energy is nearly full by day |
+| Wash | Clean +2.5, all poop and crumbs gone, Fun -0.5. Dust bunnies stay |
+| Heal | Health +3, Fun -0.5 |
+| Friend / Bye | Another animal visits, see 7 |
+
+Throwing the toy: when he catches it Fun +0.12 to 0.2 (more when smart), Energy -0.16, Clean -0.08, Food -0.08, fat -0.15. More than 16 in a row (one is forgiven every 45 s): "Too much", Health -1. Petting: Fun +0.02 below 4.
+
+Weight shown: the animal's own weight x (1 + 0.22 x fat). With fat 3 or more he is drawn round and walks slower.
+
+### Poop and dust bunnies
+
+- **Poop:** 6 minutes after a meal, and without one every 14 to 22 minutes (open), 2 to 3.5 hours (closed), 3 to 4.5 hours (asleep at night). While nobody is there it stops at 3; 5 is the most. A smart pet goes to a far corner and waves "Gotta go!" first; a slow one gives no warning and may go by his bed. On the floor it has flies. Tap it: Clean +0.75.
+- **Dust bunnies:** small gray balls of fluff with ears and eyes that blink and hop, anywhere on the floor except the bed, the bowl, the gear and each other. One every 6 to 12 minutes open, 45 to 80 closed, 110 to 170 asleep; all times x 0.55 when half smart and x 0.3 when slow. At most 5, 7 or 9; unattended 3, 4 or 5. A meal brings the next 3 minutes nearer, a catch 1 minute, a visitor makes them come 3 times as fast. Each takes Clean -0.2 an hour. Tap: "Poof!", Clean +0.12.
+- A smart pet sweeps up **one**, then leaves it for 10 minutes; a half smart one 20; a slow one never.
+
+## 4. What he does by himself (`idle`)
+
+In this order: school, sleep, poop; crying when unhappy (tears, broken hearts, a bubble with what he needs); lying ill; begging at the bowl; yawning; showing love when happy (comes to the front, closed happy eyes, hearts over his head); with Fun 2 or less pushing a dust bunny with his paw, with a plain or sad face and no gain; with Fun 3 or less bringing his toy and asking with a bubble, every 22 to 50 s. Otherwise one at random: walk, sit, lie, groom, look about, run, play with the toy, dance, lie by the fire, visit the things in the room, look out of the window (these two more often when smart), bat at the Christmas tree, look for eggs. Nothing long is started while Fun is 2 or less.
+
+Only when smart: **exercise** (a pair of blue dumbbells, 3 sets in a mixed order: press, curls, punch; each set costs Energy 0.12, Food 0.1, Clean 0.1, Health 0.06 and a little fat; not when one of them is 2.4 or less), **reading** (glasses, a book, pages turn, by the fire if it burns; Smarts +0.25), **sweeping** (crumbs first).
+
+Dance: 8 beats each of step, sway, hips and roll, in a mixed order, feet on the floor, one slow turn halfway, tune once.
+
+Smart also shows in: running to where the toy will land and bringing it back, no crumbs, where he poops, curiosity. Slow: misses throws, "?" bubbles, crumbs.
+
+## 5. Looks
+
+- Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body, tail and face, with a cache. Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
+- **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
+- **Room:** brick fireplace left with clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
+- **House colors** (`HOMES`): Blush (standard), Mint, Log cabin, Beach house, Lavender, Sherbet. Each is a set of [day, night] pairs.
+- **Day and night** follow the real sun: its height is worked out for the main city of the phone's time zone (`ZONES`), or the real place if "Use my location" is on (2 decimals, kept on the phone). Dark is below -3 degrees. In the dark lamp, candle, fire and string lights glow, and everything takes its night colors over 2 s.
+- The fire burns in the dark or when it is under 12 °C outside. Lamp, fire and candle can be tapped; that holds until day or night changes. While he is at school fire and candle are out, unless tapped, and come back when he does.
+
+## 6. Weather (`SKIES`, `outside`)
+
+Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
+
+## 7. Friends (`visiting`, `SCENES`)
+
+Another animal, never the same kind, comes in from the left. They greet, then by themselves talk in picture bubbles, toss the toy, play tag, rest together or sing, with pauses. With Fun 2 or less toss and tag come more often. Fun rises a mark in 4 minutes while he is there (9 an hour instead of 15 if something is wrong); Energy, Food -8 and -4 an hour, Clean -4. If my pet is hungry, sleepy, dirty or sick they do not play: the friend sits by him, sad, with broken hearts. If mine sleeps, the friend rests too. Bye: both wave. He goes home by himself when the app was closed for 30 minutes.
+
+## 8. Holidays (`HOLIDAYS`)
+
+By date, or one picked in Settings, or off. Each colors the string lights.
+
+| Holiday | When | What |
+| --- | --- | --- |
+| Christmas | Dec 1 to Jan 6 | tree in the right corner (window moves to x 33.5, lamp away), presents, garland on the mantel, two red stockings, Santa hat |
+| New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
+| Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
+| Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
+| Fourth of July | Jul 4, US phones only | colors, fireworks |
+| Halloween | Oct 15 to 31 | pumpkins that say Boo, spider, bats, witch hat |
+
+## 9. Sound (Web Audio, all made in code)
+
+- Starts after the first touch. Two sliders in Settings, "Beeps and voices" (`s.beeps`) and "Rain, wind and fire" (`s.air`), standard 0.5; loudness is (v / 0.5) to the power 1.5.
+- **Beeps:** square waves through a low pass at 900 Hz, peak gain 0.022. `deep()` lowers each tune by one factor so that its top note is 400 Hz or less.
+- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 20 to 50 s in a storm, 30% of them near. Asleep: all at 60%.
+
+## 10. Settings
+
+Animal, house colors, holiday decorations (By date, Off, or one), weather (Game, Real, or one kind), two volume sliders, Use my location, then what it is really like outside with sunrise and sunset, and the version number.

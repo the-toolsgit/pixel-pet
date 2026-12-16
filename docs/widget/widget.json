@@ -1,0 +1,31 @@
+{
+ "skill": "c088a724.c149feae",
+ "harness": "1.1",
+ "name": "Pixel Pet",
+ "prompt": "Can you make me a tamagotchi widget with this style? (picture: pale blue card, the word Hungry in bold, a row of small blue pixel fish, an orange pixel cat, a round navy button with a food bowl). But also sleep, play, heal, etc. It must move and animate. It should feel live like a real tamagotchi, not slow. Also add study. Study should make play go down, play should make shower and sleep go down, eat should make shower and sleep go down: a connection between actions overall. Something can also make him sick so he can be healed. Food should make the cat fat and lower health if too much, play should lower health if too much. The animal should poop also.",
+ "look": {
+  "level": 4,
+  "style": "Cat at its floor",
+  "idea": "How the cat feels and what it needs",
+  "hero": "the pixel cat, which walks, eats, jumps and naps on its floor",
+  "archetype": "picture",
+  "palette": "pale blue wall, mint floor, orange cat, navy ink; navy room in the evening and in dark mode",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 5
+  }
+ ]
+}

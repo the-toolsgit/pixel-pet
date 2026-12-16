@@ -1,0 +1,17 @@
+# Designs
+
+Open `index.html` here (through a local server or on the live site under `docs/designs/`) to see all options side by side, by day and at night.
+
+| Set | Files | State |
+| --- | --- | --- |
+| Christmas tree | `img/tree-window, -corner, -mantel, -front` | corner chosen, in the app |
+| House colors | `img/palette-*` | all but forest are in the app, blush is the standard |
+| Fully drawn | `img/painted-*`, `painted/scene.html` (call `render(true)` for night, `render(false)` for day: a PNG data URL) | rejected: too different |
+| More detail, still pixels | `img/look-0..3`, `prototypes/detail-looks.html?look=a`, `b`, `c` | open |
+| Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | open |
+
+The prototypes are copies of the app (detail looks from version 29, rugs from version 32) with the new drawing added. They keep their own save, `pixelpet.prototype`, and never touch the real pet. To use one, move its drawing code into the current `index.html`; do not copy the whole file back.
+
+In `detail-looks.html` the new code is `LOOK`, `rich()`, `stage()` and the parts behind `TEX` (texture), `LIT` (light) and `FINE` (half size pixels). In `rugs.html` it is `RUG`, `pile()` and one line in `paint()`.
+
+`../reference/` has pictures of the app as it is now (version 47): rooms and holidays, house colors, every animal in every pose, Settings.
