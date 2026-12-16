@@ -263,7 +263,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 80, LESSON = .9, VERSION = 15;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 80, LESSON = .9, VERSION = 16;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -550,11 +550,11 @@ function* crying() {   // the other side of loving: tears, and broken hearts ove
   cat.shake = 0; face({ eyes: unhappy() ? "sad" : "joy", mouth: unhappy() ? "sad" : "smile" }); yield* wait(1.5);
 }
 function* gazing() {   // at the window, seen from behind
-  yield* go(58 + rnd(-3, 3), floorY(.02)); cat.flip = false; cat.pose = "back"; const sees = weather.snow > .2 ? "star" : weather.rain > .2 ? "drop" : weather.wind > 22 ? "note" : isDark(Date.now()) ? "moon" : "sun";
+  yield* go(winX() + 13 + rnd(-3, 3), floorY(.02)); cat.flip = false; cat.pose = "back"; const sees = weather.snow > .2 ? "star" : weather.rain > .2 ? "drop" : weather.wind > 22 ? "note" : isDark(Date.now()) ? "moon" : "sun";
   for (let i = 0, k = pick([16, 22, 30]); i < k; i++) { cat.tail = i % 2 ? "up" : "down"; if (i % 8 === 3) tell(cat, i === 3 ? sees : pick(["?", "heart", "bulb", "note"]), 2.4); yield* wait(.9); if (wantsPoop || s.asleep) break; } cat.pose = "sit";
 }
 function* exploring() {   // he goes to see what things are
-  const [x, y, left] = pick([[lamp.x + 13, floorY(.02), true], [fire.x + 17, floorY(.03), true], [bowl.x - 17, bowl.y, false], [ball.x + (ball.x > W / 2 ? -14 : 14), ball.y, ball.x <= W / 2]]);
+  const [x, y, left] = pick([...(lampThere() ? [[lamp.x + 13, floorY(.02), true]] : []), [fire.x + 17, floorY(.03), true], [bowl.x - 17, bowl.y, false], [ball.x + (ball.x > W / 2 ? -14 : 14), ball.y, ball.x <= W / 2]]);
   face({ eyes: "open", mouth: "calm" }); yield* go(x, y); cat.flip = !left; face({ pose: "sit", eyes: "side" }); tell(cat, "?", 2.2); yield* wait(2.2); cat.eyes = "down"; yield* wait(2); cat.eyes = "side"; yield* wait(1.6); face({ eyes: "open", mouth: "smile" }); tell(cat, "bulb", 2); play("think"); yield* hops(1, 3); yield* wait(2.2);
 }
 function* swat() {   // he cannot leave the ornaments alone
@@ -886,7 +886,7 @@ const SPOTS = {
   window: { key: "window", name: "Under the window", x: 66, dy: 7, k: .66 }, corner: { key: "corner", name: "Right corner", x: 61.5, dy: 7, k: .92, win: 33.5, lamp: null },
   mantel: { key: "mantel", name: "On the mantel", x: 7, dy: -26.6, k: .36, small: true }, front: { key: "front", name: "Front left", x: 14.5, dy: null, k: .96 },
 };
-const spotOf = () => SPOTS[s.spot] || SPOTS.window, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
+const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
 function drawTree(dark) {
   const q = spotOf(), k = tree.k, breathe = 1 + Math.sin(T * 1.3) * .03; tree.jig = Math.max(0, tree.jig - dt * 1.3); const tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = tree.y - 42 * k; if (!q.small) shade(tree.x, tree.y, 26 * k);
