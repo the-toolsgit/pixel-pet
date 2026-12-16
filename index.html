@@ -116,7 +116,7 @@ const ROUND = twin([".KKOOOOWWWW", "KOOOOOWWWWW", "KOOOOWWWWWW", "KOOOOWWWWWW", 
 const TAIL = { up: [17, 10, [".KKK.", "KOOOK", "KKKOK", "..KOK", ".KDDK", ".KOOK", "KOOK.", "OOK.."]], down: [17, 15, ["....KK.", "KKKKOOK", "DOODOOK", "KKKKKK."]] };
 const SIDE = ["KKKKKKKKKKK..", "OODDOODDOOOOK", "OODDOODDOOOOK", "OOODOOODOOOOK", "OOOOOOOOOOOOK", "OWWWWWWWOOOOK", "KKKKKKKKOOOOK"];
 const LONG = ["KOOK", "KOOK", "KWWK", "KKKK"], SHORT = ["KDDK", "KWWK", "KKKK"];
-const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"], love: ["l.l", "lll", ".l."] };
+const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"], love: ["l.l", "lll", ".l."], cry: ["KK", "EE", "AA"] };
 const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["WWKKWW", "WKWWKW"], open: ["WKKKKW", "WKNNKW", "OWKKWO"] };
 // The animals share their poses. Each has its own head (half of it, mirrored), ears above it, eyes (how far from the edge), tails, colors, weight in pounds and voice
 // d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting, back: the same for standing
@@ -210,7 +210,7 @@ const ART = Object.fromEntries(Object.entries({
   poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
   book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
   note: ["..VVVV", "..V..V", "..V..V", ".VV.VV", "VVV.VV", ".V...."], noteN: ["..GGGG", "..G..G", "..G..G", ".GG.GG", "GGG.GG", ".G...."], heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
-  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"],
+  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], broken: [".XX.XX.", "XXXKXXX", "XXKXXXX", ".XXKXX.", "..KXX..", "...X..."], tear: ["A.", "AU", "UU"],
   pumpkin: ["......JJ......", ".....JJ.......", "..OOOOOOOOOO..", ".ODOOODDOOODO.", "ODOOOODDOOOODO", "ODOIIODDOIIODO", "ODIIIODDOIIIDO", "ODOOOODDOOOODO", "ODIOIOIIOIOIDO", "ODOIIIIIIIIODO", ".ODOOIOOIOODO.", "..DDDDDDDDDD.."],
   pumpkinN: ["......JJ......", ".....JJ.......", "..qqqqqqqqqq..", ".qwqqqwwqqqwq.", "qwqqqqwwqqqqwq", "qwqIIqwwqIIqwq", "qwIIIqwwqIIIwq", "qwqqqqwwqqqqwq", "qwIqIqIIqIqIwq", "qwqIIIIIIIIqwq", ".qwqqIqqIqqwq.", "..wwwwwwwwww.."],
   bat0: ["I.......I", "II..I..II", ".IIIIIII.", "...III..."], bat1: ["...I.I...", "..IIIII..", "IIIIIIIII", "I..I.I..I"], spider: ["I.I.I.I", ".IIIII.", "IIXIXII", ".IIIII.", "I.I.I.I"],
@@ -253,7 +253,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), VERSION = 13;
+const KINDS = Object.keys(NEED), VERSION = 14;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -371,7 +371,7 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 
 /* ---------- Sound ---------- */
 let audio = null;
-const SONG = { psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+const SONG = { cry: [[392, .14], [0, .04], [349, .14], [0, .04], [294, .26]], psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
 function wakeAudio() { if (!s.beeps && !s.air) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume().catch(() => {}); } catch {} }
 // Rain and wind are soft noise through filters; thunder is a low rumble. Phones allow sound only after the first touch
 let air = null;
@@ -520,13 +520,24 @@ function* pooping() {
   const px = clamp(cat.x + (cat.flip ? -16 : 16), 6, W - 6); dropPoop(px / W, clamp((cat.y + 1 - floorY(0)) / (floorY(1) - floorY(0)), 0, 1)); save();
   face({ eyes: "joy", mouth: "smile" }); yield* go(cat.x + (px > cat.x ? -22 : 22), cat.y, true); face({ pose: "sit" }); yield* wait(1);
 }
-function* petted() { face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : mood()[0] === "Happy" ? "love" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(2.6); }
+function* petted() {
+  if (unhappy()) {   // a stroke comforts him a little
+    face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: "cry", mouth: "sad" }); play("cry"); above("broken"); for (let i = 0; i < 3; i++) { if (cat.pose === "sit") weep(); yield* wait(.5); } face({ eyes: "shut", mouth: "calm" }); above("heart"); play("pet"); return yield* wait(2.4);
+  }
+  face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : mood()[0] === "Happy" ? "love" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(2.6); }
 function* refusing() { face({ pose: "sit", eyes: "sad", mouth: "sad" }); play("sad"); yield* wait(.5, t => { cat.shake = Math.sin(t * 30) * 1.2; }); cat.shake = 0; yield* feelBad(); }
 let lovedAt = -20;
 function* loving() {   // he comes to the front, looks at you with hearts in his eyes, and hearts rise from his head
   lovedAt = T; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2 + rnd(-8, 8), floorY(.78)); cat.flip = false; face({ pose: "sit", eyes: "joy", tail: "up" }); yield* wait(.4); cat.eyes = "love"; play("love");
   for (let i = 0; i < 15; i++) { cat.tail = i % 2 ? "up" : "down"; bit("heart", cat.x + rnd(-7, 7), cat.y - cat.z - rnd(19, 23), { vx: rnd(-2.5, 2.5), vy: rnd(-13, -9), life: 1.9 }); if (i === 4 || i === 10) yield* hops(1, 3); else yield* wait(.48); }
   face({ eyes: "joy" }); yield* wait(.6);
+}
+const WANTS = { food: "bowl2", clean: "wash", health: "kit" }, SAD = ["Bored", "Hungry", "Starving", "Dirty"], unhappy = () => isSick() || SAD.includes(mood()[0]);
+const weep = () => { const e = 11 - PETS[kindOf()].eye - .5; for (const k of [-1, 1]) bit("tear", cat.x + k * (e - 2.5) + (cat.flip ? 2 : -2), cat.y - cat.z - 10, { vx: k * rnd(.5, 2), vy: 1, g: 26, life: .85 }); };
+function* crying() {   // the other side of loving: tears, and broken hearts over his head. The bubble says what is missing
+  lovedAt = T; const want = mood()[1]; face({ eyes: "sad", mouth: "sad" }); yield* go(W / 2 + rnd(-8, 8), floorY(.78)); cat.flip = false; face({ pose: "sit", eyes: "cry", mouth: "sad", tail: "down" }); play("cry");
+  for (let i = 0; i < 14; i++) { weep(); if (i % 2 === 0) bit("broken", cat.x + rnd(4, 10), cat.y - cat.z - rnd(19, 22), { vx: rnd(0, 2.5), vy: rnd(-9, -6), life: 2.2 }); if (i === 5) tell(cat, WANTS[want] || toyOf(), 3); cat.mouth = i % 4 === 3 ? "open" : "sad"; cat.shake = i % 4 === 3 ? .5 : 0; yield* wait(.55); if (!unhappy()) break; }
+  cat.shake = 0; face({ eyes: unhappy() ? "sad" : "joy", mouth: unhappy() ? "sad" : "smile" }); yield* wait(1.5);
 }
 function* gazing() {   // at the window, seen from behind
   yield* go(58 + rnd(-3, 3), floorY(.02)); cat.flip = false; cat.pose = "back"; const sees = weather.snow > .2 ? "star" : weather.rain > .2 ? "drop" : weather.wind > 22 ? "note" : isDark(Date.now()) ? "moon" : "sun";
@@ -549,6 +560,7 @@ function* idle() {
   if (s.asleep) return yield* sleeping();
   if (wantsPoop) return yield* pooping();
   const kind = mood()[1], word = mood()[0], smile = word === "Happy" ? "smile" : "calm";
+  if (unhappy() && T - lovedAt > 30 && Math.random() < .5) return yield* crying();
   if (isSick()) { face({ pose: "loaf", eyes: pick(["sad", "shut"]), mouth: "sad" }); above("germ"); return yield* wait(rnd(3, 5)); }
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.9); face({ mouth: "sad" }); yield* wait(1.6); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
