@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 51)
+# Pixel Pet: the full specification (version 60)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -40,7 +40,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | --- | --- | --- |
 | Food (Feed) | 45 min | half speed |
 | Fun (Friend) | 5 min | x 0.025 |
-| Smarts (Study) | 6 min | x 0.04 |
+| Smarts (Study) | 3.6 min | x 0.03 |
 | Energy (Sleep) | 2.5 h | half speed |
 | Clean (Wash) | 75 min | half speed |
 | Health (Heal) | see below | x 0.1 |
@@ -85,19 +85,19 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 ## 5. Looks
 
-- Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body, tail and face, with a cache. Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
+- Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body and tail as a grid of letters, with a cache, and `richPet` paints it in the same big pixels: three flat tones of fur in broad areas, a dark outline, more stripes on the cat, a patch over the dog's eye, then eyes of 2 by 3 pixels, nose, mouth and blush (`IRIS`, `NOSES`, `CHEEKS`). `PL` picks the look: 1 is in use. 2 (half size pixels with round corners, `rounder`, `lineOf`, shiny eyes, whiskers) was tried and turned down. Never light and shade along the edges (embossed). Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
 - **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
-- **Room:** brick fireplace left with clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
-- **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys, the dust bunnies and all holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
+- **Room:** brick fireplace left with a small clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
+- **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys and the holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, dust bunnies, Christmas tree with its presents, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
 - **The view** (`drawOutside`, `yard`, `FIRAT`, `PUFFS`): small pixels too: lawn, bush on the left, fir on the right that bends in the wind, round sun, crescent moon, puffy clouds, all tinted by the hour, the clouds and the snow (`lit`; pictures are kept in `VC`). At night six fireflies drift low over the grass, each glowing up and fading in its own time (not in rain, snow or strong wind), and now and then one of 34 stars flickers.
-- **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night, light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
+- **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night (none under the fireplace, only a thin line, else it seems to float), light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
 - **House colors** (`HOMES`): Blush (standard), Mint, Log cabin, Beach house, Lavender, Sherbet. Each is a set of [day, night] pairs.
 - **Day and night** follow the real sun: its height is worked out for the main city of the phone's time zone (`ZONES`), or the real place if "Use my location" is on (2 decimals, kept on the phone). Dark is below -3 degrees. In the dark lamp, candle, fire and string lights glow, and everything takes its night colors over 2 s.
 - The fire burns in the dark or when it is under 12 °C outside. Lamp, fire and candle can be tapped; that holds until day or night changes. While he is at school fire and candle are out, unless tapped, and come back when he does.
 
 ## 6. Weather (`SKIES`, `outside`)
 
-Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. While it is open a breeze comes in (`drawBreeze`) in short gusts with a pause of 2 to 4 s: faint streaks that last under a second, and a leaf or two (snowflakes in snow) that fade out soon after they are in. It stays near the window, never as far as the fireplace. More and faster in wind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
+Window kinds: Clear, Cloudy, Rainy (always with thunder now and then), Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (rain 42%, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. While it is open a breeze comes in (`drawBreeze`) in short gusts with a pause of 2 to 4 s: faint streaks that last under a second, and a leaf or two (snowflakes in snow) that fade out soon after they are in. It stays near the window, never as far as the fireplace. More and faster in wind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
 
 ## 7. Friends (`visiting`, `SCENES`)
 
@@ -109,7 +109,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 | Holiday | When | What |
 | --- | --- | --- |
-| Christmas | Dec 1 to Jan 6 | the full fir (`FIR`, `treePic`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
+| Christmas | Dec 1 to Jan 6 | the puffy tree in big pixels: three round tiers with a dark outline, red pot, small star, 9 balls (`TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
 | New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
 | Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
 | Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
@@ -120,7 +120,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 - Starts after the first touch. Two sliders in Settings, "Beeps and voices" (`s.beeps`) and "Rain, wind and fire" (`s.air`), standard 0.5; loudness is (v / 0.5) to the power 1.5.
 - **Beeps:** square waves through a low pass at 900 Hz, peak gain 0.022. `deep()` lowers each tune by one factor so that its top note is 400 Hz or less.
-- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 20 to 50 s in a storm, 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain, storm or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
+- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 35 to 90 s in rain (real weather: only when there really is a thunderstorm), 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
 
 ## 10. Settings
 

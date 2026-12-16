@@ -195,6 +195,61 @@ const HOMES = {
 };
 const home = () => HOMES[s.home] || HOMES.blush;
 const kindOf = () => pal && cat === pal ? pal.kind : PETS[s.pet] ? s.pet : "cat";
+// The pets' look: 1 is the big pixels with more colors, 2 is finer pixels with shiny eyes (tried, "too baby like"). Only this number changes it. Flat, warm areas of color: nothing is lit along its edges, which would look embossed
+const PL = { 1: { k: 1 }, 2: { k: 2, line: .28, round: 1.5 } }[1];
+const CHEEKS = { cat: [3, 10], dog: [5.1, 10.2], horse: [3, 10.6], bear: [4, 10], bunny: [3, 10.1], cow: [2.9, 10.6] }, NOSES = { cat: [9, 9.6, 1.15, .75, "#E4687A"], dog: [9, 9.7, 1.7, 1.05, "#33201A"], bear: [9, 9.1, 1.4, .95, "#33201A"], bunny: [9, 9.5, 1, .7, "#EE7F97"] }, IRIS = { cat: "#5FA04B", dog: "#8A5128", horse: "#7A4A2C", bear: "#7B4A2B", bunny: "#B0527E", cow: "#5C4A78" };
+const hexMix = (a, b, f) => { const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = hex(a), q = hex(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * f).toString(16).padStart(2, "0")).join(""); };
+// the letter that weighs most around each small pixel: round corners in place of steps
+const rounder = (at, k) => (X, Y) => { if (k === 1) return at(X, Y); const u = (X + .5) / k - .5, v = (Y + .5) / k - .5, keys = [], sums = [];
+  for (let j = Math.floor(v) - 1; j < Math.floor(v) + 3; j++) for (let i = Math.floor(u) - 1; i < Math.floor(u) + 3; i++) { const q = at(i, j), g = Math.exp(-((i - u) ** 2 + (j - v) ** 2) * PL.round) * (q === "K" ? 1.3 : "DdhG".includes(q) ? 1.22 : 1), n = keys.indexOf(q); if (n < 0) { keys.push(q); sums.push(g); } else sums[n] += g; }
+  return keys[sums.indexOf(Math.max(...sums))]; };
+const lineOf = (pal, kind) => PL.line ? hexMix(pal.K, pal.O, kind === "cow" || kind === "bunny" ? PL.line * .62 : PL.line) : pal.K;
+function richPet(grid, kind, F, eyes, mouth) {
+  const mix = hexMix;   // mix() itself comes later
+  const pet = PETS[kind], k = PL.k, w = 28 * k, h = TALL * k, pal = { ...COLORS, ...SHADE, ...pet.colors }, at = (x, y) => grid[y]?.[x] || ".";
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x2 = c.getContext("2d"), dot = (col, X, Y) => { x2.fillStyle = col; x2.fillRect(X, Y, 1, 1); };
+  const fx = F ? F.x : 3, fy = (F ? F.y : 0) + UP, cx = fx + 9;
+  const deep = mix(pal.O, kind === "cow" ? "#CDB9C6" : pal.d, .55), light = mix(pal.O, kind === "bunny" || kind === "cow" ? "#FFFFFF" : "#FFE2A6", kind === "bear" ? .14 : .3), line = lineOf(pal, kind), soft = mix(pal.K, pal.O, kind === "cow" || kind === "bunny" ? .3 : .42);
+  const letter = rounder(at, k);
+  const G = Array.from({ length: h }, (_, Y) => Array.from({ length: w }, (_, X) => letter(X, Y))), L = (X, Y) => G[Y]?.[X] || ".";
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const q = L(X, Y); if (q === ".") continue; const u = (X + .5) / k, v = (Y + .5) / k, head = v < fy + 13.4; let col = pal[q] || "#FF00FF";
+    if (q === "K") { const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { for (let n = 1; n <= k + 1; n++) if (L(X + a * n, Y + b * n) === ".") return true; return false; }); col = out ? line : soft; }
+    else if (q === "O") {   // three flat tones in broad shapes: a light forehead, the plain fur, a deeper part under the chin and low on the sides
+      if (head && F) { if (((u - cx) / 5.6) ** 2 + ((v - fy - 4.4) / 2.6) ** 2 < 1) col = light; else if (v > fy + 11.2 || v > fy + 8.2 && Math.abs(u - cx) > 7.4) col = deep; }
+      else if (v < fy + 14.9 || v > 29.2) col = deep;
+    } else if (q === "W" && !head) { if (v < fy + 14.6) col = mix(pal.W, pal.O, kind === "cow" ? .1 : .34); else if (v > 29) col = mix(pal.W, pal.O, .2); }
+    else if (q === "P" && v > fy + (pet.ears ? -1 : 2.6)) col = mix(pal.P, "#E0708F", .3);
+    else if (q === "D" && kind === "dog" && v > fy + 8.4) col = mix(pal.D, "#4A2418", .28); else if (q === "h" && (X + (Y >> 1)) % (2 * k) < k && k > 1) col = mix(pal.h, "#D99E4A", .34);
+    dot(col, X, Y);
+  }
+  if (!F || F.back) return c;
+  // the face, by hand
+  const X0 = fx * k, Y0 = fy * k, oval = (col, a, b, rx, ry, only) => { for (let Y = Math.floor((b - ry) * k) - 1; Y <= (b + ry) * k + 1; Y++) for (let X = Math.floor((a - rx) * k) - 1; X <= (a + rx) * k + 1; X++) { const u = ((X + .5) / k - a) / rx, v = ((Y + .5) / k - b) / ry; if (u * u + v * v <= 1.02 && (!only || only(u, v))) dot(col, X0 + X, Y0 + Y); } };
+  const bar = (col, a, b, e, f) => { x2.fillStyle = col; x2.fillRect(X0 + Math.round(a * k), Y0 + Math.round(b * k), Math.max(1, Math.round(e * k)), Math.max(1, Math.round(f * k))); }, P1 = 1 / k, muzzle = pal.m, INK = "#2A1712", iris = IRIS[kind];
+  for (const side of [0, 1]) {
+    const m = a => side ? 18 - a : a, e = m(pet.eye + 1), [hx, hy] = CHEEKS[kind];
+    if (k === 1) { if (!["horse", "cow"].includes(kind)) { bar(pal.C, side ? 18 - hx - 1 : hx - 1, 9, 2, 2); bar(mix(pal.C, pal.O, .5), side ? 18 - hx : hx - 1, 10, 1, 1); } } else { oval(mix(pal.C, kind === "horse" || kind === "cow" ? pal.m : pal.O, .3), m(hx), hy, 1.55, 1, 0); }
+    if (kind === "horse" || kind === "cow") bar(mix(pal.m, "#7A2F45", .55), side ? 12 : 6 - Math.max(P1, .7), 9.8, Math.max(P1, .7), Math.max(P1, .9));
+    const E0 = e - 1;
+    if (k === 1) { const q = { open: ["SE", "EE", "ii"], side: ["ES", "EE", "ii"], down: ["EE", "EE", "Si"], sad: ["KK", "SE", "ii"], cry: ["KK", "SE", "AA"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."] }[eyes], wide = q[0].length; q.forEach((r, j) => [...r].forEach((z, i) => { if (z !== ".") bar(z === "i" ? mix(iris, INK, .78) : z === "S" ? "#FFFFFF" : z === "A" ? "#9AD4FF" : z === "K" ? pal.K : INK, E0 - (wide === 4 ? 1 : 0) + i, 6 + j, 1, 1); })); continue; }
+    if (["joy", "shut", "blink"].includes(eyes)) { const up = eyes === "joy"; for (let a = -1.5; a < 1.5; a += P1) { const z = eyes === "blink" ? 0 : 1.05 * (1 - ((a + P1 / 2) / 1.5) ** 2); bar(INK, e + a, (up ? 8.2 - z : 7.2 + z), P1, k > 2 ? .67 : .5); } continue; }
+    // an eye 5 by 6 small pixels with the corners off: dark all around, color in the lower part, one glint: a second one makes them stare
+    const ey = 6, ex = side ? e - 1.5 : e - 1, down = eyes === "down" ? .5 : 0, gl = eyes === "side" ? 1 : .5; bar(INK, ex + .5, ey, 1.5, 3); bar(INK, ex, ey + .5, 2.5, 2); bar(iris, ex + .5, ey + 2, 1.5, .5); if (!down) bar(iris, ex + (gl === 1 ? .5 : 1.5), ey + 1.5, .5, .5); bar("#FFFFFF", ex + gl, ey + .5 + down, 1, 1);
+    if (eyes === "sad" || eyes === "cry") for (let i = 0; i < 4; i++) bar(pal.K, side ? e - 1.6 + i * .85 : e + .85 - i * .85, 5.1 + i * .28, .85, .5); if (eyes === "cry") { bar("#9AD4FF", ex, ey + 2, 2.5, .5); bar("#9AD4FF", ex + .5, ey + 2.5, 1.5, .5); bar("#D9F0FF", ex + .5, ey + 2, .5, .5); }
+  }
+  if (k === 1) { const N = NOSES[kind]; if (N) { bar(N[4], 8, kind === "bear" ? 8 : 9, 2, kind === "bear" ? 2 : 1); if (kind === "dog") { bar(N[4], 7, 9, 4, 1); } } MOUTH[mouth].forEach((r, j) => [...r].forEach((z, i) => { if (z === "K" || z === "N") bar(z === "K" ? pal.K : "#E4687A", 6 + i, 10 + j, 1, 1); })); return c; }
+  const N = NOSES[kind]; if (N) { oval(N[4], N[0], N[1], N[2], N[3], (u, v) => v < .2 || Math.abs(u) < 1 - v * .75); bar(mix(N[4], "#FFFFFF", .55), N[0] - .7, N[1] - N[3] * .6, P1, P1); }
+  const my = kind === "dog" ? 10.9 : kind === "horse" || kind === "cow" ? 10.7 : 10.4, ink = kind === "horse" || kind === "cow" ? mix(pal.m, "#5A2036", .72) : pal.K;
+  if (mouth === "open") { oval(ink, 9, my + .85, 1.5, 1.15, (u, v) => v > -.55); oval("#F0788C", 9, my + 1.35, .95, .6); }
+  else if (mouth === "smile" && k === 2) { for (const [a, b] of [[-2, 0], [-1.5, .5], [-1, .5], [-.5, 0], [0, 0], [.5, .5], [1, .5], [1.5, 0]]) bar(ink, 9 + a, my + .1 + b, .5, .5); }
+  else if (mouth === "calm") { for (const [a, b] of [[-1, 0], [-.5, .5], [0, .5], [.5, 0]]) bar(ink, 9 + a, my + .1 + b, .5, .5); }
+  else if (mouth === "smile") { for (let a = -2; a < 2; a += P1) { const q = Math.abs(a + P1 / 2), z = Math.sin(clamp(q / 2, 0, 1) * Math.PI) * .75; bar(ink, 9 + a, my + z + .1, P1, P1); } }
+  else for (let a = -1.25; a < 1.25; a += P1) bar(ink, 9 + a, my + (mouth === "sad" ? .9 - .8 * (1 - ((a + P1 / 2) / 1.25) ** 2) : .4), P1, P1);
+  if (kind === "cat") for (const side of [0, 1]) for (const [b, s2] of [[8.9, -.12], [10.2, .1]]) for (let i = 0; i < 2.6; i += P1) bar(mix(pal.K, "#FFFFFF", .12), side ? 16.6 + i : 1.4 - i - P1, b + i * s2, P1, P1);
+  if (kind === "dog") for (const [a, b] of [[6.6, 10.3], [11, 10.3], [6.9, 11.2], [10.7, 11.2]]) bar(mix(pal.m, pal.D, .55), a, b, P1, P1);
+  return c;
+}
 const CACHE = new Map(), UP = 11, TALL = 31;   // UP: rows above the head, for ears on two feet
 // One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
 function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
@@ -203,13 +258,12 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
   const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
   const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O"));
   const spot = (x, y, rows) => { if (pet.spots) put(x, y, rows); };
-  const behind = (x, y) => {   // the head from the back: no face
-    if (pet.ears) put(x, y - pet.ears.length, pet.ears.map(r => r.replace(/P/g, "O"))); put(x, y, pet.head.map((r, j) => { let q = r.replace(/P/g, "O"); if (j > 4) q = [...q].map((c, i) => "WmCNESd".includes(c) || (c === "K" && "m" === (r[i - 1] || "") && "m" === (r[i + 1] || "")) ? "O" : c).join(""); return q; })); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]);
+  let F = null; const behind = (x, y) => {   // the head from the back: no face
+    F = { x, y, back: true }; if (pet.ears) put(x, y - pet.ears.length, pet.ears.map(r => r.replace(/P/g, "O"))); put(x, y, pet.head.map((r, j) => { let q = r.replace(/P/g, "O"); if (j > 4) q = [...q].map((c, i) => "WmCNESd".includes(c) || (c === "K" && "m" === (r[i - 1] || "") && "m" === (r[i + 1] || "")) ? "O" : c).join(""); return q; })); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]);
   };
   const face = (x, y) => {
-    if (pet.ears) put(x, y - pet.ears.length, pet.ears); put(x, y, pet.head); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]); const e = EYES[eyes], wide = e[0].length, o = pet.eye - (wide === 4 ? 1 : 0);
-    put(x + o, y + 6, e); put(x + 18 - o - wide, y + 6, e); put(x + 6, y + 10, MOUTH[mouth].map(r => r.replace(/W/g, "m").replace(/O/g, isCat ? "O" : "m")));
-    if (dirty) { put(x + 4, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); }
+    { F = { x, y }; if (pet.ears) put(x, y - pet.ears.length, pet.ears); put(x, y, pet.head.map((r, j) => [...r].map((c, i) => c === "C" ? (kind === "horse" || kind === "cow" ? "m" : "O") : c === "E" || c === "N" ? isCat ? "W" : "m" : c === "K" && j === 9 && "m" === r[i - 1] && "m" === r[i + 1] ? "m" : c).join(""))); spot(x + 10, y + 3, ["DDDD", "DDDDD", "DDDDD", ".DDDD"]);
+      if (isCat) { put(x + 1, y + 7, ["DD"]); put(x + 15, y + 7, ["DD"]); } if (kind === "dog") put(x + 10, y + 5, ["DDDD", "DDDD", "DDDD", ".DDD"]); if (kind === "bear") put(x + 7, y + 3, ["dOOd"]); if (dirty) { put(x + 4, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); } }
   };
   const hump = y => { if (fat) { put(13, y - 2, fur(["KKKKKKKKK", "OODDOODDOOK"])); put(13, y, fur(["OODDOODDOOOK"])); } spot(17, y + 1, ["DDDD", "DDDDD", ".DDD"]); };
   if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
@@ -224,10 +278,12 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
     put(3, 8, twin(["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"])); if (fat) put(2, 10, twin([".KOOOWWWWW", "KOOOWWWWWW", "KOOOWWWWWW", ".KOOOWWWWW", "..KOOOWWWW"]));
     spot(6, 11, ["DD", "DDD", "DD"]); spot(14, 12, ["DDD", ".DD"]); put(3 - w, a ? 8 : 9, arm); put(17 + w, a ? 9 : 8, arm); face(3, -5); if (dirty) put(9, 11, ["MM", ".MM"]);
   }
-  else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, body(["KKKKKK", "KDOODO", "KKKKKK"])); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
+  else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, ["KKKKKK", "KOOOOO", "KKKKKK"]); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
   if (pack && pose.startsWith("walk")) { put(6, 8, ["KB", "KB", "KB", "KB", "KB"]); put(16, 8, ["BK", "BK", "BK", "BK", "BK"]); put(19, 7, ["KKK.", "BBBK", "BBBK", "GGBK", "BBBK", "KKK."]); }
   else if (pack) { for (const x of [7, 15]) put(x, 13, ["KBK".slice(0, 2), "KB", "KB", "KB", "KB"]); }
-  const c = sprite(grid.map(r => r.join("")), { ...COLORS, ...SHADE, ...pet.colors }); CACHE.set(key, c); return c;
+  if (isCat && pose !== "back" && pose !== "loaf" && !fat && !pose.startsWith("walk")) { put(5, 15, ["DD"]); put(17, 15, ["DD"]); put(4, 17, ["DD"]); put(18, 17, ["DD"]); }
+  if (isCat && pose.startsWith("walk") && !fat) { put(6, 11, ["DD"]); put(16, 11, ["DD"]); put(6, 13, ["D"]); put(17, 13, ["D"]); }
+  const c = richPet(grid, kind, F, eyes, mouth); CACHE.set(key, c); return c;
 }
 const ART = Object.fromEntries(Object.entries({
   bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
@@ -277,15 +333,15 @@ const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
   fun: { name: "Fun", h: .08, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
-  study: { name: "Smarts", h: .1, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
+  study: { name: "Smarts", h: .06, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 51;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 60;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
-try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
+try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
 delete s.v.pals;
 if (!s.rested9) { s.rested9 = true; s.v.rest = MAX; }   // version 9 made energy last longer: everyone starts it fresh
 s.beeps ??= s.sound === false ? 0 : .5; s.air ??= s.sound === false ? 0 : .5; s.sound = true;
@@ -317,17 +373,17 @@ const keepWeather = () => { const now = Date.now(); if ((!s.sky || now - s.sky.a
 function realWeather() {
   const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, storm: false, t: 15, word: "", temp: "" };
   const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, storm = c >= 95;
-  const cover = Math.max(w.cover, rain || snow || c === 45 || c === 48 ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : "Clear";
+  const cover = Math.max(w.cover, rain || snow || c === 45 || c === 48 ? .85 : 0), word = snow ? "Snowy" : rain ? "Rainy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : "Clear";
   return { known: true, cover, wind: w.wind, rain, snow, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
 }
 // The kinds of weather. t: how cold it feels, which decides about the fire
 const SKIES = {
-  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 4, rain: .6, snow: 0, t: 10 },
-  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 8, rain: 1, snow: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
+  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 6, rain: .8, snow: 0, storm: true, t: 10 },   // rain always brings thunder now and then
+  snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
 };
 const SPELL = 7 * 60000, chance = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // His own world (the standard): every 7 minutes the luck of the draw, the same for a given time, so it goes on while the app is closed. No snow in the warm months
-const DRAW = [["storm", .22], ["rain", .42], ["snow", .56], ["wind", .7], ["cloud", .82], ["sun", 1]];
+const DRAW = [["rain", .42], ["snow", .56], ["wind", .7], ["cloud", .82], ["sun", 1]];
 const skyMode = () => SKIES[s.wx] || s.wx === "real" ? s.wx : "own";
 function outside() {
   const real = realWeather(), mode = skyMode(); let pick = SKIES[mode] ? mode : "";
@@ -367,7 +423,7 @@ function pass(ms, now, away) {
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
   const company = pal && pal.phase !== "leaving" && !away && !s.asleep; for (const k of ["food", "fun", "clean"]) if (k !== "fun" || !company) add(k, -h * pace * (away && k === "fun" ? .05 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
-  if (!s.school) add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
+  if (!s.school) add("study", -h * pace * (away ? .06 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   const rested = v.rest; add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h); if (s.asleep) add("fun", (rested - v.rest) * .3);   // sleep is no play: each mark of Energy costs .3 of Fun
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
   if (s.school) {   // he stays until his Smarts are full or you call him home: a mark takes SCHOOL seconds. until: OUT while he is there, then the time he starts back
@@ -947,14 +1003,9 @@ const LOVE = { red: heartOf("#E8405E", "#FFB0BE", "#B5264A"), pink: heartOf("#FF
   box: sprite(["..RRR...RRR..", ".RHHHR.RHHHR.", "RHFHHHRHHHFHR", "RHHHFHHHFHHHR", "RHFHHHWHHHFHR", ".RHHHFHHFHHR.", "..RHHHHHHHR..", "...RHHFHHR...", "....RHHHR....", ".....RRR....."], { R: "#C92A48", H: "#FFD9E2", F: "#7A4A30", W: "#F7D9A8" }) };
 const balloons = [{ x: 70.5, top: -33, k: .95, art: "red" }, { x: 64.5, top: -26, k: .8, art: "pink" }], balloonAt = q => [q.x + Math.sin(T * .8 + q.x) * .9 + tug * Math.sin(T * 9) * 1.2, horizon + q.top + Math.sin(T * 1.1 + q.x) * .7 - tug * 3]; let tug = 0;
 const fine = (img, kind = "speck") => { img.fine = true; img.kind ||= kind; return img; };
-for (const k of ["ball", "bone", "shoe", "honey", "carrot", "bell", "santa", "witch", "party", "bunnyEars", "blossoms", "pumpkin", "pumpkinN", "spider", "bat0", "bat1"]) fine(ART[k]); for (const q of [...Object.values(LOVE), ...GIFTS]) fine(q); for (const q of DUST) fine(q, "fluff");
+for (const k of ["ball", "bone", "shoe", "honey", "carrot", "bell", "santa", "witch", "party", "bunnyEars", "blossoms", "pumpkin", "pumpkinN", "spider", "bat0", "bat1"]) fine(ART[k]); for (const q of Object.values(LOVE)) fine(q);
 for (const k of ["spider", "bat0", "bat1"]) { ART[k].kind = "flat"; ART[k].sharp = 4; } LOVE.box.sharp = 5;
 const HEARTY = bake(5.4, 5, dot => { for (let y = 0; y < 5; y += FP) for (let x = 0; x < 5.4; x += FP) { const u = (x + FP / 2 - 2.7) / 2.25, v = -(y + FP / 2 - 2.15) / 2.1, q = (u * u + v * v - .9) ** 3 - u * u * v ** 3; if (q > 0) continue; dot(u < -.3 && v > .3 && u > -.8 ? "#FFC2C9" : grain(x, y) > .93 ? "#F2909C" : u - v * 1.1 > .62 ? "#C24A62" : "#E4687A", x, y); } });
-// a round ball of fluff with the same ears and eyes
-DUST.forEach((img, i) => { img.redo = bake(9, 8, dot => { const G = "#BDB6CB", L = "#E3DFEC", D = "#8F87A3";
-  for (const [cx, s] of [[2.6, -1], [5.9, 1]]) for (let y = 0; y < 3; y += FP) for (let x = cx - 1.1; x < cx + 1.1; x += FP) { const u = Math.abs(x + FP / 2 - cx - s * (1.4 - y) * .22); if (u < .78 * Math.sqrt(Math.max(0, 1 - ((y - 2.3) / 2.3) ** 2))) dot(u < .3 && y > .7 ? "#E9BFD0" : s > 0 ? G : L, x, y); }
-  for (let y = 1.5; y < 8; y += FP) for (let x = 0; x < 9; x += FP) { const u = x + FP / 2 - 4.45, v = (y + FP / 2 - 4.95) * 1.28, a = Math.atan2(v, u), q = Math.hypot(u, v), edge = 4 + (grain(Math.floor(a * 7), 3) - .5) * .85; if (q > edge) continue; const tuft = grain(Math.floor(a * 6 + q * 1.4), Math.floor(q * 2.2), 5), l = (-u * .5 - v * .8) / 4 + (tuft - .5) * .75; dot(l > .42 ? "#F2EFF7" : l > .16 ? L : l < -.62 ? "#776F8D" : l < -.34 ? D : l < -.12 ? "#A9A1BA" : G, x, y); }
-  for (const x of [2.25, 5.35]) if (i) dot("#14213D", x, 5.1, 1, FP); else { dot("#14213D", x, 4, 1, 1.4); dot("#FFFFFF", x + 1 - FP, 4); } }); });
 const GRIN = ["#FFB42E", "#FFF0A0"].map(c => { const rows = Array.from({ length: 12 }, () => Array(14).fill(".")); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) for (let i = 0; i < w; i++) rows[b][a + i] = "x"; return fine(sprite(rows.map(r => r.join("")), { x: c }), "flat"); });
 function drawLove() {
   tug = Math.max(0, tug - dt * .7); const ax = 68, ay = horizon + 7; shade(ax, ay, 8);
@@ -1137,15 +1188,16 @@ function drawOutside(x, y, wide, high, up, w, works) {
 const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
 function drawHearth(dark) {
   const x = fire.x - 15, y = horizon - 27, f = heat, beat = Math.floor(T * 11), n2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-  shade(fire.x, horizon + 6, 34); draw(hearth(), x, y); if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
+  rect("rgba(26,12,38,.26)", x, horizon + 6, 30, FP * 2); draw(hearth(), x, y);   // only a thin line where it meets the floor: a soft shadow made it float
+  if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
   if (f > .02) { light(fire.x, horizon - 1, 12, "255,120,40", f * .8); rect("#4A1B14", x + 8, y + 15, 14, 15 * f); }
   for (const [a, b, l, c] of [[9, 27, 12, "#6B4130"], [10, 25.3, 10, "#8A5638"]]) { const hi = mix(c, "#FFE2B8", .25), lo = mix(c, "#1C0E10", .35); rect(c, x + a, y + b, l, 1.9); rect(hi, x + a, y + b, l, FP); rect(lo, x + a, y + b + 1.9 - FP, l, FP); for (let i = 0; i < 9; i++) rect(i % 2 ? lo : hi, x + a + 1.5 + grain(i, b) * (l - 4), y + b + .4 + grain(i, a) * 1, 1 + grain(i, 4), FP); }
   for (const [a, b] of [[9.7, 28], [19.6, 26.3]]) { disc("#A86C45", x + a, y + b, .95); disc("#D9A06F", x + a, y + b, .65); disc("#B67C50", x + a, y + b, .28); }
   if (f > .02) for (let q = 0; q < 4; q++) for (let i = q * 1.1; i < 12 - q * 1.1; i += FP) { const mid = Math.max(0, 1 - Math.abs(i - 6) / 6.6), at = i * .8 + q * 3, k = Math.floor(at), e = at - k, s1 = e * e * (3 - 2 * e), sway = n2(k, beat) * (1 - s1) + n2(k + 1, beat) * s1, h = (12 * mid ** .9 + 1) * (1 - q * .23) * (.56 + .44 * sway) * f + Math.sin(i * 2.6 + T * 8 + q) * .55 * mid; if (h > .6) rect(FLAME[q], x + 9 + i, y + 27 - h, FP, h); }
   if (f > .5 && Math.random() < dt * 3) bits.push({ art: "spark", x: fire.x + rnd(-4, 4), y: horizon - 8, vx: rnd(-2, 2), vy: -9, g: 0, life: .8, age: 0 });
   // on the mantel: a clock with the real time, a plant and a candle
-  const cx = fire.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
-  for (let i = 0; i < 12; i += DK > 2 ? 1 : 3) rect(i % 3 ? "#B9A088" : "#6B4130", cx - FP / 2 + Math.sin(i / 6 * Math.PI) * 3.2, cy - FP / 2 - Math.cos(i / 6 * Math.PI) * 3.2, FP, FP); g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
+  const cx = fire.x, cy = y - 2.3, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 3, cy + 2.6, 6, 1.1); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 3.4 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 2.7 * unit, 0, 7); g.fill();
+  for (let i = 0; i < 12; i += 3) rect("#6B4130", cx - FP / 2 + Math.sin(i / 6 * Math.PI) * 2.3, cy - FP / 2 - Math.cos(i / 6 * Math.PI) * 2.3, FP, FP); g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.25, .6], [m, 2, .4]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
   if (holiday(Date.now()) === "love") draw(LOVE.roses, x - .2, y - 11.6, .97); else draw(PLANT, x + 2, y - 7);
   rect("#FFF4E3", x + 24, y - 4, 2, 5); rect("#E8D3BC", x + 26 - FP, y - 4 + FP, FP, 5 - FP); rect("#FFFFFF", x + 24, y - 4, FP * 2, FP * 4); rect("#5A4038", x + 25 - FP / 2, y - 4.6, FP, .6); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); { const u = y - 5.2 + n2(1, beat) * .2; disc("#FFB43A", x + 25, u, .62, 1.25); rect("#FFB43A", x + 25 - FP / 2, u - 1.2, FP, .7); disc("#FFF0B0", x + 25, u + .2, .33); } }
 }
@@ -1155,32 +1207,17 @@ const SPOTS = {
   window: { key: "window", name: "Under the window", x: 66, dy: 7, k: .66 }, corner: { key: "corner", name: "Right corner", x: 61.5, dy: 7, k: .92, win: 33.5, lamp: null },
   mantel: { key: "mantel", name: "On the mantel", x: 7, dy: -26.6, k: .36, small: true }, front: { key: "front", name: "Front left", x: 14.5, dy: null, k: .96 },
 };
-const STAR = bake(8, 8, dot => { for (let y = 0; y < 8; y += FP) for (let x = 0; x < 8; x += FP) { const u = x + FP / 2 - 4, v = y + FP / 2 - 4.2, a = Math.atan2(u, -v), m = ((a / (Math.PI * 2 / 5) % 1) + 1) % 1, q = Math.abs(m - .5) * 2, far = Math.hypot(u, v); if (far < 1.75 + 2.1 * q ** 1.7) dot(far < 1 ? "#FFF3B8" : u + v < 0 ? "#FFE07A" : "#F5B93C", x, y); } });
-// The Christmas tree, 30 x 40, drawn in small pixels. tiers: [top, foot, half width], from the top down
-const GREEN = ["#0E3B30", "#15523B", "#1F6E48", "#2F8C57", "#52AD69", "#86D08A"], FIR = { tiers: [[3, 10.5, 5], [6.5, 16, 7.8], [11, 22, 10.2], [16.5, 28.2, 12.3], [22.5, 34, 14]], lobes: 1.15, dip: 1.5, sag: 1.5, ball: 1.05 };
-// the foot of a tier at u, -1 to 1 from its middle: it hangs at the sides and ends in little boughs
-const footOf = (q, [top, foot, half], a) => { const u = a / half; return foot - q.sag * (1 - u * u) * .2 + q.sag * Math.abs(u) ** 2 * .55 - q.dip * (1 - Math.abs(Math.sin((a * q.lobes / 2 + .25 * (foot % 3)) * Math.PI / 1.6)) ** .7) * .9; };
-const widthAt = (q, [top, foot, half], y) => { const f = clamp((y - top) / (foot - top), 0, 1); return half * (f ** .86 * .97 + .03); };
-const treePic = q => bake(30, 40, dot => {
-  const inTier = (n, a, y) => { const h = q.tiers[n]; return y >= h[0] && Math.abs(a) <= widthAt(q, h, y) && y <= footOf(q, h, a); }, N = q.tiers.length;
-  // trunk and pot
-  const C = 15, mixes = (c, f, to = "#3A1230") => mix(c, to, f); for (let y = 33; y < 36; y += FP) for (let x = C - 1.4; x < C + 1.4; x += FP) dot(x < C - .5 ? "#9A6541" : x > C + .7 ? "#5E3822" : "#7C4B2E", x, y);
-  const POT = ["#D93A4A", 5.2, 4];
-  for (let y = 35; y < 40; y += FP) { const f = (y - 35) / 5, rim = y < 36.3, w = rim ? POT[1] + .5 : POT[1] + (POT[2] - POT[1]) * f; for (let x = C - w; x < C + w - FP / 2; x += FP) { const u = (x - C) / w; let c = u < -.55 ? mix(POT[0], "#FFF0D8", .26) : u > .62 ? mixes(POT[0], .34) : u > .25 ? mixes(POT[0], .16) : POT[0];
-    if (rim) c = y < 35 + FP ? mix(c, "#FFF0D8", .35) : y > 36.3 - FP * 1.5 ? mixes(c, .35) : c; else if (y < 36.3 + FP * 2) c = mixes(c, .3); if (!rim && y > 37.4 && y < 38.1) c = u > .5 ? "#D99E36" : "#FFD46A"; dot(c, x, y); } }
-  for (let y = 2; y < 37; y += FP) for (let x = 0; x < 30; x += FP) {
-    const a = x + FP / 2 - C, v = y + FP / 2; let n = 0; while (n < N && !inTier(n, a, v)) n++; if (n === N) continue;
-    const h = q.tiers[n], foot = footOf(q, h, a), low = foot - v, u = a / h[2], side = a < 0 ? -1 : 1; let l = .46 - u * .2;
-    l += low < .55 ? .2 : low < 1.3 ? .12 : 0; if (n) { const over = v - footOf(q, q.tiers[n - 1], a); if (Math.abs(a) < q.tiers[n - 1][2] + .6 && over < 2.6) l -= .36 * (1 - Math.max(0, over) / 2.6); }
-    const X = Math.round(x * DK), Y = Math.round(y * DK); { const s = (X * side + Y * .6) / 2.2, w = grain(Math.floor(s), Math.floor((Y - X * side * .4) / 5), n); l += w > .78 ? .15 : w < .24 ? -.14 : 0; }
-    if (low < FP && Math.abs(u) > .1) l -= .22; let c = GREEN[clamp(Math.floor(l * 6), 0, 5)];
-    dot(c, x, y);
-  }
-  const chain = (n, paint) => { const h = q.tiers[n], b = q.tiers[n][2] * .86; for (let a = -b; a <= b; a += FP) { const y = h[1] - (h[1] - h[0]) * .4 + (1 - (a / b) ** 2) * 1.9; if (inTier(n, a, y)) paint(C + a, y, a, n); } };
-  for (let n = 1; n < N; n++) chain(n, (x, y, a) => { const at = ((a * 1.05) % 1 + 1) % 1; if (at < .62) { dot("#F2C14E", x, y, FP, FP * 2); if (at < .34) dot("#FFE9A8", x, y); } });
-});
-// where the balls hang: [x, y, which color]
-const BALLS = FIR.tiers.flatMap((tier, n) => Array.from({ length: Math.max(1, Math.round(tier[2] / 3.1)) }, (_, i, all) => { const k = Math.max(1, Math.round(tier[2] / 3.1)), a = (k === 1 ? (n % 2 ? .3 : -.25) : -1 + 2 * (i + .5) / k) * tier[2] * .9; return [15 + a, footOf(FIR, tier, a) - 1.7 - (i % 2) * .7, n + i * 2]; }));
+// The Christmas tree, 31 x 41: three soft, round tiers with a dark outline like the animals have, in a red pot
+const STAR = sprite(["..y..", ".yYy.", "yYwYy", ".yYy.", "..y.."], { y: "#F2B632", Y: "#FFD95C", w: "#FFF6C8" });
+const TREE = (() => {
+  const c = document.createElement("canvas"); c.width = 31; c.height = 41; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
+  dot("#7A4B2A", 13, 33, 5, 4); dot("#96603A", 13, 33, 1, 4); dot("#5E3822", 17, 33, 1, 4); dot("#A82E56", 10, 36, 11, 1); dot("#D93A4A", 11, 37, 9, 4); dot("#F0646A", 11, 37, 2, 4); dot("#A82E56", 18, 37, 2, 4);
+    for (const [cy, rx, ry] of [[27, 13.4, 7.4], [18.5, 10.4, 6.6], [10.5, 7.2, 6.2]]) { const inn = (a, y) => { const v = (y - cy) / ry, sc = y > cy + ry * .45 ? Math.abs(Math.sin((a + .5) * .62)) * 1.4 : 0; return Math.abs(v) <= 1.01 && Math.abs(a) <= rx * Math.sqrt(Math.max(0, 1 - Math.max(0, v) ** 2.6 * .8)) * (v < 0 ? (1 + v) ** .55 * .9 + .1 : 1) && y <= cy + ry - sc; };
+      for (let y = Math.floor(cy - ry); y <= cy + ry + 1; y++) for (let a = -15; a <= 15; a++) if (inn(a, y)) { const rim = !inn(a - 1, y) || !inn(a + 1, y) || !inn(a, y - 1) || !inn(a, y + 1), v = (y - cy) / ry; dot(rim ? "#163F2B" : a < -rx * .25 && v < .05 && v > -.75 ? "#5CBF7B" : v > .5 || a > rx * .6 ? "#2A8A50" : "#3AA463", 15 + a, y); } }
+  return c;
+})();
+// the balls: [x, y, which color]
+const BALLS = [[11, 12, 0], [17, 13, 1], [8, 21, 2], [14, 21, 3], [20, 20, 0], [5, 29, 1], [12, 30, 4], [19, 30, 2], [24, 28, 3]];
 const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
 // Christmas at the fireplace: a thin fir garland along the mantel only, with a few warm lights, and two stockings
@@ -1192,10 +1229,9 @@ function trimHearth() {
 }
 function drawTree(dark) {
   const q = spotOf(), k = tree.k, breathe = 1 + Math.sin(T * 1.3) * .03; tree.jig = Math.max(0, tree.jig - dt * 1.3); const tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = tree.y - 42 * k; if (!q.small) shade(tree.x, tree.y, 26 * k);
-  const x0 = tree.x - 15 + Math.sin(T * 38) * tree.jig * .8, y0 = tree.y - 40; light(tree.x, y0 + 22, 25, "255,200,120", dim * .3); draw(FIR.art ||= treePic(FIR), x0, y0);
-  BALLS.forEach(([a, b, i]) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9), u = x0 + a, v = y0 + b, z = FIR.ball; light(u, v, 4.2 + z, rgb(hue).join(), (.14 + .48 * dim) * tw); light(u, v, 8, rgb(hue).join(), (.05 + .2 * dim) * tw);
-    disc(mix(hue, "#4A1240", .42), u + FP * .5, v + FP * .5, z + .05); disc(hue, u, v, z - .1); disc(mix(hue, "#FFFFFF", .35 + tw * .25), u - z * .25, v - z * .3, z * .5); rect("#FFFFFF", u - z * .45, v - z * .5, FP, FP); });
-  draw(STAR, x0 + 11, y0 - .6); light(x0 + 15, y0 + 3.4, 9, "255,221,120", .14 + .34 * dim * breathe);
+  const x0 = tree.x - 15.5 + Math.sin(T * 38) * tree.jig * .8, y0 = tree.y - 41; light(tree.x, y0 + 22.5, 26, "255,200,120", dim * .22); draw(TREE, x0, y0);
+  BALLS.forEach(([a, b, i], n) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2 + n * 1.9), u = x0 + a, v = y0 + b; light(u + 1, v + 1, 5, rgb(hue).join(), (.1 + .42 * dim) * tw); rect(hue, u, v, 2, 2); rect(mix(hue, "#FFFFFF", .5 + tw * .3), u, v, 1, 1); });
+  draw(STAR, x0 + 13, y0 + 1); light(x0 + 15.5, y0 + 3.5, 8, "255,221,120", .12 + .32 * dim * breathe);
   if (q.small) {   // no room for presents: stockings under the mantel, and two presents by the hearth
     [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 3.5, .9); draw(GIFTS[1], 27, horizon + 5);
   } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 13.5, tree.y - 5); draw(GIFTS[2], tree.x + 4.6, tree.y - 3.6); draw(GIFTS[1], tree.x - 7.4, tree.y - 3.6); }
@@ -1221,7 +1257,7 @@ function paint() {
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
   const q = dt * (T < hurry ? 5 : 1); for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * q, v * q);
   weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
-  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(20, 50); boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + 3;
+  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(35, 90); boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + rnd(8, 20);
   const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampThere() && lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
@@ -1298,7 +1334,10 @@ function paint() {
 }
 const WEIGHT = sprite([".KK...KK.", "KLBKKKLBK", "KBBWWWBBK", "KBBKKKBBK", ".KK...KK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
 // Short little arms, hardly more than a paw: down, to the side, up
-const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["OOKK.", "OOOfK", "KOffK", ".KKK."], ["KKKK.", "OOOfK", "OOffK", "KKKK."], ["..KK.", ".KffK", "KOffK", "OOOK.", "OOK.."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
+const armPic = (kind, high) => ARMS[kind + high] ||= (() => {
+  const rows = [["OOKK.", "OOOfK", "KOffK", ".KKK."], ["KKKK.", "OOOfK", "OOffK", "KKKK."], ["..KK.", ".KffK", "KOffK", "OOOK.", "OOK.."]][high], k = PL.k, look = { ...COLORS, ...SHADE, ...PETS[kind].colors }, at = rounder((x, y) => rows[y]?.[x] || (x < 0 && "O" === rows[y]?.[0] ? "O" : "."), k);
+  const c = sprite(Array.from({ length: rows.length * k }, (_, Y) => Array.from({ length: 5 * k }, (_, X) => at(X, Y)).join("")), { ...look, K: lineOf(look, kind) }); c.aw = 5; c.ah = rows.length; return c;
+})();
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
@@ -1315,7 +1354,7 @@ function drawCat() {
   if (cat.arms) cat.arms.forEach((level, i) => { if (level === null) return;   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
     const high = level, [x, y, gx, gy] = [[7, 14.5, 5.5, 2.2], [7.5, 11.5, 5.5, 2], [8, 8, 3.6, .8]][high],
       arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
-    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 4.5), px(y + gy - 2.5 - 22), px(9), px(5)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
+    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 4.5), px(y + gy - 2.5 - 22), px(9), px(5)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.aw), px(arm.ah)); g.restore();
   });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
     g.save(); g.translate(px(10.5), px(-13 + cat.z)); g.rotate(-.12 + cat.sweep); const bar = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(w), px(h)); };
@@ -1350,7 +1389,7 @@ function physics() {
 }
 
 /* ---------- Words and rings ---------- */
-const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const up = PETS[kind].ears ? 6 : 0, c = document.createElement("canvas"); c.width = 18; c.height = 13 + up; c.getContext("2d").drawImage(petPic(kind, "sit", "open", "smile", "up", false, false), -3, -UP + up); return c; })();
+const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const z = PL.k, up = PETS[kind].ears ? 6 : 0, c = document.createElement("canvas"); c.width = 18 * z; c.height = (13 + up) * z; c.aw = 18; c.getContext("2d").drawImage(petPic(kind, "sit", "open", "smile", "up", false, false), -3 * z, (-UP + up) * z); return c; })();
 let shown = "", nightNow = null;
 function ui() {
   const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
@@ -1371,7 +1410,7 @@ function ui() {
     b.arc.style.stroke = NEED[k].color[+dark]; b.arc.style.strokeDashoffset = b.L * (1 - s.v[k] / MAX); b.arc.style.opacity = s.v[k] < .06 ? 0 : 1;
     const verb = wake ? "Wake" : out ? "Home" : k === "fun" && pal ? "Bye" : NEED[k].verb; set(b.lab, verb); b.b.setAttribute("aria-label", `${k === "fun" ? (pal ? `Say goodbye to the ${PETS[who].name}` : `Invite a friend: ${PETS[who].name}`) : verb}. ${NEED[k].name} ${n(k)} of 5`);
     b.b.classList.toggle("need", !s.school && k === need && !s.asleep && n(k) <= 3 && !(k === "fun" && pal) || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", s.school ? k !== "study" || s.school.until > 8e15 : k === "health" && s.v.health >= MAX - .05);
-    if (b.art !== art + dark) { b.art = art + dark; const a = who ? headOf(who) : ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = a.width * (who ? 1.9 : 3) + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
+    if (b.art !== art + dark) { b.art = art + dark; const a = who ? headOf(who) : ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = (who ? a.aw * 1.9 : a.width * 3) + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
   }
 }
 

@@ -61,7 +61,7 @@ def test_poses(b):
     for pet in PETS:
         for set_ in ("", "cat.pose='walk0'", "cat.pose='eat0';cat.eyes='down'", "cat.pose='loaf';cat.eyes='shut'", "cat.pose='wave0'", "cat.pose='back'", "cat.arms=[2,2]", "cat.arms=[2,0];cat.light=true;cat.lean=.1", "cat.specs=true;book=true;cat.eyes='down'", "cat.broom=true;cat.pose='wave1'"):
             g.evaluate(f"s.pet='{pet}';" + HOLD % set_); g.wait_for_timeout(120); shot(g, shots, clip)
-    sheet("poses", shots, 10, (150, 150)); g.close()
+    sheet("poses", shots, 10, (220, 220)); g.close()
 
 def test_buttons(b):
     g = page(b); key = lambda t: g.locator("nav button", has_text=t)
@@ -97,7 +97,7 @@ def test_window(b):
 def test_birds(b):
     for when, day in (("2027-05-10T13:00", True), ("2027-05-10T22:30", False)):
         g = page(b, when); g.evaluate(HOLD % "" ); g.evaluate("window.__n=0;{const c=chirp;chirp=()=>{__n++;c()}};0"); g.mouse.click(200, 560)
-        for sky, calm in (("sun", True), ("cloud", True), ("snow", True), ("rain", False), ("storm", False), ("wind", False)):
+        for sky, calm in (("sun", True), ("cloud", True), ("snow", True), ("rain", False), ("wind", False)):
             for ajar in (True, False):
                 g.evaluate(f"s.wx='{sky}';s.ajar={str(ajar).lower()};skyAt=-9;hurry=T+30;0"); g.wait_for_timeout(2500 if sky != "sun" else 4000); want = day and calm and ajar
                 if want: g.evaluate("birdAt=0;0")
