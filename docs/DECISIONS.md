@@ -2,7 +2,8 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **More detailed pets.** He asked for options on 16 Dec 2026, "just don't make them look emboss cold and ugly": flat warm areas of color, never light and shadow along the edges. Shown: 1 same big pixels with more colors, 2 finer pixels with big shiny eyes, 3 fluffy, 4 soft without a dark outline. Prototype: `docs/designs/prototypes/pets.html?pets=1` to `4` (0 is as now). When one goes into the app, `armPic` must get the same look.
+2. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
