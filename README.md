@@ -23,6 +23,8 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps and his needs barely fall. While the app is closed by day they fall at half speed.
 
+The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6.
+
 The cat is saved in the browser's own storage on the device. Deleting the app deletes the cat.
 
 ## Run it locally

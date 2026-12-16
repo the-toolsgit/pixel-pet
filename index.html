@@ -18,12 +18,13 @@
   :root { --wall: #CBE4FB; --floor: #93D3BC; --ink: #14213D; --soft: #14213DC4; --disc: #F3FBFF; --track: #14213D2E; }
   :root.night { --wall: #16233F; --floor: #245650; --ink: #EEF4FF; --soft: #EEF4FFC0; --disc: #123A36; --track: #EEF4FF33; }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  .ready body, .ready #app, .ready nav, .ready .disc { transition: background-color 2s linear, fill 2s linear; }
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--wall); }
   body { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
   #app { position: relative; height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: var(--floor); overflow: hidden; }
   #stage { flex: 1; min-height: 0; position: relative; }
   canvas#room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  header { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 20px; right: 20px; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; pointer-events: none; }
+  header { position: absolute; top: calc(env(safe-area-inset-top) + var(--top, 44px)); left: 20px; right: 20px; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; pointer-events: none; }
   #word { font-size: 34px; line-height: 1.1; font-weight: 700; margin: 0; }
   #age { font-size: 15px; font-weight: 600; align-self: center; font-variant-numeric: tabular-nums; }
   #strip { height: 20px; display: block; image-rendering: pixelated; }
@@ -118,6 +119,21 @@ const ART = Object.fromEntries(Object.entries({
   bed: ["......YYYYYYYYYYYYYYYYYYYY......", "...YYYYYLLLLLLLLLLLLLLLLYYYYY...", ".YYYYLLLLLLLLLLLLLLLLLLLLLLYYYY.", "YYYYLLLLLLLLLLLLLLLLLLLLLLLLYYYY", "YYYYYLLLLLLLLLLLLLLLLLLLLLLYYYYY", "RYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYR", "RRRYYYYYYYYYYYYYYYYYYYYYYYYYYRRR", ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.", "...RRRRRRRRRRRRRRRRRRRRRRRRRR..."],
 }).map(([k, v]) => [k, sprite(v)]));
 
+// A fir in 3 tiers, 31 x 42
+const TREE = (() => {
+  const c = document.createElement("canvas"); c.width = 31; c.height = 42; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
+  dot("#8C5738", 13, 33, 5, 5); dot("#A82E56", 10, 36, 11, 2); dot("#D93A4A", 11, 38, 9, 4); dot("#A82E56", 11, 41, 9, 1);
+  for (const [top, rows, from, to] of [[21, 14, 6, 15], [12, 13, 4, 11.5], [4, 11, 1, 8]]) for (let i = 0; i < rows; i++) {
+    const w = Math.round(from + (to - from) * i / (rows - 1)) - (i % 3 === 2 ? 1 : 0), last = i === rows - 1;
+    for (let q = -w; q <= w; q++) { if (last && (q + 40) % 4 === 0) continue; dot(Math.abs(q) === w || last ? "#14532D" : q < -w * .25 ? "#37965A" : q > w * .45 ? "#1B6337" : "#27804A", 15 + q, top + i); }
+  }
+  for (const [a, b, n] of [[9, 13, 12], [6, 23, 18], [3, 32, 24]]) for (let i = 0; i <= n; i++) dot("#F6DFA0", a + i, b + Math.round(Math.sin(i / n * Math.PI) * 2.4));   // garlands
+  dot("#FFD35C", 15, 0, 1, 6); dot("#FFD35C", 13, 2, 5, 2); dot("#FFD35C", 14, 1, 3, 4);
+  return c;
+})();
+const BULBS = [[12, 10], [18, 9], [15, 18], [10, 19], [21, 19], [8, 27], [14, 28], [20, 27], [24, 30], [5, 33], [11, 33], [18, 34], [25, 33]], HUES = ["#FF5A5F", "#FFD35C", "#5FB2EE", "#FF9DBB", "#8FE3A5"];
+const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX", "XXXGXXX"], [".S.S.", "..S..", "BBSBB", "BBSBB", "SSSSS", "BBSBB"], ["...G.G...", "....G....", "JJJJGJJJJ", "GGGGGGGGG", "JJJJGJJJJ"]].map(sprite);
+
 /* ---------- The cat's life ---------- */
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
@@ -133,7 +149,20 @@ const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: {
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => { const h = new Date(t).getHours(); return h >= 20 || h < 7; };
+// Is it dark outside? Worked out from the height of the sun at the main city of the phone's time zone: no permission, no network
+const ZONES = {Africa:"Abidjan 5.3 -4,Accra 5.5 -0.2,Addis_Ababa 9 38.7,Algiers 36.8 3,Asmara 15.3 38.9,Asmera 15.3 38.9,Bamako 12.7 -8,Bangui 4.4 18.6,Banjul 13.5 -16.6,Bissau 11.8 -15.6,Blantyre -15.8 35,Brazzaville -4.3 15.3,Bujumbura -3.4 29.4,Cairo 30.1 31.2,Casablanca 33.6 -7.6,Ceuta 35.9 -5.3,Conakry 9.5 -13.7,Dakar 14.7 -17.4,Dar_es_Salaam -6.8 39.3,Djibouti 11.6 43.1,Douala 4 9.7,El_Aaiun 27.1 -13.2,Freetown 8.5 -13.2,Gaborone -24.6 25.9,Harare -17.8 31.1,Johannesburg -26.2 28,Juba 4.8 31.6,Kampala 0.3 32.4,Khartoum 15.6 32.5,Kigali -1.9 30.1,Kinshasa -4.3 15.3,Lagos 6.5 3.4,Libreville 0.4 9.4,Lome 6.1 1.2,Luanda -8.8 13.2,Lubumbashi -11.7 27.5,Lusaka -15.4 28.3,Malabo 3.8 8.8,Maputo -26 32.6,Maseru -29.5 27.5,Mbabane -26.3 31.1,Mogadishu 2.1 45.4,Monrovia 6.3 -10.8,Nairobi -1.3 36.8,Ndjamena 12.1 15.1,Niamey 13.5 2.1,Nouakchott 18.1 -15.9,Ouagadougou 12.4 -1.5,Porto-Novo 6.5 2.6,Sao_Tome 0.3 6.7,Timbuktu 12.7 -8,Tripoli 32.9 13.2,Tunis 36.8 10.2,Windhoek -22.6 17.1",America:"Adak 51.9 -176.7,Anchorage 61.2 -149.9,Anguilla 18.2 -63.1,Antigua 17.1 -61.8,Araguaina -7.2 -48.2,Argentina/Buenos_Aires -34.6 -58.5,Argentina/Catamarca -28.5 -65.8,Argentina/ComodRivadavia -28.5 -65.8,Argentina/Cordoba -31.4 -64.2,Argentina/Jujuy -24.2 -65.3,Argentina/La_Rioja -29.4 -66.8,Argentina/Mendoza -32.9 -68.8,Argentina/Rio_Gallegos -51.6 -69.2,Argentina/Salta -24.8 -65.4,Argentina/San_Juan -31.5 -68.5,Argentina/San_Luis -33.3 -66.3,Argentina/Tucuman -26.8 -65.2,Argentina/Ushuaia -54.8 -68.3,Aruba 12.5 -70,Asuncion -25.3 -57.7,Atikokan 48.8 -91.6,Atka 51.9 -176.7,Bahia -13 -38.5,Bahia_Banderas 20.8 -105.2,Barbados 13.1 -59.6,Belem -1.4 -48.5,Belize 17.5 -88.2,Blanc-Sablon 51.4 -57.1,Boa_Vista 2.8 -60.7,Bogota 4.6 -74.1,Boise 43.6 -116.2,Buenos_Aires -34.6 -58.5,Cambridge_Bay 69.1 -105,Campo_Grande -20.4 -54.6,Cancun 21.1 -86.8,Caracas 10.5 -66.9,Catamarca -28.5 -65.8,Cayenne 4.9 -52.3,Cayman 19.3 -81.4,Chicago 41.9 -87.7,Chihuahua 28.6 -106.1,Ciudad_Juarez 31.7 -106.5,Coral_Harbour 48.8 -91.6,Cordoba -31.4 -64.2,Costa_Rica 9.9 -84.1,Coyhaique -45.6 -72.1,Creston 49.1 -116.5,Cuiaba -15.6 -56.1,Curacao 12.2 -69,Danmarkshavn 76.8 -18.7,Dawson 64.1 -139.4,Dawson_Creek 55.8 -120.2,Denver 39.7 -105,Detroit 42.3 -83,Dominica 15.3 -61.4,Edmonton 53.5 -113.5,Eirunepe -6.7 -69.9,El_Salvador 13.7 -89.2,Ensenada 32.5 -117,Fort_Nelson 58.8 -122.7,Fort_Wayne 39.8 -86.2,Fortaleza -3.7 -38.5,Glace_Bay 46.2 -60,Godthab 64.2 -51.7,Goose_Bay 53.3 -60.4,Grand_Turk 21.5 -71.1,Grenada 12.1 -61.8,Guadeloupe 16.2 -61.5,Guatemala 14.6 -90.5,Guayaquil -2.2 -79.8,Guyana 6.8 -58.2,Halifax 44.6 -63.6,Havana 23.1 -82.4,Hermosillo 29.1 -111,Indiana/Indianapolis 39.8 -86.2,Indiana/Knox 41.3 -86.6,Indiana/Marengo 38.4 -86.3,Indiana/Petersburg 38.5 -87.3,Indiana/Tell_City 38 -86.8,Indiana/Vevay 38.7 -85.1,Indiana/Vincennes 38.7 -87.5,Indiana/Winamac 41 -86.6,Indianapolis 39.8 -86.2,Inuvik 68.3 -133.7,Iqaluit 63.7 -68.5,Jamaica 18 -76.8,Jujuy -24.2 -65.3,Juneau 58.3 -134.4,Kentucky/Louisville 38.2 -85.8,Kentucky/Monticello 36.8 -84.8,Knox_IN 41.3 -86.6,Kralendijk 12.2 -68.3,La_Paz -16.5 -68.2,Lima -12.1 -77,Los_Angeles 34 -118.2,Louisville 38.2 -85.8,Lower_Princes 18.1 -63,Maceio -9.7 -35.7,Managua 12.2 -86.3,Manaus -3.1 -60,Marigot 18.1 -63.1,Martinique 14.6 -61.1,Matamoros 25.8 -97.5,Mazatlan 23.2 -106.4,Mendoza -32.9 -68.8,Menominee 45.1 -87.6,Merida 21 -89.6,Metlakatla 55.1 -131.6,Mexico_City 19.4 -99.2,Miquelon 47 -56.3,Moncton 46.1 -64.8,Monterrey 25.7 -100.3,Montevideo -34.9 -56.2,Montreal 43.6 -79.4,Montserrat 16.7 -62.2,Nassau 25.1 -77.3,New_York 40.7 -74,Nipigon 43.6 -79.4,Nome 64.5 -165.4,Noronha -3.9 -32.4,North_Dakota/Beulah 47.2 -101.8,North_Dakota/Center 47.1 -101.3,North_Dakota/New_Salem 46.8 -101.4,Nuuk 64.2 -51.7,Ojinaga 29.6 -104.4,Panama 9 -79.5,Pangnirtung 63.7 -68.5,Paramaribo 5.8 -55.2,Phoenix 33.4 -112.1,Port-au-Prince 18.5 -72.3,Port_of_Spain 10.7 -61.5,Porto_Acre -10 -67.8,Porto_Velho -8.8 -63.9,Puerto_Rico 18.5 -66.1,Punta_Arenas -53.1 -70.9,Rainy_River 49.9 -97.2,Rankin_Inlet 62.8 -92.1,Recife -8.1 -34.9,Regina 50.4 -104.7,Resolute 74.7 -94.8,Rio_Branco -10 -67.8,Rosario -31.4 -64.2,Santa_Isabel 32.5 -117,Santarem -2.4 -54.9,Santiago -33.5 -70.7,Santo_Domingo 18.5 -69.9,Sao_Paulo -23.5 -46.6,Scoresbysund 70.5 -22,Shiprock 39.7 -105,Sitka 57.2 -135.3,St_Barthelemy 17.9 -62.9,St_Johns 47.6 -52.7,St_Kitts 17.3 -62.7,St_Lucia 14 -61,St_Thomas 18.4 -64.9,St_Vincent 13.2 -61.2,Swift_Current 50.3 -107.8,Tegucigalpa 14.1 -87.2,Thule 76.6 -68.8,Thunder_Bay 43.6 -79.4,Tijuana 32.5 -117,Toronto 43.6 -79.4,Tortola 18.4 -64.6,Vancouver 49.3 -123.1,Virgin 18.4 -64.9,Whitehorse 60.7 -135.1,Winnipeg 49.9 -97.2,Yakutat 59.5 -139.7,Yellowknife 53.5 -113.5",Antarctica:"Casey -66.3 110.5,Davis -68.6 78,DumontDUrville -66.7 140,Macquarie -54.5 158.9,Mawson -67.6 62.9,McMurdo -77.8 166.6,Palmer -64.8 -64.1,Rothera -67.6 -68.1,South_Pole -77.8 166.6,Syowa -69 39.6,Troll -72 2.5,Vostok -78.4 106.9",Arctic:"Longyearbyen 78 16",Asia:"Aden 12.8 45.2,Almaty 43.2 77,Amman 31.9 35.9,Anadyr 64.8 177.5,Aqtau 44.5 50.3,Aqtobe 50.3 57.2,Ashgabat 38 58.4,Ashkhabad 38 58.4,Atyrau 47.1 51.9,Baghdad 33.4 44.4,Bahrain 26.4 50.6,Baku 40.4 49.9,Bangkok 13.8 100.5,Barnaul 53.4 83.8,Beirut 33.9 35.5,Bishkek 42.9 74.6,Brunei 4.9 114.9,Calcutta 22.5 88.4,Chita 52 113.5,Choibalsan 47.9 106.9,Chongqing 31.2 121.5,Chungking 31.2 121.5,Colombo 6.9 79.8,Dacca 23.7 90.4,Damascus 33.5 36.3,Dhaka 23.7 90.4,Dili -8.6 125.6,Dubai 25.3 55.3,Dushanbe 38.6 68.8,Famagusta 35.1 34,Gaza 31.5 34.5,Harbin 31.2 121.5,Hebron 31.5 35.1,Ho_Chi_Minh 10.8 106.7,Hong_Kong 22.3 114.2,Hovd 48 91.7,Irkutsk 52.3 104.3,Istanbul 41 29,Jakarta -6.2 106.8,Jayapura -2.5 140.7,Jerusalem 31.8 35.2,Kabul 34.5 69.2,Kamchatka 53 158.7,Karachi 24.9 67,Kashgar 43.8 87.6,Kathmandu 27.7 85.3,Katmandu 27.7 85.3,Khandyga 62.6 135.6,Kolkata 22.5 88.4,Krasnoyarsk 56 92.8,Kuala_Lumpur 3.2 101.7,Kuching 1.6 110.3,Kuwait 29.3 48,Macao 22.2 113.5,Macau 22.2 113.5,Magadan 59.6 150.8,Makassar -5.1 119.4,Manila 14.6 121,Muscat 23.6 58.6,Nicosia 35.2 33.4,Novokuznetsk 53.8 87.1,Novosibirsk 55 82.9,Omsk 55 73.4,Oral 51.2 51.4,Phnom_Penh 11.6 104.9,Pontianak -0 109.3,Pyongyang 39 125.8,Qatar 25.3 51.5,Qostanay 53.2 63.6,Qyzylorda 44.8 65.5,Rangoon 16.8 96.2,Riyadh 24.6 46.7,Saigon 10.8 106.7,Sakhalin 47 142.7,Samarkand 39.7 66.8,Seoul 37.5 127,Shanghai 31.2 121.5,Singapore 1.3 103.8,Srednekolymsk 67.5 153.7,Taipei 25.1 121.5,Tashkent 41.3 69.3,Tbilisi 41.7 44.8,Tehran 35.7 51.4,Tel_Aviv 31.8 35.2,Thimbu 27.5 89.7,Thimphu 27.5 89.7,Tokyo 35.6 139.7,Tomsk 56.5 85,Ujung_Pandang -5.1 119.4,Ulaanbaatar 47.9 106.9,Ulan_Bator 47.9 106.9,Urumqi 43.8 87.6,Ust-Nera 64.5 143.2,Vientiane 18 102.6,Vladivostok 43.2 131.9,Yakutsk 62 129.7,Yangon 16.8 96.2,Yekaterinburg 56.9 60.6,Yerevan 40.2 44.5",Atlantic:"Azores 37.7 -25.7,Bermuda 32.3 -64.8,Canary 28.1 -15.4,Cape_Verde 14.9 -23.5,Faeroe 62 -6.8,Faroe 62 -6.8,Jan_Mayen 59.9 10.8,Madeira 32.6 -16.9,Reykjavik 64.2 -21.9,South_Georgia -54.3 -36.5,St_Helena -15.9 -5.7,Stanley -51.7 -57.9",Australia:"ACT -33.9 151.2,Adelaide -34.9 138.6,Brisbane -27.5 153,Broken_Hill -31.9 141.4,Canberra -33.9 151.2,Currie -42.9 147.3,Darwin -12.5 130.8,Eucla -31.7 128.9,Hobart -42.9 147.3,LHI -31.6 159.1,Lindeman -20.3 149,Lord_Howe -31.6 159.1,Melbourne -37.8 145,NSW -33.9 151.2,North -12.5 130.8,Perth -31.9 115.8,Queensland -27.5 153,South -34.9 138.6,Sydney -33.9 151.2,Tasmania -42.9 147.3,Victoria -37.8 145,West -31.9 115.8,Yancowinna -31.9 141.4",Brazil:"Acre -10 -67.8,DeNoronha -3.9 -32.4,East -23.5 -46.6,West -3.1 -60",Canada:"Atlantic 44.6 -63.6,Central 49.9 -97.2,Eastern 43.6 -79.4,Mountain 53.5 -113.5,Newfoundland 47.6 -52.7,Pacific 49.3 -123.1,Saskatchewan 50.4 -104.7,Yukon 60.7 -135.1",Chile:"Continental -33.5 -70.7,EasterIsland -27.1 -109.4",Europe:"Amsterdam 52.4 4.9,Andorra 42.5 1.5,Astrakhan 46.4 48,Athens 38 23.7,Belfast 51.5 -0.1,Belgrade 44.8 20.5,Berlin 52.5 13.4,Bratislava 48.1 17.1,Brussels 50.8 4.3,Bucharest 44.4 26.1,Budapest 47.5 19.1,Busingen 47.7 8.7,Chisinau 47 28.8,Copenhagen 55.7 12.6,Dublin 53.3 -6.2,Gibraltar 36.1 -5.3,Guernsey 49.5 -2.5,Helsinki 60.2 25,Isle_of_Man 54.1 -4.5,Istanbul 41 29,Jersey 49.2 -2.1,Kaliningrad 54.7 20.5,Kiev 50.4 30.5,Kirov 58.6 49.6,Kyiv 50.4 30.5,Lisbon 38.7 -9.1,Ljubljana 46 14.5,London 51.5 -0.1,Luxembourg 49.6 6.2,Madrid 40.4 -3.7,Malta 35.9 14.5,Mariehamn 60.1 19.9,Minsk 53.9 27.6,Monaco 43.7 7.4,Moscow 55.8 37.6,Nicosia 35.2 33.4,Oslo 59.9 10.8,Paris 48.9 2.3,Podgorica 42.4 19.3,Prague 50.1 14.4,Riga 57 24.1,Rome 41.9 12.5,Samara 53.2 50.1,San_Marino 43.9 12.5,Sarajevo 43.9 18.4,Saratov 51.6 46,Simferopol 45 34.1,Skopje 42 21.4,Sofia 42.7 23.3,Stockholm 59.3 18.1,Tallinn 59.4 24.8,Tirane 41.3 19.8,Tiraspol 47 28.8,Ulyanovsk 54.3 48.4,Uzhgorod 50.4 30.5,Vaduz 47.1 9.5,Vatican 41.9 12.4,Vienna 48.2 16.3,Vilnius 54.7 25.3,Volgograd 48.7 44.4,Warsaw 52.2 21,Zagreb 45.8 16,Zaporozhye 50.4 30.5,Zurich 47.4 8.5",Indian:"Antananarivo -18.9 47.5,Chagos -7.3 72.4,Christmas -10.4 105.7,Cocos -12.2 96.9,Comoro -11.7 43.3,Kerguelen -49.4 70.2,Mahe -4.7 55.5,Maldives 4.2 73.5,Mauritius -20.2 57.5,Mayotte -12.8 45.2,Reunion -20.9 55.5",Mexico:"BajaNorte 32.5 -117,BajaSur 23.2 -106.4,General 19.4 -99.2",Pacific:"Apia -13.8 -171.7,Auckland -36.9 174.8,Bougainville -6.2 155.6,Chatham -44 -176.6,Chuuk 7.4 151.8,Easter -27.1 -109.4,Efate -17.7 168.4,Enderbury -2.8 -171.7,Fakaofo -9.4 -171.2,Fiji -18.1 178.4,Funafuti -8.5 179.2,Galapagos -0.9 -89.6,Gambier -23.1 -134.9,Guadalcanal -9.5 160.2,Guam 13.5 144.8,Honolulu 21.3 -157.8,Johnston 21.3 -157.8,Kanton -2.8 -171.7,Kiritimati 1.9 -157.3,Kosrae 5.3 163,Kwajalein 9.1 167.3,Majuro 7.2 171.2,Marquesas -9 -139.5,Midway 28.2 -177.4,Nauru -0.5 166.9,Niue -19 -169.9,Norfolk -29.1 168,Noumea -22.3 166.4,Pago_Pago -14.3 -170.7,Palau 7.3 134.5,Pitcairn -25.1 -130.1,Pohnpei 7 158.2,Ponape 7 158.2,Port_Moresby -9.5 147.2,Rarotonga -21.2 -159.8,Saipan 15.2 145.8,Samoa -14.3 -170.7,Tahiti -17.5 -149.6,Tarawa 1.4 173,Tongatapu -21.1 -175.2,Truk 7.4 151.8,Wake 19.3 166.6,Wallis -13.3 -176.2,Yap 7.4 151.8",US:"Alaska 61.2 -149.9,Aleutian 51.9 -176.7,Arizona 33.4 -112.1,Central 41.9 -87.7,East-Indiana 39.8 -86.2,Eastern 40.7 -74,Hawaii 21.3 -157.8,Indiana-Starke 41.3 -86.6,Michigan 42.3 -83,Mountain 39.7 -105,Pacific 34 -118.2,Samoa -14.3 -170.7"};
+const PLACE = (() => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "", i = zone.indexOf("/"), hit = (ZONES[zone.slice(0, i)] || "").split(",").find(c => c.startsWith(zone.slice(i + 1) + " "));
+  if (hit) return hit.split(" ").slice(1).map(Number);
+  return [40, -new Date(new Date().getFullYear(), 0, 1).getTimezoneOffset() / 4];
+})();
+function sun(t) {   // height in degrees, and the angle from noon: -180 to 180
+  const R = Math.PI / 180, d = t / 864e5 - 10957.5, a = (357.528 + .9856003 * d) * R, l = (280.46 + .9856474 * d + 1.915 * Math.sin(a) + .02 * Math.sin(2 * a)) * R, e = 23.439 * R;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l)), ha = (((18.697374558 + 24.06570982441908 * d) * 15 + PLACE[1]) * R - ra);
+  return { up: Math.asin(Math.sin(PLACE[0] * R) * Math.sin(dec) + Math.cos(PLACE[0] * R) * Math.cos(dec) * Math.cos(ha)) / R, noon: ((ha / R + 180) % 360 + 360) % 360 - 180 };
+}
+const isXmas = t => { const d = new Date(t), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };   // December 1 to January 6
+const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => sun(t).up < -3;   // isNight: his bedtime. isDark: the sky
 const n = k => Math.ceil(s.v[k] - .02);
 const add = (k, by) => { s.v[k] = clamp(s.v[k] + by, 0, MAX); };
 const isSick = () => n("health") <= 2;
@@ -179,7 +208,7 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 
 /* ---------- Sound ---------- */
 let audio = null;
-const SONG = { eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+const SONG = { click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
 function play(name) {
   if (!s.sound) return;
   try {
@@ -195,13 +224,15 @@ let H = 110, unit = 5, horizon = 60;
 const floorY = f => horizon + 8 + (H - horizon - 12) * f, spot = () => [rnd(16, W - 16), floorY(rnd(.15, .85))];
 const cat = { x: 34, y: 80, z: 0, flip: false, pose: "sit", eyes: "open", mouth: "calm", tail: "up", shake: 0 };
 const ball = { x: 12, y: 80, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, held: false };
-const bowl = { x: 64, y: 72, fill: 0 }, bed = { x: 19, y: 70 };
+const bowl = { x: 66, y: 72, fill: 0 }, bed = { x: 57, y: 70 }, lamp = { x: 37 }, tree = { x: 16, k: 1, jig: 0 };
+let dim = null, glow = 0;   // 0 day to 1 night, and how bright the lamp is
 let bits = [], book = false, shower = 0, T = 0, dt = 0;
 function resize() {
   const r = $("stage").getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), old = [H, horizon];
   room.width = Math.round(r.width * d); room.height = Math.round(r.height * d); unit = room.width / W; H = room.height / unit; horizon = Math.round(H * .56);
   for (const o of [cat, ball]) o.y = clamp(horizon + (o.y - old[1]) * (H - horizon) / (old[0] - old[1]), floorY(0), floorY(1));
-  bowl.y = floorY(.3); bed.y = floorY(.12);
+  document.documentElement.style.setProperty("--top", Math.round(9.6 * unit / d) + "px");
+  bowl.y = floorY(.62); bed.y = floorY(.1); tree.k = clamp((horizon - 23) / 40, .5, 1);
 }
 const bit = (art, x, y, o = {}) => { if (bits.length < 80) bits.push({ art, x, y, vx: rnd(-3, 3), vy: -9, g: 0, life: 1.4, age: 0, ...o }); };
 const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat.y - cat.z - 18, o);
@@ -279,6 +310,10 @@ function* pooping() {
 }
 function* petted() { face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(.9); }
 function* refusing() { face({ pose: "sit", eyes: "sad", mouth: "sad" }); play("sad"); yield* wait(.5, t => { cat.shake = Math.sin(t * 30) * 1.2; }); cat.shake = 0; yield* feelBad(); }
+function* swat() {   // he cannot leave the ornaments alone
+  yield* go(tree.x + 16, floorY(0), true); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "open" });
+  for (let i = 0; i < 2; i++) { yield* wait(.4); yield* hops(1, 5); tree.jig = 1; play("pet"); } face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
+}
 // With nothing asked of him he picks something himself, by how he feels
 function* idle() {
   if (s.asleep) return yield* sleeping();
@@ -288,7 +323,8 @@ function* idle() {
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.5); face({ mouth: "sad" }); yield* wait(.7); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(.8); face({ mouth: "calm" }); return yield* wait(rnd(1, 2)); }
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look"])) {
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...(isXmas(Date.now()) ? ["tree", "tree"] : [])])) {
+    case "tree": yield* swat(); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 2) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
     case "ball": if (s.v.rest > 1.5) { yield* go(ball.x + (cat.x > ball.x ? 12 : -12), ball.y, true); ball.vx = (ball.x > cat.x ? 1 : -1) * rnd(14, 30); ball.vz = rnd(10, 26); play("bounce"); face({ pose: "sit" }); cat.mouth = "open"; yield* wait(.7); } break;
@@ -327,6 +363,8 @@ $("sound").addEventListener("click", () => { s.sound = !s.sound; save(); ui(); p
 
 /* ---------- Touch the room ---------- */
 const poopY = p => floorY(0) + (floorY(1) - floorY(0)) * p[1];
+// The lamp follows the sky. A tap switches it by hand until the sky changes
+const lampOn = dark => s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 let hold = null;
 const at = e => { const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
 room.addEventListener("pointerdown", e => {
@@ -335,6 +373,8 @@ room.addEventListener("pointerdown", e => {
   const i = s.poops.findIndex(p => Math.hypot(x - p[0] * W, y - (poopY(p) - 3)) < 7);
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
+  if (Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
+  if (isXmas(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
 });
 room.addEventListener("pointermove", e => {
@@ -356,17 +396,48 @@ room.addEventListener("pointerup", letGo); room.addEventListener("pointercancel"
 const px = v => Math.round(v * unit), rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y)); };
 const draw = (c, x, y, k = 1, flip) => { const w = px(c.width * k), h = px(c.height * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
 const shade = (x, y, w) => { g.fillStyle = "rgba(20,33,61,.16)"; g.beginPath(); g.ellipse(px(x), px(y), w / 2 * unit, w / 9 * unit, 0, 0, 7); g.fill(); };
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), MIXED = new Map();
+const mix = (a, b, f) => { f = Math.round(clamp(f, 0, 1) * 64); if (!f) return a; if (f === 64) return b; const k = a + b + f; if (!MIXED.has(k)) { const p = rgb(a), q = rgb(b); MIXED.set(k, `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f / 64))})`); } return MIXED.get(k); };
+// Each color of light is drawn once, small, and then only stretched: cheap enough for 60 frames a second
+const GLOWS = new Map(), glowOf = color => {
+  if (!GLOWS.has(color)) { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${color},1)`); q.addColorStop(.45, `rgba(${color},.4)`); q.addColorStop(1, `rgba(${color},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); GLOWS.set(color, c); }
+  return GLOWS.get(color);
+};
+const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return; g.globalAlpha = Math.min(1, power); g.imageSmoothingEnabled = true; g.drawImage(glowOf(color), px(x - size), px(y - size * flat), px(size * 2), px(size * 2 * flat)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
+let sky = null, skyAt = -9;
 function paint() {
-  const dark = isDark(Date.now()), wall = dark ? "#16233F" : "#CBE4FB", floor = dark ? "#245650" : "#93D3BC"; g.imageSmoothingEnabled = false;
-  rect(wall, 0, 0, W, horizon); rect(floor, 0, horizon, W, H - horizon + 1); rect(dark ? "#2F6A62" : "#B4E3D1", 0, horizon, W, 1);
-  // the window, with the sky of the hour
-  const wy = horizon - 37, wx = 46; rect(dark ? "#3A4A70" : "#FFFFFF", wx, wy, 24, 22); rect(dark ? "#0B1226" : "#8CC6F5", wx + 1.5, wy + 1.5, 21, 19);
+  if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); }
+  const now = Date.now(), dark = sky.up < -3, xmas = isXmas(now), want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
+  dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
+  const tone = (a, b) => mix(a, b, dim); g.imageSmoothingEnabled = false;
+  rect(tone("#CBE4FB", "#16233F"), 0, 0, W, horizon); rect(tone("#93D3BC", "#245650"), 0, horizon, W, H - horizon + 1); rect(tone("#B4E3D1", "#2F6A62"), 0, horizon, W, 1);
+  // the window, with the sky as it is outside: the sun crosses it by day and goes down orange
+  const wy = Math.max(horizon - 37, 28), wx = 46, frameC = tone("#FFFFFF", "#3A4A70"), up = sky.up, air = up > 8 ? "#8CC6F5" : up > 0 ? mix("#F7A765", "#8CC6F5", up / 8) : up > -8 ? mix("#0B1226", "#E0705A", (up + 8) / 8) : "#0B1226";
+  rect(frameC, wx, wy, 24, 22); rect(air, wx + 1.5, wy + 1.5, 21, 19);
   g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(21), px(19)); g.clip();
-  if (dark) { [[4, 5], [9, 12], [16, 4], [19, 14], [12, 7]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", wx + a, wy + b, 1, 1); }); rect("#F6E7B0", wx + 14, wy + 8, 5, 5); rect("#0B1226", wx + 13, wy + 7, 3.4, 4); }
-  else { rect("#FFD35C", wx + 4, wy + 4, 5, 5); for (const [o, y] of [[0, 9], [17, 14]]) { const c = wx - 8 + (T * 1.1 + o) % 34; rect("#FFFFFF", c, wy + y, 8, 2); rect("#FFFFFF", c + 2, wy + y - 1.5, 4, 2); } }
-  g.restore(); rect(dark ? "#3A4A70" : "#FFFFFF", wx + 11.4, wy, 1.2, 22); rect(dark ? "#3A4A70" : "#FFFFFF", wx, wy + 10.4, 24, 1.2); rect(dark ? "#4A5B84" : "#E6F2FC", wx - 1.5, wy + 22, 27, 2);
+  if (up < -3) { g.globalAlpha = clamp((-3 - up) / 5, .25, 1); [[4, 5], [9, 12], [16, 4], [19, 14], [12, 7]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", wx + a, wy + b, 1, 1); }); rect("#F6E7B0", wx + 14, wy + 8, 5, 5); rect(air, wx + 13, wy + 7, 3.4, 4); g.globalAlpha = 1; }
+  else { rect(up < 8 ? "#FFC04D" : "#FFD35C", wx + 9.5 + clamp(sky.noon / 80, -1, 1) * 7, wy + 16 - clamp(up / 35, -.15, 1) * 12.5, 5, 5); for (const [o, y] of [[0, 9], [17, 14]]) { const c = wx - 8 + (T * 1.1 + o) % 34, cloud = up < 8 ? "#FFD9C2" : "#FFFFFF"; rect(cloud, c, wy + y, 8, 2); rect(cloud, c + 2, wy + y - 1.5, 4, 2); } }
+  g.restore(); rect(frameC, wx + 11.4, wy, 1.2, 22); rect(frameC, wx, wy + 10.4, 24, 1.2); rect(tone("#E6F2FC", "#4A5B84"), wx - 1.5, wy + 22, 27, 2);
+  // warm light on the wall and the floor, behind everything that stands there
+  const lx = lamp.x, ly = horizon - 28, breathe = 1 + Math.sin(T * 1.3) * .03; light(lx, ly + 3, 46, "255,176,84", glow * (.18 + .42 * dim) * breathe);
+  light(lx, horizon + 12, 40, "255,190,104", glow * .5 * dim, .38);
+  // string lights over the top: warm white, and in color at Christmas
+  const wire = x => 1.5 + Math.abs(Math.sin((x + 3) / 82 * Math.PI * 3)) * 4.2; g.strokeStyle = tone("#5B7A9C", "#0A1122"); g.lineWidth = Math.max(1, unit * .35); g.beginPath(); for (let x = -1; x <= W + 1; x++) g.lineTo(px(x), px(wire(x))); g.stroke();
+  for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = xmas ? HUES[i % 5] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); }
+  // the Christmas tree, from December 1 to January 6
+  if (xmas) {
+    tree.jig = Math.max(0, tree.jig - dt * 1.3); const k = tree.k, tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = horizon + 6 - 42 * k; shade(tree.x, horizon + 6, 26 * k);
+    light(tree.x, ty + 24 * k, 26, "255,200,120", dim * .22); draw(TREE, tx, ty, k);
+    BULBS.forEach(([a, b], i) => { const hue = HUES[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9); light(tx + (a + .5) * k, ty + (b + .5) * k, 4.5, rgb(hue).join(), (.15 + .5 * dim) * tw); rect(mix(hue, "#FFFFFF", tw * .45), tx + (a - .4) * k, ty + (b - .4) * k, 1.8 * k, 1.8 * k); });
+    light(tx + 15.5 * k, ty + 3 * k, 9, "255,221,120", .2 + .5 * dim * breathe);
+    draw(GIFTS[0], tree.x - 15, horizon + 1); draw(GIFTS[2], tree.x + 5, horizon + 3.5); draw(GIFTS[1], tree.x - 8, horizon + 3);
+  }
+  // the floor lamp
+  shade(lx, horizon + 4, 11); rect(tone("#6B4A34", "#3A2A22"), lx - .6, ly + 5, 1.2, 26); rect(tone("#6B4A34", "#3A2A22"), lx - 4, horizon + 2.4, 8, 1.6); const lit = (a, b, c) => mix(tone(a, b), c, glow);
+  for (let i = 0; i < 9; i++) { const w = 3 + i * .38; rect(i === 8 ? lit("#D9B98C", "#57483F", "#FFB65C") : lit("#F3DDB8", "#6E5C50", "#FFE3A3"), lx - w, ly - 3 + i, w * 2, 1.05); }
+  light(lx, ly + 2, 13, "255,214,140", glow * .55);
   // rug and bed
-  g.fillStyle = dark ? "#2E6C64" : "#A9DFCB"; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill();
+  g.fillStyle = tone("#A9DFCB", "#2E6C64"); g.globalAlpha = .75; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill(); g.globalAlpha = 1;
   shade(bed.x, bed.y + 3.5, 32); draw(ART.bed, bed.x - 16, bed.y - 5);
   const things = [
     [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(ART["bowl" + bowl.fill], bowl.x - 5, bowl.y - 6); }],
@@ -377,6 +448,7 @@ function paint() {
   things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
+  g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); g.globalCompositeOperation = "source-over";
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z") draw(ART.z, b.x - 2, b.y - 2); }
 }
 let blinkAt = 2;
@@ -436,7 +508,7 @@ function frame(t) {
 addEventListener("resize", resize); new ResizeObserver(resize).observe($("stage"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { catchUp(); last = performance.now(); ui(); } });
 addEventListener("pagehide", save);
-resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); requestAnimationFrame(frame);
+resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
