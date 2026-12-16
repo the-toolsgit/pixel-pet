@@ -10,7 +10,7 @@ Read `docs/SPEC.md` (how everything works, with the numbers) and `docs/DECISIONS
 2. **Every release raises two numbers together:** `VERSION` in `index.html` and `CACHE = "pixel-pet-N"` in `sw.js`. Without both, phones keep the old version.
 3. **Never break the saved pet.** It is in `localStorage` under `pixelpet.v1` on the owner's phone, at that address. Do not rename the key, the repo or the path. New fields need a default for old saves; a removed field is deleted on load.
 4. **Pushing to `main` is publishing.** Work, test, look at pictures, then commit and push to `main`. After that poll `https://the-toolsgit.github.io/pixel-pet/sw.js` until it has the new number (1 to 2 minutes), and only then say it is live.
-5. **Looks are checked by eye.** Run `python3 tests/test_app.py` and open the pictures in `tests/out/`. For anything new that is drawn, take a picture of it on several animals, by day and at night.
+5. **Looks are checked by eye.** Run `python3 tests/test_app.py` (all of it can take over 10 minutes; one test by its name is quick) and open the pictures in `tests/out/`. For anything new that is drawn, take a picture of it on several animals, by day and at night.
 6. **Numbers are balance.** Pace was tuned over many rounds. Change only what was asked, simulate it (see `test_balance`), and tell the owner the new numbers in a small table.
 7. **Design questions get options first.** When the owner asks to see a design, draw 3 or 4 real options (a `?param` in a copy of the app is the best way, since it proves that it can be built), by day and at night, and wait for the choice. Do not put it in the app before that.
 
