@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 41;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 42;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -355,12 +355,13 @@ function pass(ms, now, away) {
   if (s.fat >= 4) add("health", -h * pace);
   // health goes down slowly all the time, and much faster while he is hungry, dirty or sleepy: each takes a mark in 20 minutes. Only Heal brings it back
   const ails = (v.food <= 2) + (v.clean <= 2 || s.poops.length > 0) + (v.rest <= 2 && !s.asleep); add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3));
-  if (company) { add("fun", h * (unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
+  if (company) { stir(ms / 60000 * 2); add("fun", h * (unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }
 let wantsPoop = false;
 // Anywhere on the floor, but not on the bed, at the bowl, under the gear button or next to another one
 const messy = () => clever() ? 1 : slow() ? .3 : .55, mostDust = () => clever() ? 5 : slow() ? 9 : 7;   // the less he knows, the sooner the next one comes and the more there can be
+const stir = minutes => { if (s.dustAt) s.dustAt -= minutes * 60000; };   // what happens in the room raises dust: the next one comes sooner by so much
 function newDust() {
   const all = s.dust || []; if (all.length >= mostDust()) return;
   for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
@@ -785,7 +786,7 @@ const touch = () => { catchUp(); s.touch = Date.now(); };
 const strain = () => { const now = Date.now(), n = Math.max(0, (s.strain?.n || 0) - (now - (s.strain?.at || now)) / 45000) + 1; s.strain = { n, at: now }; return n; };
 const goSchool = () => { s.school = { from: 9e15, until: 9e15 }; say("Off to school", "study"); run(schooling(true), true); };
 const act = {
-  feed() { const over = s.v.food > MAX - .6; s.asleep = false; add("food", 1); add("clean", -.3); add("rest", -.1); s.fat = Math.min(MAX, s.fat + (over ? 1 : .4)); if (s.due.length < 3) s.due.push(Date.now() + POOP_MS); if (over) { add("health", -1); s.ill = "food"; } say(over ? "Too full" : "Yum!", "food"); run(eating(over)); },
+  feed() { const over = s.v.food > MAX - .6; s.asleep = false; add("food", 1); add("clean", -.3); add("rest", -.1); s.fat = Math.min(MAX, s.fat + (over ? 1 : .4)); stir(3); if (s.due.length < 3) s.due.push(Date.now() + POOP_MS); if (over) { add("health", -1); s.ill = "food"; } say(over ? "Too full" : "Yum!", "food"); run(eating(over)); },
   friend() {   // a visit is fun for as long as it lasts (see pass). The first joy counts once in 10 minutes
     if (pal) { if (pal.phase === "leaving") return; pal.phase = "leaving"; pal.brain = leaving(); say("Bye!", "fun"); return; }
     const kind = nextFriend(); s.friend = { kind }; s.lastPal = kind; s.nextPal = ""; welcome(kind, true); if (!s.asleep) { if (Date.now() - (s.lastVisit || 0) > 10 * 60000) add("fun", .25); say(`${PETS[kind].name} is here!`, "fun"); }
@@ -930,7 +931,7 @@ const letGo = () => {
   if (!s.asleep && !isSick()) run((function* () {
     if (s.v.rest < .2) { say("Too tired", "rest"); return yield* refusing(); }
     if (yield* chase()) {
-      const was = { ...s.v }, over = strain() > 16; add("fun", .12 + .08 * wits()); add("rest", -.16); add("clean", -.08); add("food", -.08); s.fat = Math.max(0, s.fat - .15); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
+      const was = { ...s.v }, over = strain() > 16; stir(1); add("fun", .12 + .08 * wits()); add("rest", -.16); add("clean", -.08); add("food", -.08); s.fat = Math.max(0, s.fat - .15); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
       if (over) { say("Too much", "fun"); return yield* feelBad(); } say("Got it!", "fun"); play("happy");
       if (clever()) { ball.carried = true; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2, floorY(.82), true); ball.carried = false; Object.assign(ball, { y: me.y + 2, z: 4, vx: (me.flip ? 1 : -1) * 5, vy: 3, vz: 8 }); } face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("star"); yield* hops(2); }
   })());
