@@ -266,7 +266,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 20;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 21;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -920,15 +920,12 @@ const SPOTS = {
 };
 const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
-// Christmas at the fireplace: a fir garland over the mantel and down both sides, with baubles and small lights, two stockings and a bow
+// Christmas at the fireplace: a thin fir garland along the mantel only, with a few warm lights, and two stockings
 function trimHearth() {
-  const x = fire.x - 15, y = horizon - 27, hues = HOLIDAYS.xmas.hues, sag = i => Math.abs(Math.sin(i / 28 * Math.PI * 2)) * 2.6, fir = (a, b, k) => { rect("#14532D", a - .3, b, 1.6, 2); rect(["#27804A", "#37965A", "#1F6B3A"][k % 3], a, b - .4, 1, 1.5); };
+  const x = fire.x - 15, y = horizon - 27, sag = i => Math.abs(Math.sin(i / 28.5 * Math.PI * 3)) * 1.1;
   [[4.6, "#D93A4A"], [20.8, "#D93A4A"]].forEach(([a, c], i) => { const sway = Math.sin(T * .9 + i * 1.7) * .25, u = x + a + sway, v = y + 5.4; rect(c, u + .5, v + 1.6, 3.2, 3.8); rect(c, u + .5, v + 4.6, 4.8, 2.2); rect("#FFFFFF", u + 4.1, v + 4.6, 1.2, 2.2); rect("#FFFFFF", u, v, 4.2, 1.8); rect("rgba(20,33,61,.18)", u + .5, v + 1.8, 3.2, .5); });
-  for (let j = 0; j < 19; j++) for (const a of [0, 28.6]) fir(x + a + (j % 2 ? .5 : -.3), y + 4 + j, j);
-  for (let i = 0; i <= 29; i++) fir(x + i, y + 2 + sag(i), i);
-  const bead = (a, b, i, big) => { const c = hues[i % 5], w = big ? 1.9 : 1.2, tw = .5 + .5 * Math.sin(T * 2.1 + i * 1.6); light(x + a, y + b, big ? 3 : 4.2, rgb(c).join(), big ? .12 : (.2 + .5 * dim) * tw); rect(big ? c : mix(c, "#FFFFFF", tw * .55), x + a - w / 2, y + b - w / 2, w, w); if (big) rect("#FFFFFF", x + a - w / 2 + .3, y + b - w / 2 + .3, .6, .6); };
-  [3.5, 7, 10.5, 18.5, 22, 25.5].forEach((a, i) => bead(a, 3.8 + sag(a), i, i % 3 === 1)); [[1, 8], [1, 12.5], [1, 17], [1, 21.5], [29.4, 8], [29.4, 12.5], [29.4, 17], [29.4, 21.5]].forEach(([a, b], i) => bead(a, b, i + 2, i % 2 === 0));
-  rect("#A82E38", x + 12, y + 1.6, 2.6, 2.8); rect("#A82E38", x + 16, y + 1.6, 2.6, 2.8); rect("#D93A4A", x + 12.5, y + 2.1, 1.7, 1.7); rect("#D93A4A", x + 16.4, y + 2.1, 1.7, 1.7); rect("#A82E38", x + 13.6, y + 4, 1.1, 2); rect("#A82E38", x + 15.9, y + 4, 1.1, 2); rect("#FF6B78", x + 14.4, y + 2, 1.8, 2.2);
+  for (let i = 0; i <= 28; i++) { rect("#14532D", x + i + .5, y + 2.4 + sag(i), 1.1, 1.5); rect(["#27804A", "#37965A", "#1F6B3A"][i % 3], x + i + .6, y + 2 + sag(i), .9, 1.2); }
+  [2.6, 7.4, 12.2, 17, 21.8, 26.6].forEach((a, i) => { const tw = .5 + .5 * Math.sin(T * 1.7 + i * 1.6); light(x + a + .5, y + 3 + sag(a), 3.6, "255,214,140", (.15 + .4 * dim) * tw); rect(mix("#FFD27A", "#FFFFFF", tw * .5), x + a, y + 2.6 + sag(a), 1, 1); });
 }
 function drawTree(dark) {
   const q = spotOf(), k = tree.k, breathe = 1 + Math.sin(T * 1.3) * .03; tree.jig = Math.max(0, tree.jig - dt * 1.3); const tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = tree.y - 42 * k; if (!q.small) shade(tree.x, tree.y, 26 * k);
