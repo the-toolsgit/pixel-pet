@@ -258,12 +258,12 @@ const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
   fun: { name: "Fun", h: .6, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", art: "ball", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },
-  study: { name: "Smarts", h: .55, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
+  study: { name: "Smarts", h: .2, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 80, LESSON = .9, VERSION = 17;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 80, LESSON = .9, VERSION = 18;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -344,7 +344,8 @@ function pass(ms, now, away) {
   if (night && !s.asleep && !s.school && now - s.touch > 10 * 60000) s.asleep = true;
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
-  for (const k of ["food", "fun", "study", "clean"]) add(k, -h * pace / NEED[k].h);
+  for (const k of ["food", "fun", "clean"]) add(k, -h * pace / NEED[k].h);
+  add("study", -h * pace * (away ? .12 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h);
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
   if (s.school) {   // a day at school is SCHOOL seconds and worth LESSON marks. If he has to go there, he goes there
@@ -354,7 +355,8 @@ function pass(ms, now, away) {
   const bad = v.food <= 0 || v.clean <= 0;
   if (bad) add("health", -h * pace / NEED.health.h);
   if (s.fat >= 4) add("health", -h * pace);
-  if (!bad && s.fat < 4 && !isSick()) add("health", h * 2);
+  // health goes down all the time, and faster for each thing that he is short of. Only Heal brings it back
+  const short = ["food", "fun", "clean", "rest"].filter(k => v[k] < 2).length; add("health", -h * pace * (away ? .5 : 1) * (1 + short * .7));
   if (pal && pal.phase !== "leaving" && !away && !s.asleep) { add("fun", h * (unhappy() ? 14 : 36)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in under 2 minutes, and it makes him a little tired, hungry and dirty
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }

@@ -22,7 +22,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Sleep | Energy | The rest, at half speed | |
 | Heal | Health | Fun | |
 
-Energy lasts about 13 throws of the toy or study sessions, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Play and study are too much only after about 10 times in a row.
+Energy lasts about 13 throws of the toy or study sessions, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Health drops by a mark an hour while the app is open, faster when he is short of something, and only Heal brings it back. Play and study are too much only after about 10 times in a row.
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
 
@@ -48,7 +48,7 @@ Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `
 
 ## Smarts
 
-Study sends him to school: he puts on his backpack, leaves by the left and is back after 80 seconds (`SCHOOL`) with 0.9 of a mark (`LESSON`). Home calls him back early with a part of it. Smarts fade by a mark in about half an hour. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
+Study sends him to school: he puts on his backpack, leaves by the left and is back after 80 seconds (`SCHOOL`) with 0.9 of a mark (`LESSON`). Home calls him back early with a part of it. Smarts fade by a mark in 12 minutes while the app is open, and much more slowly while it is closed. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
 
 ## Friends
 
