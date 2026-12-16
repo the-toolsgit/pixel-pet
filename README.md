@@ -42,6 +42,10 @@ The cat is saved in the browser's own storage on the device. Deleting the app de
 
 Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `index.html` and share the poses, so a new one needs a head, tails and colors. Each has its own toy, and the bear walks on two feet. The stats stay when the animal changes.
 
+## Smarts
+
+Study teaches slowly (0.4 of a mark) and Smarts fade faster than before. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
+
 ## Friends
 
 The Friend button invites another animal, which comes in from the left. They talk, toss the toy, play tag, sing and rest together by themselves. The button then says Bye: they say goodbye, or, if yours is asleep, the friend slips out. A friend goes home when the app has been closed for half an hour.
