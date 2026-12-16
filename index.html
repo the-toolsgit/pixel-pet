@@ -42,7 +42,7 @@
   .row input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--track); position: relative; transition: background .2s; }
   .row input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s; }
   .row input:checked { background: #1F7A4A; } .row input:checked::after { transform: translateX(20px); }
-  .row select { appearance: none; -webkit-appearance: none; flex: none; height: 44px; max-width: 170px; padding: 0 34px 0 14px; border: 2px solid var(--track); border-radius: 12px; background: var(--disc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237C8AA5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 13px center; color: var(--ink); font: inherit; font-size: 16px; }
+  .row select { appearance: none; -webkit-appearance: none; flex: none; height: 44px; max-width: 186px; padding: 0 34px 0 14px; border: 2px solid var(--track); border-radius: 12px; background: var(--disc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237C8AA5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 13px center; color: var(--ink); font: inherit; font-size: 16px; }
   .row select:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   #info { border-top: 1px solid var(--track); padding: 13px 0 16px; } #info a { color: inherit; }
   #done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
@@ -81,6 +81,7 @@
 <dialog id="panel" aria-labelledby="panel-title">
   <h2 id="panel-title">Settings</h2>
   <label class="row"><span>Holiday decorations<small id="deco-note"></small></span><select id="set-holidays"></select></label>
+  <label class="row"><span>Weather<small id="sky-note"></small></span><select id="set-sky"></select></label>
   <label class="row"><span>Sound</span><input type="checkbox" role="switch" id="set-sound"></label>
   <label class="row"><span>Use my location<small id="where"></small></span><input type="checkbox" role="switch" id="set-place"></label>
   <p id="info"><span id="now"></span><br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Version <span id="version"></span></p>
@@ -180,7 +181,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), VERSION = 5;
+const KINDS = Object.keys(NEED), VERSION = 6;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -208,11 +209,28 @@ const askWeather = () => asking ||= (async () => {
 })();
 let triedAt = 0;
 const keepWeather = () => { const now = Date.now(); if ((!s.sky || now - s.sky.at > 20 * 6e4) && now - triedAt > 3 * 6e4) askWeather(); };
-function outside() {
-  const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, fog: false, storm: false, t: 15, word: "", temp: "" };
-  const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, fog = c === 45 || c === 48, storm = c >= 95;
+function realWeather() {
+  const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, fog: 0, storm: false, t: 15, word: "", temp: "" };
+  const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, fog = c === 45 || c === 48 ? 1 : 0, storm = c >= 95;
   const cover = Math.max(w.cover, rain || snow ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : fog ? "Foggy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : isDark(Date.now()) ? "Clear" : cover > .3 ? "Some sun" : "Sunny";
   return { known: true, cover, wind: w.wind, rain, snow, fog, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
+}
+// The kinds of weather. t: how cold it feels, which decides about the fire
+const SKIES = {
+  sun: { name: "Sunny", word: "Sunny", cover: .12, wind: 6, rain: 0, snow: 0, fog: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0, fog: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 14, rain: .7, snow: 0, fog: 0, t: 10 },
+  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 34, rain: 1, snow: 0, fog: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, fog: 0, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0, fog: 0 }, fog: { name: "Foggy", word: "Foggy", cover: .9, wind: 3, rain: 0, snow: 0, fog: 1, t: 9 },
+};
+const SPELL = 7 * 60000, chance = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+// His own world (the standard): every 7 minutes the luck of the draw, the same for a given time, so it goes on while the app is closed. No snow in the warm months
+const DRAW = [["storm", .22], ["rain", .42], ["snow", .56], ["wind", .7], ["cloud", .8], ["fog", .85], ["sun", 1]];
+function outside() {
+  const real = realWeather(), mode = s.wx || "own"; let pick = SKIES[mode] ? mode : "";
+  if (mode === "own") {
+    const m = new Date().getMonth(), cold = (s.place || HOME)[0] >= 0 ? m >= 10 || m <= 2 : m >= 4 && m <= 8, roll = chance(Math.floor(Date.now() / SPELL) % 100000, 3);
+    pick = DRAW.find(q => roll < q[1])[0]; if (pick === "snow" && !cold) pick = "rain";
+  }
+  if (!pick) return real;
+  const k = SKIES[pick]; return { storm: false, ...k, word: pick === "sun" && isDark(Date.now()) ? "Clear" : k.word, known: true, temp: "", t: k.t ?? real.t };
 }
 // Holidays by date, or the one picked in Settings. "" is an ordinary day: the fireplace and warm white lights
 const HOLIDAYS = {
@@ -275,10 +293,46 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 /* ---------- Sound ---------- */
 let audio = null;
 const SONG = { spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+function wakeAudio() { if (!s.sound) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume().catch(() => {}); } catch {} }
+// Rain and wind are soft noise through filters; thunder is a low rumble. Phones allow sound only after the first touch
+let air = null;
+function noise(brown) {
+  const b = audio.createBuffer(1, audio.sampleRate * 5, audio.sampleRate), d = b.getChannelData(0); let v = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (v = (v + .02 * w) / 1.02) * 3.5 : w; }
+  const fade = 4000; for (let i = 0; i < fade; i++) d[i] = d[i] * i / fade + d[d.length - fade + i] * (1 - i / fade);   // no click where it loops
+  const o = audio.createBufferSource(); o.buffer = b; o.loop = true; o.loopEnd = b.duration - fade / audio.sampleRate; return o;
+}
+const filter = (type, f) => { const q = audio.createBiquadFilter(); q.type = type; q.frequency.value = f; return q; };
+function ambience(w) {
+  if (!audio || audio.state !== "running") return;
+  if (!air) {
+    const rain = audio.createGain(), wind = audio.createGain(), howl = filter("bandpass", 380); rain.gain.value = wind.gain.value = 0; howl.Q.value = .8;
+    const a = noise(false), b = noise(true); a.connect(filter("highpass", 500)).connect(filter("lowpass", 2600)).connect(rain).connect(audio.destination); b.connect(howl).connect(wind).connect(audio.destination); const fire = audio.createGain(); fire.gain.value = 0; b.connect(filter("lowpass", 240)).connect(fire).connect(audio.destination);
+    a.start(); b.start(); air = { rain, wind, howl, fire, snap: a.buffer };
+  }
+  const t = audio.currentTime, soft = s.sound ? (s.asleep ? .6 : 1) : 0, gust = .65 + .35 * Math.sin(T * .55) * Math.sin(T * .23 + 1);
+  // the fire: a low murmur and small crackles, sometimes 3 or 4 close together
+  air.fire.gain.setTargetAtTime(heat * .05 * soft, t, .5);
+  if (heat > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), heat * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
+  air.rain.gain.setTargetAtTime(w.rain * .085 * soft, t, .6); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .21 * gust * soft, t, .5); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
+}
+function crackle(t, loud) {
+  const o = audio.createBufferSource(), f = filter("bandpass", rnd(1100, 3800)), v = audio.createGain(), len = rnd(.006, .032); o.buffer = air.snap; f.Q.value = 1.4;
+  v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(f).connect(v).connect(audio.destination); o.start(t, rnd(0, 4)); o.stop(t + len + .01);
+}
+function thunder() {
+  if (!s.sound || !audio || audio.state !== "running") return;
+  try {
+    const t = audio.currentTime + rnd(.4, 1.5), o = noise(true), f = filter("lowpass", 700), v = audio.createGain(), loud = rnd(.14, .25) * (s.asleep ? .6 : 1); o.loop = false;
+    f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(140, t + 3); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .12); v.gain.linearRampToValueAtTime(loud * .4, t + .6); v.gain.linearRampToValueAtTime(loud * .75, t + 1); v.gain.linearRampToValueAtTime(loud * .25, t + 1.9); v.gain.linearRampToValueAtTime(0, t + 4);
+    o.connect(f).connect(v).connect(audio.destination); o.start(t); o.stop(t + 4.1);
+  } catch {}
+}
+addEventListener("pointerdown", wakeAudio, true); addEventListener("pointerup", wakeAudio, true);
 function play(name) {
   if (!s.sound) return;
   try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume();
+    wakeAudio();
     let t = audio.currentTime + .01;
     for (const [f, d] of SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
   } catch {}
@@ -304,8 +358,8 @@ const bit = (art, x, y, o = {}) => { if (bits.length < 80) bits.push({ art, x, y
 const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat.y - cat.z - 18, o);
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
-let brain = null;
-const run = script => { brain = script; book = false; shower = 0; cat.shake = 0; cat.z = 0; };
+let brain = null, idling = false;
+const run = script => { brain = script; idling = false; book = false; shower = 0; cat.shake = 0; cat.z = 0; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast) {
@@ -380,6 +434,10 @@ function* swat() {   // he cannot leave the ornaments alone
   yield* go(tree.x + 16, floorY(0), true); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "open" });
   for (let i = 0; i < 2; i++) { yield* wait(.4); yield* hops(1, 5); tree.jig = 1; play("pet"); } face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
 }
+function* startled() {   // thunder: a jump, then he hides on his bed for a moment
+  face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* wait(rnd(.5, 1)); yield* hops(1, 9); face({ eyes: "side" }); yield* go(bed.x, bed.y + 1, true); cat.flip = false; face({ pose: "loaf", eyes: "sad", mouth: "sad" });
+  yield* wait(2.6, t => { cat.shake = Math.sin(t * 38) * .5; }); cat.shake = 0; face({ eyes: "open", mouth: "calm" }); yield* wait(.8);
+}
 // With nothing asked of him he picks something himself, by how he feels
 function* idle() {
   if (s.asleep) return yield* sleeping();
@@ -429,17 +487,20 @@ for (const k of KINDS) {
 $("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III..", "III.....III", "III.....III", "III.....III", "..III.III..", ".IIIIIIIII.", ".II.III.II.", "....III...."]));
 const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
 function showPanel() {
+  $("set-sky").value = s.wx || "own"; $("sky-note").textContent = { own: "Changes every few minutes.", real: "Same as outside." }[s.wx || "own"] || "Stays like this.";
   $("set-holidays").value = deco(); $("version").textContent = VERSION;
   const h = holiday(Date.now()); $("deco-note").textContent = { auto: h ? `Now showing ${HOLIDAYS[h].name}.` : "Nothing to celebrate today: fireplace.", off: "No decorations: fireplace." }[deco()] || (HOLIDAYS[h].works ? "Stays up until you change it. Fireworks when it is dark." : "Stays up until you change it."); $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
   $("where").textContent = s.place ? "Weather and sunset for where you turned this on." : `Off: weather and sunset for ${CITY}, from your time zone.`;
   const day = new Date(); day.setHours(0, 0, 0, 0); const turn = []; let was = null;
   for (let m = 0; m < 1440; m += 1) { const t = day.getTime() + m * 6e4, is = sun(t).up > -.833; if (was !== null && is !== was) turn.push(`${is ? "Sunrise" : "Sunset"} ${timeOf(t)}`); was = is; }
-  const w = outside(); $("now").textContent = `${w.known ? w.word + ", " + w.temp + ". " : "Weather not available right now. "}${turn.join(", ")}${turn.length ? "." : ""}`;
+  const w = realWeather(); $("now").textContent = `${w.known ? "Really outside: " + (w.word + ", " + w.temp + ". ") : "Weather not available right now. "}${turn.join(", ")}${turn.length ? "." : ""}`;
 }
 $("gear").addEventListener("click", () => { showPanel(); panel.showModal(); play("click"); });
 $("done").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
 $("set-holidays").innerHTML = [["auto", "By date"], ["off", "Off"], ...Object.entries(HOLIDAYS).map(([k, h]) => [k, h.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 $("set-holidays").addEventListener("change", e => { s.deco = e.target.value; save(); showPanel(); play({ xmas: "bells", halloween: "spooky" }[holiday(Date.now())] || "click"); });
+$("set-sky").innerHTML = [["own", "Game weather"], ["real", "Real weather"], ...Object.entries(SKIES).map(([k, w]) => [k, w.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+$("set-sky").addEventListener("change", e => { s.wx = e.target.value; skyAt = -9; save(); showPanel(); play("click"); });
 $("set-sound").addEventListener("change", e => { s.sound = e.target.checked; save(); play("pet"); });
 $("set-place").addEventListener("change", e => {
   const put = place => { s.place = place; s.sky = null; save(); showPanel(); askWeather().then(showPanel); };
@@ -467,7 +528,7 @@ room.addEventListener("pointerdown", e => {
   if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
   if (Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
-  if (x > 45 && x < 71 && y > winY() && y < winY() + 25) { const w = outside(); say(w.known ? w.word + " " + w.temp : isDark(Date.now()) ? "Night" : "Daytime", mood()[1]); play("click"); keepWeather(); return; }
+  if (x > 45 && x < 71 && y > winY() && y < winY() + 25) { const w = outside(); say(w.known ? (w.word + " " + w.temp).trim() : isDark(Date.now()) ? "Night" : "Daytime", mood()[1]); play("click"); keepWeather(); return; }
   if (!festive(Date.now()) && Math.abs(x - tree.x) < 15 && y > horizon - 28 && y < horizon + 7) { s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
@@ -499,7 +560,7 @@ const GLOWS = new Map(), glowOf = color => {
   return GLOWS.get(color);
 };
 const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return; g.globalAlpha = Math.min(1, power); g.imageSmoothingEnabled = true; g.drawImage(glowOf(color), px(x - size), px(y - size * flat), px(size * 2), px(size * 2 * flat)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
-let sky = null, skyAt = -9, weather = null, boltAt = 4;
+let sky = null, skyAt = -9, weather = null, goal = null, airAt = 0, drift = 0, blown = 0, boltAt = 4, boltOn = -9, boltX = 9, bolt = 0;
 const ramp = (v, stops) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops.at(-1)[1]; };
 // What is behind the glass: the real sky, clouds, wind, rain and snow. x, y, wide and high are the pane
 let burst = null;
@@ -519,18 +580,18 @@ function drawOutside(x, y, wide, high, up, w, works) {
   const clear = 1 - clamp((w.cover - .4) / .5, 0, 1), blow = w.wind / 10;
   if (up < -3) { g.globalAlpha = clamp((-3 - up) / 5, .2, 1) * clear; [[3, 4], [8, 10], [15, 3], [20, 12], [11, 6], [5, 13]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", x + a, y + b, 1, 1); }); rect("#F6E7B0", x + 15, y + 4, 5, 5); rect(high1, x + 14, y + 3, 3.6, 4); g.globalAlpha = 1; }
   else { const sx = x + 9 + clamp(sky.noon / 80, -1, 1) * 7.5, sy = y + 15 - clamp(up / 35, -.2, 1) * 12.5; g.globalAlpha = .25 + .75 * clear; light(sx + 2.5, sy + 2.5, 11, up < 8 ? "255,170,80" : "255,236,160", .7 * clear); g.globalAlpha = .2 + .8 * clear; rect(up < 8 ? "#FFB347" : "#FFD84A", sx, sy, 5, 5); g.globalAlpha = 1; }
-  const cloud = mix(dull(up < 8 && up > -4 ? (am ? "#FFD6D6" : "#FFC9A3") : "#FFFFFF", .55), "#2A3450", 1 - day), many = Math.round(w.cover * 8);
-  for (let i = 0; i < many; i++) { const c = x - 13 + (T * (.5 + blow * .9) * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); }
+  const cloud = mix(dull(up < 8 && up > -4 ? (am ? "#FFD6D6" : "#FFC9A3") : "#FFFFFF", .55), "#2A3450", 1 - day), many = w.cover * 8;
+  for (let i = 0; i < many; i++) { g.globalAlpha = clamp(many - i, 0, 1); const c = x - 13 + (drift * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); } g.globalAlpha = 1;
   if (works && up < -3) fireworks(x, y, works);
   // a garden: ground, a bush and a tree that bends in the wind
-  const ground = w.snow ? mix("#7583A8", "#F4F9FF", day) : mix("#14281F", "#6DB37E", day * (1 - grey * .35)), leaf = w.snow ? mix("#67759A", "#E4EEF8", day) : mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), bend = clamp(w.wind / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
+  const white = clamp(w.snow * 2.5, 0, 1), ground = mix(mix("#14281F", "#6DB37E", day * (1 - grey * .35)), mix("#7583A8", "#F4F9FF", day), white), leaf = mix(mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), mix("#67759A", "#E4EEF8", day), white), bend = clamp(w.wind / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
   rect(ground, x, y + high - 3, wide, 3); rect(leaf, x, y + high - 5, 5, 3); rect(mix("#1A1414", "#7A5238", day), x + 5.6, y + high - 8, 1.3, 6);
   [[3.6, 3, 5.6], [3, 2.8, 6.8], [2, 2.4, 8]].forEach(([a, , b], i) => rect(leaf, x + 6.2 - a + bend * (.5 + i * .5), y + high - 5.6 - b + 4.4 - i * 1.5, a * 2, 2.2));
   if (w.rain) for (let i = 0, k = Math.round(8 + w.rain * 26), lean = Math.min(1.1, blow * .25); i < k; i++) { const b = (T * (46 + i % 5 * 5) + i * 7.7) % (high + 4) - 3; rect(mix("#6F86B5", "#D8ECFF", day * .8), x + ((i * 5.17 + b * lean) % wide + wide) % wide, y + b, .45, 1.6 + w.rain); }
-  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + T * blow * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
-  if (w.wind >= 22 && !w.snow) for (let i = 0; i < 4; i++) { const a = (T * (10 + w.wind * .45) + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
-  if (w.fog) { g.globalAlpha = .62; rect(mix("#39435C", "#DCE4EA", day), x, y, wide, high); g.globalAlpha = .4; for (let i = 0; i < 3; i++) rect("#FFFFFF", x + Math.sin(T * .3 + i * 2) * 5 - 4, y + 6 + i * 5, wide + 8, 1.6); g.globalAlpha = 1; }
-  if (w.storm) { if (T > boltAt + .35) boltAt = T + rnd(4, 10); if (T > boltAt && Math.sin(T * 50) > -.4) { g.globalAlpha = .7; rect("#FFFFFF", x, y, wide, high); g.globalAlpha = 1; rect("#FFE27A", x + 14, y + 3, 1.4, 5); rect("#FFE27A", x + 12.6, y + 7, 1.4, 5); rect("#FFE27A", x + 13.8, y + 11, 1.4, 5); } }
+  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
+  if (w.wind >= 22 && w.snow < .05) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
+  if (w.fog > .01) { g.globalAlpha = .62 * w.fog; rect(mix("#39435C", "#DCE4EA", day), x, y, wide, high); g.globalAlpha = .4 * w.fog; for (let i = 0; i < 3; i++) rect("#FFFFFF", x + Math.sin(T * .3 + i * 2) * 5 - 4, y + 6 + i * 5, wide + 8, 1.6); g.globalAlpha = 1; }
+  if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = Math.min(1, bolt * 1.6); [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
 }
 const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
 function drawHearth(dark) {
@@ -547,7 +608,10 @@ function drawHearth(dark) {
   rect("#FFF4E3", x + 24, y - 4, 2, 5); if (dark && !s.asleep) { light(x + 25, y - 5.5, 7, "255,200,110", .6); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
 }
 function paint() {
-  if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); weather = outside(); if (Math.floor(T) % 15 === 0) keepWeather(); }
+  if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
+  for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["fog", .25], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * dt, v * dt);
+  weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
+  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(7, 16); boltOn = T; boltX = rnd(3, 18); thunder(); if (idling && !s.asleep && !isSick() && Math.random() < .6) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) : 0; } else boltAt = T + 3;
   const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = !xmas && fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
@@ -561,7 +625,8 @@ function paint() {
   const wy = winY(), wx = 45, frameC = tone("#FFFFFF", "#3A4A70"), up = sky.up, w = weather;
   rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); g.restore();
   rect(frameC, wx + 12.4, wy, 1.2, 25); rect(frameC, wx, wy + 11.9, 26, 1.2); rect(tone("#E6F2FC", "#4A5B84"), wx - 1.5, wy + 25, 29, 2);
-  if (w.snow) { rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); }
+  if (w.snow > .02) { g.globalAlpha = clamp(w.snow * 2.5, 0, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); g.globalAlpha = 1; }
+  if (bolt > .02) light(wx + 13, wy + 14, 46, "205,218,255", bolt * .5);
   if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
   // sun through the window: a patch on the floor, and a warm glow when it is low
   const shine = clamp(1 - w.cover * 1.2, 0, 1); if (up > 4 && shine) { const z = clamp(-sky.noon / 80, -1, 1) * -9; g.globalAlpha = .28 * shine * clamp((up - 4) / 10, 0, 1); g.fillStyle = "#FFF6D0"; for (const q of [0, 12]) { g.beginPath(); [[wx + 2 + q, 4], [wx + 12 + q, 4], [wx + 10 + q - z, 17], [wx - 1 + q - z, 17]].forEach(([a, b]) => g.lineTo(px(a), px(horizon + b))); g.fill(); } g.globalAlpha = 1; }
@@ -656,13 +721,13 @@ function frame(t) {
   dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; T += dt;
   const now = Date.now(); if (now - s.at > 4000) catchUp(); else { pass(Math.max(0, now - s.at), now, false); s.at = now; }
   if (s.asleep && !brain) brain = sleeping();
-  if (!brain || brain.next().done) brain = idle();
+  if (!brain || brain.next().done) { brain = idle(); idling = true; }
   physics(); paint();
   if (t > uiAt) { uiAt = t + 200; ui(); } if (t > saveAt) { saveAt = t + 5000; save(); }
   requestAnimationFrame(frame);
 }
 addEventListener("resize", resize); new ResizeObserver(resize).observe($("stage"));
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { keepWeather(); catchUp(); last = performance.now(); ui(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); audio?.suspend?.().catch(() => {}); } else { if (audio) wakeAudio(); keepWeather(); catchUp(); last = performance.now(); ui(); } });
 addEventListener("pagehide", save);
 resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); { const d = new Date(); if (deco() === "auto" && d.getMonth() === 0 && d.getDate() === 1) say(`Happy ${d.getFullYear()}!`, mood()[1]); } ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
