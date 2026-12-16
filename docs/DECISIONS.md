@@ -2,8 +2,7 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **The Christmas tree.** The simple one of version 52 is in the app, but he does not like it. Six options shown on 16 Dec 2026: 1 the first one, 2 plain and smooth, 3 puffy, 4 small with warm lights, 5 slim and open, 6 closest to the picture he sent. Prototype: `docs/designs/prototypes/trees-simple.html?tree=1` to `6`.
-2. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
@@ -12,7 +11,7 @@
 ## Chosen
 
 - **The look (version 50):** soft light everywhere; finer pixels with more texture only on the fireplace, the things on the mantel, the toys and the holiday decorations. The animals, the dust bunnies, the Christmas tree with its presents and the rest of the room keep the big pixels. Prototypes: `docs/designs/prototypes/soft-texture.html`, and `dense.html?k=2` to `4` for the whole room in finer pixels.
-- **Christmas tree (version 52):** simple, in big pixels: dark outline, jagged boughs, few greens, plain trunk, small star, just a few small balls, no bead strings, no snow (it is indoors). Detailed trees were taken back as too complicated for pixel art: small pixels (50), then balls and beads in big pixels (51). Other options turned down: snowy, slim with ribbon, round and cute (`docs/designs/prototypes/trees.html?tree=a` to `d`).
+- **Christmas tree (version 55): Puffy.** Three soft round tiers with a dark outline like the animals, red pot, small star, 9 colored balls, three presents, no beads, no snow. Chosen from six (`docs/designs/prototypes/trees-simple.html?tree=3`). Taken back before: small pixels (50), balls and beads in big pixels (51), jagged with tiny lights (52).
 - Designs are shown on a Claude design canvas, where he can zoom, move and delete, not on a web page.
 - A web app on GitHub Pages instead of the first version, an iPhone widget that could not move fast enough (its code is in `docs/widget/`).
 - Christmas tree: option B, right corner, big; the window moves to the middle and the floor lamp goes away while it stands. The fireplace must stay.

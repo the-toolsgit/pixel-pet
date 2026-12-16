@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 54)
+# Pixel Pet: the full specification (version 55)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -108,7 +108,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 | Holiday | When | What |
 | --- | --- | --- |
-| Christmas | Dec 1 to Jan 6 | a simple fir in big pixels with a dark outline, a plain trunk, a small star and 9 one-pixel balls (`FIR`, `TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
+| Christmas | Dec 1 to Jan 6 | the puffy tree in big pixels: three round tiers with a dark outline, red pot, small star, 9 balls (`TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
 | New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
 | Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
 | Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
