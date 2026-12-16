@@ -59,8 +59,18 @@
   #homes button[aria-checked=true] { border-color: var(--ink); font-weight: 800; } #homes button:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   #homes i { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 0 0 1.5px var(--track); background: radial-gradient(ellipse 13px 6px at 60% 76%, var(--b) 96%, transparent), linear-gradient(var(--w) 56%, var(--f) 56%); }
   #info { border-top: 1px solid var(--track); padding: 13px 0 16px; } #info a { color: inherit; }
-  #done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
-  .row input:focus-visible, #done:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
+  .done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
+  .row input:focus-visible, .done:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
+  dialog h2 button { width: 44px; height: 44px; margin: -8px 0 -8px -12px; border: 0; background: none; color: inherit; font: inherit; font-size: 30px; line-height: 1; vertical-align: -3px; }
+  #menu .row { width: 100%; min-height: 68px; border-width: 1px 0 0; background: none; color: var(--ink); font: inherit; font-size: 19px; font-weight: 700; text-align: left; touch-action: manipulation; } #menu .row canvas { width: 33px; image-rendering: pixelated; } #menu .row b { color: var(--soft); font-size: 24px; } #menu .done { margin-top: 10px; }
+  .night #menu .row canvas { filter: brightness(1.15); }
+  #shop h3 { font-size: 16px; padding: 14px 0 10px; border-top: 1px solid var(--track); }
+  .goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 18px; } .goods p { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; color: var(--soft); }
+  .good { border-radius: 16px; border: 2px solid var(--track); padding: 10px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; text-align: center; }
+  .good canvas { height: 48px; max-width: 100%; object-fit: contain; image-rendering: pixelated; } .good span { flex: 1; }
+  .good button, .good em { width: 100%; height: 44px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; line-height: 44px; touch-action: manipulation; } .good button { background: var(--ink); color: var(--disc); } .good em { height: 30px; line-height: 30px; color: #1F7A4A; } .night .good em { color: #7FE0AE; }
+  .good.got { border-color: #1F7A4A; background: #1F7A4A1F; }
+  #menu button:focus-visible, dialog h2 button:focus-visible, .good button:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   .turned body { overflow: hidden; } .turned #app { position: fixed; left: 0; top: 0; margin: 0; width: 100vh; width: 100dvh; max-width: none; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: var(--turn); }
   .turned dialog { position: fixed; left: 0; top: 0; right: auto; bottom: auto; margin: 0; width: 100vh; width: 100dvh; max-height: calc(100vw - 38px); transform-origin: 0 0; transform: var(--turn) translateY(calc(100vw - 100%)); animation: none !important; }
   nav { display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); background: var(--floor); position: relative; }
@@ -90,12 +100,24 @@
   <div id="stage">
     <canvas id="room" role="img" aria-label="Your pet in its room. Tap it to pet it, throw the toy, tap a poop to clean it up."></canvas>
     <header><h1 id="word" aria-live="polite"></h1><div id="age"></div><canvas id="strip"></canvas><div id="next"></div></header>
-    <button id="gear" type="button" aria-label="Settings"></button>
+    <button id="gear" type="button" aria-label="Menu"></button>
   </div>
   <nav id="keys"></nav>
 </div>
+<dialog id="menu" aria-label="Menu">
+  <h2>Menu</h2>
+  <button class="row" id="to-shop" type="button"><span>Shop</span><b aria-hidden="true">›</b></button>
+  <button class="row" id="to-panel" type="button"><span>Settings</span><b aria-hidden="true">›</b></button>
+  <button class="done" type="button">Done</button>
+</dialog>
+<dialog id="shop" aria-label="Shop">
+  <h2><button class="back" type="button" aria-label="Back to the menu">‹</button>Shop</h2>
+  <h3>For sale</h3><div class="goods" id="for-sale"></div>
+  <h3>Already yours</h3><div class="goods" id="yours"></div>
+  <button class="done" type="button">Done</button>
+</dialog>
 <dialog id="panel" aria-labelledby="panel-title">
-  <h2 id="panel-title">Settings</h2>
+  <h2><button class="back" type="button" aria-label="Back to the menu">‹</button><span id="panel-title">Settings</span></h2>
   <div id="pets" role="radiogroup" aria-label="Animal"></div>
   <div class="row" id="homes-row"><span id="homes-title">House colors</span></div>
   <div id="homes" role="radiogroup" aria-labelledby="homes-title"></div>
@@ -105,7 +127,7 @@
   <label class="row"><span>Rain, wind and fire</span><input type="range" id="set-air" min="0" max="100" step="5"></label>
   <label class="row"><span>Use my location<small id="where"></small></span><input type="checkbox" role="switch" id="set-place"></label>
   <p id="info"><span id="now"></span><br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Version <span id="version"></span></p>
-  <button id="done" type="button">Done</button>
+  <button id="done" class="done" type="button">Done</button>
 </dialog>
 <script>
 "use strict";
@@ -398,7 +420,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 68;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 69;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -508,7 +530,7 @@ function pass(ms, now, away) {
   while (s.due.length && s.due[0] <= now && (quiet || !s.asleep)) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
 }
 let wantsPoop = false;
-// Anywhere on the floor, but not on the bed, at the bowl, under the gear button or next to another one
+// Anywhere on the floor, but not on the bed, at the bowl, under the menu button or next to another one
 const messy = () => clever() ? 1 : slow() ? .3 : .55, mostDust = () => clever() ? 5 : slow() ? 9 : 7;   // the less he knows, the sooner the next one comes and the more there can be
 const stir = minutes => { if (s.dustAt) s.dustAt -= minutes * 60000; };   // what happens in the room raises dust: the next one comes sooner by so much
 function newDust() {
@@ -1045,7 +1067,8 @@ for (const k of ORDER) {
 function arrows(was) {
     for (const q of KINDS) { const d = s.v[q] - was[q]; if (keys[q] && Math.abs(d) > .05) { const e = keys[q].delta; e.textContent = d > 0 ? "▲" : "▼"; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go"); } }
 }
-$("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III..", "III.....III", "III.....III", "III.....III", "..III.III..", ".IIIIIIIII.", ".II.III.II.", "....III...."]));
+$("gear").append(sprite(["IIIIIIIIIII", "IIIIIIIIIII", "...........", "...........", "IIIIIIIIIII", "IIIIIIIIIII", "...........", "...........", "IIIIIIIIIII", "IIIIIIIIIII"]));
+$("to-shop").prepend(sprite(["...KKKKK...", "..K.....K..", "..K.....K..", "KKKKKKKKKKK", "KXXXXXXXXXK", "KXXXWWWXXXK", "KXXWXXXWXXK", "KXXXXXXXXXK", "KXXXXXXXXXK", "KRRRRRRRRRK", "KKKKKKKKKKK"])); $("to-panel").prepend(sprite(["....iii....", ".ii.iii.ii.", ".iiiiiiiii.", "..iii.iii..", "iii.....iii", "iii.....iii", "iii.....iii", "..iii.iii..", ".iiiiiiiii.", ".ii.iii.ii.", "....iii...."]));
 const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
 function showPanel() {
   for (const b of $("pets").children) b.setAttribute("aria-checked", b.dataset.pet === kindOf());
@@ -1058,8 +1081,22 @@ function showPanel() {
   for (let m = 0; m < 1440; m += 1) { const t = day.getTime() + m * 6e4, is = sun(t).up > -.833; if (was !== null && is !== was) turn.push(`${is ? "Sunrise" : "Sunset"} ${timeOf(t)}`); was = is; }
   const w = realWeather(); $("now").textContent = `${w.known ? "Really outside: " + (w.word + ", " + w.temp + ". ") : "Weather not available right now. "}${turn.join(", ")}${turn.length ? "." : ""}`;
 }
-$("gear").addEventListener("click", () => { showPanel(); panel.showModal(); play("click"); });
-$("done").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
+// The menu at the bottom right: the shop and the settings. One sheet at a time
+const SHEETS = ["menu", "shop", "panel"].map($), openSheet = id => { for (const d of SHEETS) if (d.open) d.close(); if (id === "panel") showPanel(); if (id === "shop") showShop(); $(id).showModal(); $(id).scrollTop = 0; play("click"); };
+$("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEventListener("click", () => openSheet("shop")); $("to-panel").addEventListener("click", () => openSheet("panel"));
+for (const d of SHEETS) { d.querySelector(".done").addEventListener("click", () => d.close()); d.querySelector(".back")?.addEventListener("click", () => openSheet("menu")); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
+// The shop. GOODS: what there is, key: { name, pic: () => a canvas }. s.owned: the keys of what he has. He may use a thing only when owns(key)
+const GOODS = {}, owns = k => !!s.owned?.includes(k);
+function showShop() {
+  for (const [id, mine, none] of [["for-sale", false, Object.keys(GOODS).length ? "You have everything!" : "The shelves are still empty. New things are coming soon."], ["yours", true, "Nothing yet."]]) {
+    const all = Object.entries(GOODS).filter(([k]) => owns(k) === mine); $(id).replaceChildren(...all.map(([k, q]) => {
+      const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement(mine ? "em" : "button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
+      card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; if (!mine) { end.type = "button"; end.setAttribute("aria-label", "Get " + q.name); end.addEventListener("click", () => { if (!owns(k)) s.owned = [...(s.owned || []), k]; save(); showShop(); play("happy"); }); }
+      card.append(c, name, end); return card;
+    }));
+    if (!all.length) { const p = document.createElement("p"); p.textContent = none; $(id).append(p); }
+  }
+}
 $("set-holidays").innerHTML = [["auto", "By date"], ["off", "Off"], ...Object.entries(HOLIDAYS).map(([k, h]) => [k, h.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 $("set-holidays").addEventListener("change", e => { s.deco = e.target.value; save(); showPanel(); play({ xmas: "bells", halloween: "spooky" }[holiday(Date.now())] || "click"); });
 for (const [k, pet] of Object.entries(PETS)) {
@@ -1130,13 +1167,14 @@ const at = e => {
 };
 room.addEventListener("pointerdown", e => {
   const [x, y] = at(e); touch(); room.setPointerCapture(e.pointerId);
-  const grip = Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)), dusty = (s.dust || []).some(d => { const [a, b] = dustAt(d); return Math.hypot(x - a, y - b + 4) < Math.min(6, grip); });   // a dust bunny beside the toy can still be tapped
+  // A dust bunny is small and a fingertip is not: it gets every tap up to 10 pixels away, before the pets, unless the toy or a poop is nearer
+  const grip = Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)), off = d => { const [a, b] = dustAt(d); return Math.hypot(x - a, y - b + 4); }, fluff = (s.dust || []).filter(d => off(d) < 10).sort((a, b) => off(a) - off(b))[0], dusty = fluff && off(fluff) < grip;
   if (grip < 8 && !dusty) { hold = { x, y, t: performance.now(), vx: 0, vy: 0 }; Object.assign(ball, { held: true, vx: 0, vy: 0, vz: 0 }); return; }
   const i = s.poops.findIndex(p => Math.hypot(x - p[0] * W, y - (poopY(p) - 3)) < 7);
+  if (fluff && !(i >= 0 && Math.hypot(x - s.poops[i][0] * W, y - (poopY(s.poops[i]) - 3)) < off(fluff))) { poof(fluff); say("Poof!", "clean"); play("bounce"); return; }
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (s.crumbs?.length && Math.abs(x - bowl.x) < 12 && y > bowl.y - 6 && y < bowl.y + 8 && !(Math.abs(x - me.x) < 12 && y < me.y)) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-10, 10), vy: rnd(-12, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; say("Swept up", "clean"); play("splash"); save(); return; }
   if (pal && Math.abs(x - pal.x) < 13 && y < pal.y + 2 && y > pal.y - pal.z - 23 - as(pal, rise) && !(Math.abs(x - me.x) < 12 && me.y > pal.y)) { tell(pal, pick(["heart", "star", "note", PETS[pal.kind].toy]), 1.3); as(pal, () => { play("pet"); above("heart"); }); return; }
-  { const d = s.dust?.find(d => { const [a, b] = dustAt(d); return Math.abs(x - a) < 6 && y > b - 10 && y < b + 3; }); if (d) { poof(d); say("Poof!", "clean"); play("bounce"); return; } }
   if (holiday(Date.now()) === "easter") {
     const i = EGGS.findIndex((e, i) => { const [a, b] = eggAt(i); return !e.got && Math.abs(x - a) < 5 && y > b - 9 && y < b + 3; }); if (i >= 0) { findEgg(i); save(); return; }
     if (Math.abs(x - basket.x) < 8 && y > horizon + 2 && y < horizon + 17) { chickAt = T; play("pet"); say("Peep!", mood()[1]); return; }

@@ -69,7 +69,25 @@ def test_buttons(b):
         g.evaluate(GOOD + f"s.v.{k}={low};ui()"); key(label).click(); check(g.evaluate(f"s.v.{k}") > low + .5, f"{label} raises {k}"); g.wait_for_timeout(300)
     g.evaluate(GOOD + "s.v.rest=1;ui()"); key("Sleep").click(); check(g.evaluate("s.asleep"), "Sleep puts him to bed"); key("Wake").click(); check(not g.evaluate("s.asleep"), "Wake gets him up")
     g.evaluate(GOOD + "s.v.health=1;ui()"); key("Study").click(); check(not g.evaluate("!!s.school"), "a sick pet does not go to school")
-    g.evaluate(GOOD); g.locator("#gear").click(); g.wait_for_timeout(500); g.screenshot(path=os.path.join(OUT, "settings.png")); g.locator("#done").click(); g.close()
+    g.close()
+
+def test_menu(b):
+    shots = []
+    for when in ("2026-12-16T13:00", "2026-12-16T20:00"):
+        g = page(b, when, scale=2); snap = lambda: (g.wait_for_timeout(500), shot(g, shots)); snap(); g.locator("#gear").click(); snap(); g.locator("#to-panel").click(); check(g.evaluate("panel.open&&!$('menu').open"), "the menu opens Settings"); snap()
+        g.locator("#panel .back").click(); check(g.evaluate("$('menu').open&&!panel.open"), "back to the menu"); g.locator("#to-shop").click(); snap()
+        g.evaluate("Object.assign(GOODS,{a:{name:'Ball',pic:()=>ART.ball},b:{name:'Party hat',pic:()=>ART.party},c:{name:'Bone',pic:()=>ART.bone},d:{name:'Honey',pic:()=>ART.honey}});showShop();0"); g.locator("#for-sale button").first.click(); g.locator("#for-sale button").nth(1).click(); snap()
+        check(g.evaluate("owns('a')&&!owns('b')&&owns('c')&&$('yours').children.length===2&&$('for-sale').children.length===2"), "what he gets moves to Already yours"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).owned.join()") == "a,c", "and is saved")
+        g.locator("#shop .done").click(); check(g.evaluate("SHEETS.every(d=>!d.open)"), "Done closes it"); g.close()
+    sheet("menu", shots, 5, (390, 844))
+
+def test_taps(b):
+    g = page(b); tap = lambda x, y: (g.mouse.click(*g.evaluate(f"(()=>{{const r=room.getBoundingClientRect();return [r.left+({x})/W*r.width,r.top+({y})/H*r.height]}})()")), g.wait_for_timeout(60))
+    still = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());ball.x=8;ball.y=floorY(.9);"
+    for side in (-1, 1):
+        for dx, dy in ((0, 0), (-7, 0), (7, 0), (0, 4), (0, -8), (-6, -5), (6, -5)):
+            g.evaluate(GOOD + still + f"s.dust=[[{38 + side * 11},.5,1]];0"); g.wait_for_timeout(60); tap(38 + side * 11 + dx, f"floorY(.5)-4+{dy}"); check(g.evaluate("s.dust.length") == 0, f"a tap {dx},{dy} from a dust bunny beside the pet ({side}) takes it away")
+    g.evaluate(GOOD + still + "s.dust=[[49,.5,1]];window.__p=0;{const o=petted;petted=function*(){__p++;yield* o()}};0"); g.wait_for_timeout(60); tap(37, "floorY(.5)-13"); check(g.evaluate("s.dust.length===1&&__p===1"), "a tap on the pet's head still pets him"); g.close()
 
 def test_activities(b):
     g = page(b)

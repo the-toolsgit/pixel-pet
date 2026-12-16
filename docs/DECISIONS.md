@@ -6,7 +6,7 @@
 
 ## Planned for later, not now
 
-- **Gadgets to buy**, first a mini roomba. The owner wants a reason to want them: that is why poop and dust gather while he is away. The roomba is meant to clean up all dust bunnies; poop could stay the owner's job. No shop, money or prices have been designed.
+- **Gadgets to buy**, first a mini roomba. The owner wants a reason to want them: that is why poop and dust gather while he is away. The roomba is meant to clean up all dust bunnies; poop could stay the owner's job. The shop itself is there since version 69 (menu, Shop), still empty: the owner will say what goes in, also some things the app already has. The pet uses a thing only once it is bought. Money and prices are not decided.
 
 ## Chosen
 

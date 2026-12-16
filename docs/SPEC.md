@@ -19,6 +19,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | `asleep`, `school` | `school = {from, until, fire, candle}`; `until` is `OUT` (7e15) while he is there, 9e15 on his way |
 | `poops`, `due`, `poopAt` | `[x 0..1, y 0..1]` on the floor; times of those to come; next one without a meal |
 | `dust`, `dustAt`, `sweptAt` | `[x, floor 0..1, phase]`; time of the next; when he last swept one |
+| `owned` | keys of the things from the shop that he has (absent: none) |
 | `crumbs`, `strain` | crumbs by the bowl; throws in a row |
 | `singedAt`, `ajar` | when he last burned his paw; is the window open |
 | `pet`, `home`, `spot`, `deco`, `wx`, `place`, `beeps`, `air` | settings (absent means the standard) |
@@ -29,7 +30,9 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 - Canvas `#room` fills everything above the buttons. Art pixels: 76 wide (`W`), height `H` follows the phone, the floor starts at 56% (`horizon`). Device pixel ratio up to 3, no smoothing.
 - Top left: one word in 34 px bold (mood, or a short message for 2.2 s). Under it 5 small pixel marks for the need that matters now; for Fun they take the shape of the pet's toy. Top right: `Day 3, 9 lb` (kg outside the US), and under it `Fun 2 of 5`, or `Full in 2:15`, `Napping`, `Until morning`.
 - Buttons: Feed, Study, Sleep, Wash, Heal, Friend. Each is a disc with a pixel icon and a ring that shows its need. The one that he needs most nudges up and down, with a bold label. After an action small arrows rise over every ring that changed. Labels change: Wake, Home, Bye. Friend shows the head of the animal that will come. Heal is dim when health is full.
-- A gear at the bottom right of the room opens Settings.
+- Three lines at the bottom right of the room (`#gear`) open the **menu**: Shop and Settings, each a sheet with a way back (`SHEETS`, `openSheet`).
+- **Shop** (`GOODS`, `showShop`): "For sale" with a Get button, and "Already yours" in green with a check mark. What he has is in `s.owned`; a thing may be used or shown only when `owns(key)`. Still empty, and no prices or money yet.
+- A tap within 10 pixels of a dust bunny takes it away, before the pets, unless the toy or a poop is nearer.
 - Font: `ui-rounded, "SF Pro Rounded", system-ui`.
 
 ## 3. Needs and time (`NEED`, `pass`, `catchUp`)
