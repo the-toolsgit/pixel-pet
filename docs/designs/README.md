@@ -9,6 +9,7 @@ Open `index.html` here (through a local server or on the live site under `docs/d
 | Fully drawn | `img/painted-*`, `painted/scene.html` (call `render(true)` for night, `render(false)` for day: a PNG data URL) | rejected: too different |
 | Finer pixels on some things | `prototypes/soft-texture.html`, `prototypes/dense.html?k=2` to `4` | soft-texture chosen, in the app |
 | Christmas tree, second round | `prototypes/trees.html?tree=a` to `d` | none: a (full fir) was in version 50, then replaced by a simpler tree |
+| Christmas tree, third round | `img/trees-simple.webp`, `prototypes/trees-simple.html?tree=1` to `6` | open |
 | More detail, still pixels | `img/look-0..3`, `prototypes/detail-looks.html?look=a`, `b`, `c` | open |
 | Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | open |
 

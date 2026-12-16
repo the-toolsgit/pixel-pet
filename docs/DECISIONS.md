@@ -2,7 +2,8 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **The Christmas tree.** The simple one of version 52 is in the app, but he does not like it. Six options shown on 16 Dec 2026: 1 the first one, 2 plain and smooth, 3 puffy, 4 small with warm lights, 5 slim and open, 6 closest to the picture he sent. Prototype: `docs/designs/prototypes/trees-simple.html?tree=1` to `6`.
+2. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
