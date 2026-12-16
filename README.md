@@ -16,7 +16,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | --- | --- | --- | --- |
 | Feed | Food, weight | Clean, Energy | Tummy ache, loses health |
 | Throw the toy | Fun | Clean, Energy, Food, weight | Worn out, loses health |
-| Friend | Fun, a little Smarts | Energy, Food and Clean, slowly | |
+| Friend | Friends, some Fun, a little Smarts | Energy, Food and Clean, slowly | |
 | Study | Smarts | Fun, Energy, Food | Not when he is worn out |
 | Wash | Clean, clears poop | Fun | |
 | Sleep | Energy | The rest, at half speed | |
