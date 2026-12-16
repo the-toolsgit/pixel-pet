@@ -20,7 +20,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Friend | Fun, a little Smarts | Energy, Food and Clean, slowly | |
 | Study | Smarts | Fun, Energy, Food | Not when he is worn out |
 | Wash | Clean, clears poop | Fun | |
-| Sleep | Energy | The rest, at half speed | |
+| Sleep | Energy | Fun, and the rest at half speed | |
 | Heal | Health | Fun | |
 
 Energy lasts about 13 throws of the toy or study sessions, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Smarts drop by a mark in 6 minutes while the app is open. Health drops slowly all the time, and by a mark in 20 minutes for each of hungry, dirty and sleepy. Only Heal brings it back. Play and study are too much only after about 10 times in a row.

@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 35;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 36;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -341,10 +341,10 @@ function pass(ms, now, away) {
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
   for (const k of ["food", "fun", "clean"]) add(k, -h * pace * (away && k === "fun" ? .15 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
   if (!s.school) add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
-  add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h);
+  const rested = v.rest; add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h); if (s.asleep) add("fun", (rested - v.rest) * .3);   // sleep is no play: each mark of Energy costs .3 of Fun
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
   if (s.school) {   // he stays until his Smarts are full or you call him home: a mark takes SCHOOL seconds. until: OUT while he is there, then the time he starts back
-    if (now >= s.school.from && now < s.school.until) { const q = ms / 1000 / SCHOOL; add("study", q); add("rest", -q * .2); add("food", -q * .12); add("fun", -q * .08); if (v.study >= MAX) s.school.until = now; }
+    if (now >= s.school.from && now < s.school.until) { const q = ms / 1000 / SCHOOL; add("study", q); add("rest", -q * .2); add("food", -q * .12); add("fun", -q * .35); if (v.study >= MAX) s.school.until = now; }
     s.due = s.due.filter(at => at > now); if (away && now >= s.school.until) s.school = null;
   }
   const bad = v.food <= 0 || v.clean <= 0;
