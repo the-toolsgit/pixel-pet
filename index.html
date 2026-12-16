@@ -42,6 +42,8 @@
   .row input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--track); position: relative; transition: background .2s; }
   .row input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s; }
   .row input:checked { background: #1F7A4A; } .row input:checked::after { transform: translateX(20px); }
+  .row select { appearance: none; -webkit-appearance: none; flex: none; height: 44px; max-width: 170px; padding: 0 34px 0 14px; border: 2px solid var(--track); border-radius: 12px; background: var(--disc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237C8AA5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 13px center; color: var(--ink); font: inherit; font-size: 16px; }
+  .row select:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   #info { border-top: 1px solid var(--track); padding: 13px 0 16px; } #info a { color: inherit; }
   #done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
   .row input:focus-visible, #done:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
@@ -78,10 +80,10 @@
 </div>
 <dialog id="panel" aria-labelledby="panel-title">
   <h2 id="panel-title">Settings</h2>
-  <label class="row"><span>Holiday decorations<small>Christmas tree and colored lights, December 1 to January 6. When they are off, he has a fireplace.</small></span><input type="checkbox" role="switch" id="set-holidays"></label>
+  <label class="row"><span>Holiday decorations<small id="deco-note"></small></span><select id="set-holidays"></select></label>
   <label class="row"><span>Sound</span><input type="checkbox" role="switch" id="set-sound"></label>
   <label class="row"><span>Use my location<small id="where"></small></span><input type="checkbox" role="switch" id="set-place"></label>
-  <p id="info"><span id="now"></span><br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
+  <p id="info"><span id="now"></span><br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>. Version <span id="version"></span></p>
   <button id="done" type="button">Done</button>
 </dialog>
 <script>
@@ -89,7 +91,7 @@
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Pixel art ---------- */
-const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", I: "#14213D" };
+const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", q: "#A94A16", w: "#7C3210", I: "#14213D" };
 const sprite = rows => {
   const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
   rows.forEach((r, y) => [...r].forEach((k, x) => { if (COLORS[k]) { g.fillStyle = COLORS[k]; g.fillRect(x, y, 1, 1); } }));
@@ -135,7 +137,11 @@ const ART = Object.fromEntries(Object.entries({
   poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
   book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
   heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
-  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], spark: ["G"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
+  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"],
+  pumpkin: ["......JJ......", ".....JJ.......", "..OOOOOOOOOO..", ".ODOOODDOOODO.", "ODOOOODDOOOODO", "ODOIIODDOIIODO", "ODIIIODDOIIIDO", "ODOOOODDOOOODO", "ODIOIOIIOIOIDO", "ODOIIIIIIIIODO", ".ODOOIOOIOODO.", "..DDDDDDDDDD.."],
+  pumpkinN: ["......JJ......", ".....JJ.......", "..qqqqqqqqqq..", ".qwqqqwwqqqwq.", "qwqqqqwwqqqqwq", "qwqIIqwwqIIqwq", "qwIIIqwwqIIIwq", "qwqqqqwwqqqqwq", "qwIqIqIIqIqIwq", "qwqIIIIIIIIqwq", ".qwqqIqqIqqwq.", "..wwwwwwwwww.."],
+  bat0: ["I.......I", "II..I..II", ".IIIIIII.", "...III..."], bat1: ["...I.I...", "..IIIII..", "IIIIIIIII", "I..I.I..I"], spider: ["I.I.I.I", ".IIIII.", "IIXIXII", ".IIIII.", "I.I.I.I"],
+  santa: ["......XXX..", "....XXXXXX.", "...XXXXXXXS", "..XXXXXXX..", ".XXXXXXXXX.", "SSSSSSSSSSS", "SSSSSSSSSSS"], witch: [".......VV..", "......VVV..", ".....VVVV..", "....VVVVV..", "....VVVVVV.", "...OOOGGOO.", "IIIIIIIIIIIII".slice(0, 11)], party: ["...G...", "..GGG..", "...U...", "..UUU..", "..YYY..", ".UUUUU.", ".YYYYY."], spark: ["G"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
   moon: ["..VVV...", ".VVV....", "VVV.....", "VVV.....", "VVV.....", "VVVV...V", ".VVVVVVV", "..VVVVV."], sun: ["...G....", ".G.G.G..", "..GGG...", "GGGGGGG.", "..GGG...", ".G.G.G..", "...G...."],
   wash: ["...T....", "..TTT...", "..TTT...", ".TTTTT..", ".TATTT..", ".TTTTT..", "..TTT..."], kit: ["..XXXX..", "..X..X..", "XXXXXXXX", "XXXSSXXX", "XXSSSSXX", "XXXSSXXX", "XXXXXXXX"],
   read: [".BBB.BBB.", "BASABASAB", "BSSSBSSSB", "BASABASAB", "BSSSBSSSB", "BBBBBBBBB", "....B...."],
@@ -174,7 +180,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED);
+const KINDS = Object.keys(NEED), VERSION = 5;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -208,7 +214,20 @@ function outside() {
   const cover = Math.max(w.cover, rain || snow ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : fog ? "Foggy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : isDark(Date.now()) ? "Clear" : cover > .3 ? "Some sun" : "Sunny";
   return { known: true, cover, wind: w.wind, rain, snow, fog, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
 }
-const isXmas = t => { const d = new Date(t), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); }, festive = t => s.holidays !== false && isXmas(t);   // December 1 to January 6
+// Holidays by date, or the one picked in Settings. "" is an ordinary day: the fireplace and warm white lights
+const HOLIDAYS = {
+  xmas: { name: "Christmas", hues: ["#FF5A5F", "#FFD35C", "#5FB2EE", "#FF9DBB", "#8FE3A5"], tree: true, hat: "santa", on: (m, d) => m === 12 || (m === 1 && d <= 6) },
+  newyear: { name: "New Year's", hues: ["#FFE08A", "#FFF6DC", "#FFC94A", "#DCE8FF"], tree: true, hat: "party", works: ["#FFD35C", "#FF6B8A", "#7FD4FF", "#B79BFF", "#8FE3A5"], on: (m, d) => (m === 12 && d === 31) || (m === 1 && d === 1) },
+  love: { name: "Valentine's Day", hues: ["#FF5A7A", "#FFB7CB", "#FF8AA5"], on: (m, d) => m === 2 && d >= 10 && d <= 14 },
+  july: { name: "Fourth of July", hues: ["#FF5A5F", "#FFFFFF", "#5F9BFF"], works: ["#FF5A5F", "#FFFFFF", "#6FA8FF"], on: (m, d) => m === 7 && d === 4 && /-US\b/.test(navigator.language || "") },
+  halloween: { name: "Halloween", hues: ["#FF9A3D", "#B57BFF", "#FF9A3D", "#8FE36B"], hat: "witch", on: (m, d) => m === 10 && d >= 15 },
+};
+const deco = () => s.deco || (s.holidays === false ? "off" : "auto");
+const holiday = t => {
+  const pick = deco(); if (pick === "off") return ""; if (HOLIDAYS[pick]) return pick;
+  const d = new Date(t), m = d.getMonth() + 1; return ["newyear", "xmas", "love", "july", "halloween"].find(k => HOLIDAYS[k].on(m, d.getDate())) || "";
+};
+const festive = t => !!HOLIDAYS[holiday(t)]?.tree;   // is the tree up?
 const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => sun(t).up < -3;   // isNight: his bedtime. isDark: the sky
 const n = k => Math.ceil(s.v[k] - .02);
 const add = (k, by) => { s.v[k] = clamp(s.v[k] + by, 0, MAX); };
@@ -255,7 +274,7 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 
 /* ---------- Sound ---------- */
 let audio = null;
-const SONG = { click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+const SONG = { spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
 function play(name) {
   if (!s.sound) return;
   try {
@@ -410,7 +429,8 @@ for (const k of KINDS) {
 $("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III..", "III.....III", "III.....III", "III.....III", "..III.III..", ".IIIIIIIII.", ".II.III.II.", "....III...."]));
 const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
 function showPanel() {
-  $("set-holidays").checked = s.holidays !== false; $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
+  $("set-holidays").value = deco(); $("version").textContent = VERSION;
+  const h = holiday(Date.now()); $("deco-note").textContent = { auto: h ? `Now showing ${HOLIDAYS[h].name}.` : "Nothing to celebrate today: fireplace.", off: "No decorations: fireplace." }[deco()] || (HOLIDAYS[h].works ? "Stays up until you change it. Fireworks when it is dark." : "Stays up until you change it."); $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
   $("where").textContent = s.place ? "Weather and sunset for where you turned this on." : `Off: weather and sunset for ${CITY}, from your time zone.`;
   const day = new Date(); day.setHours(0, 0, 0, 0); const turn = []; let was = null;
   for (let m = 0; m < 1440; m += 1) { const t = day.getTime() + m * 6e4, is = sun(t).up > -.833; if (was !== null && is !== was) turn.push(`${is ? "Sunrise" : "Sunset"} ${timeOf(t)}`); was = is; }
@@ -418,7 +438,8 @@ function showPanel() {
 }
 $("gear").addEventListener("click", () => { showPanel(); panel.showModal(); play("click"); });
 $("done").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
-$("set-holidays").addEventListener("change", e => { s.holidays = e.target.checked; save(); play(s.holidays && isXmas(Date.now()) ? "bells" : "click"); });
+$("set-holidays").innerHTML = [["auto", "By date"], ["off", "Off"], ...Object.entries(HOLIDAYS).map(([k, h]) => [k, h.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+$("set-holidays").addEventListener("change", e => { s.deco = e.target.value; save(); showPanel(); play({ xmas: "bells", halloween: "spooky" }[holiday(Date.now())] || "click"); });
 $("set-sound").addEventListener("change", e => { s.sound = e.target.checked; save(); play("pet"); });
 $("set-place").addEventListener("change", e => {
   const put = place => { s.place = place; s.sky = null; save(); showPanel(); askWeather().then(showPanel); };
@@ -445,6 +466,7 @@ room.addEventListener("pointerdown", e => {
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
   if (Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
+  if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
   if (x > 45 && x < 71 && y > winY() && y < winY() + 25) { const w = outside(); say(w.known ? w.word + " " + w.temp : isDark(Date.now()) ? "Night" : "Daytime", mood()[1]); play("click"); keepWeather(); return; }
   if (!festive(Date.now()) && Math.abs(x - tree.x) < 15 && y > horizon - 28 && y < horizon + 7) { s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
@@ -480,7 +502,17 @@ const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return;
 let sky = null, skyAt = -9, weather = null, boltAt = 4;
 const ramp = (v, stops) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops.at(-1)[1]; };
 // What is behind the glass: the real sky, clouds, wind, rain and snow. x, y, wide and high are the pane
-function drawOutside(x, y, wide, high, up, w) {
+let burst = null;
+function fireworks(x, y, hues) {
+  const id = Math.floor(T / 1.5); if (!burst || burst.id !== id) burst = { id, shells: Array.from({ length: pick([1, 2, 2]) }, () => ({ x: rnd(4, 19), y: rnd(3, 11), at: rnd(0, .35), big: rnd(5, 8.5), hue: pick(hues) })) };
+  for (const q of burst.shells) {
+    const t = T % 1.5 - q.at; if (t < 0) continue;
+    if (t < .35) { rect("#FFE9B0", x + q.x, y + 19 - (19 - q.y) * t / .35, .7, 1.8); continue; }
+    const a = (t - .35) / .8; if (a > 1) continue; const far = q.big * (1 - (1 - a) ** 3); light(x + q.x, y + q.y, q.big * 1.7, rgb(q.hue).join(), .6 * (1 - a)); g.globalAlpha = 1 - a * a;
+    for (let i = 0; i < 14; i++) { const v = i / 14 * 6.283, k = i % 2 ? 1 : .6; rect(i % 2 ? q.hue : "#FFFFFF", x + q.x + Math.cos(v) * far * k - .4, y + q.y + Math.sin(v) * far * k + a * a * 2.5 - .4, .9, .9); } g.globalAlpha = 1;
+  }
+}
+function drawOutside(x, y, wide, high, up, w, works) {
   const am = sky.noon < 0, grey = clamp((w.cover - .3) / .7, 0, 1) * .85, day = clamp((up + 6) / 12, 0, 1), dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
   const high1 = dull(ramp(up, [[-90, "#0B1226"], [-9, "#0B1226"], [-4, am ? "#3B3F78" : "#3A2F66"], [0, am ? "#8C8FD0" : "#8A6BB0"], [8, "#7DBDF3"], [90, "#6FB6F2"]])), low = dull(ramp(up, [[-90, "#111A33"], [-9, "#16203D"], [-4, am ? "#C77F9E" : "#D8663F"], [0, am ? "#FFB7A0" : "#FF9A4D"], [4, am ? "#FFD3B5" : "#FFC27A"], [10, "#B9DEFA"], [90, "#B4DCFA"]]), .8);
   for (let i = 0; i < 8; i++) rect(mix(high1, low, i / 7), x, y + i * high / 8, wide, high / 8 + .2);
@@ -489,6 +521,7 @@ function drawOutside(x, y, wide, high, up, w) {
   else { const sx = x + 9 + clamp(sky.noon / 80, -1, 1) * 7.5, sy = y + 15 - clamp(up / 35, -.2, 1) * 12.5; g.globalAlpha = .25 + .75 * clear; light(sx + 2.5, sy + 2.5, 11, up < 8 ? "255,170,80" : "255,236,160", .7 * clear); g.globalAlpha = .2 + .8 * clear; rect(up < 8 ? "#FFB347" : "#FFD84A", sx, sy, 5, 5); g.globalAlpha = 1; }
   const cloud = mix(dull(up < 8 && up > -4 ? (am ? "#FFD6D6" : "#FFC9A3") : "#FFFFFF", .55), "#2A3450", 1 - day), many = Math.round(w.cover * 8);
   for (let i = 0; i < many; i++) { const c = x - 13 + (T * (.5 + blow * .9) * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); }
+  if (works && up < -3) fireworks(x, y, works);
   // a garden: ground, a bush and a tree that bends in the wind
   const ground = w.snow ? mix("#7583A8", "#F4F9FF", day) : mix("#14281F", "#6DB37E", day * (1 - grey * .35)), leaf = w.snow ? mix("#67759A", "#E4EEF8", day) : mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), bend = clamp(w.wind / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
   rect(ground, x, y + high - 3, wide, 3); rect(leaf, x, y + high - 5, 5, 3); rect(mix("#1A1414", "#7A5238", day), x + 5.6, y + high - 8, 1.3, 6);
@@ -515,7 +548,7 @@ function drawHearth(dark) {
 }
 function paint() {
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); weather = outside(); if (Math.floor(T) % 15 === 0) keepWeather(); }
-  const now = Date.now(), dark = sky.up < -3, xmas = festive(now), want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
+  const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = !xmas && fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
   const tone = (a, b) => mix(a, b, dim); g.imageSmoothingEnabled = false;
@@ -526,15 +559,16 @@ function paint() {
   light(lx, horizon + 12, 40, "255,190,104", glow * .5 * dim, .38);
   const flick = heat * (.86 + .1 * Math.sin(T * 9) + .06 * Math.sin(T * 23)); light(tree.x, horizon - 4, 44, "255,128,52", flick * (.12 + .42 * dim)); light(tree.x, horizon + 12, 36, "255,140,60", flick * (.15 + .45 * dim), .36);
   const wy = winY(), wx = 45, frameC = tone("#FFFFFF", "#3A4A70"), up = sky.up, w = weather;
-  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w); g.restore();
+  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); g.restore();
   rect(frameC, wx + 12.4, wy, 1.2, 25); rect(frameC, wx, wy + 11.9, 26, 1.2); rect(tone("#E6F2FC", "#4A5B84"), wx - 1.5, wy + 25, 29, 2);
   if (w.snow) { rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); }
+  if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
   // sun through the window: a patch on the floor, and a warm glow when it is low
   const shine = clamp(1 - w.cover * 1.2, 0, 1); if (up > 4 && shine) { const z = clamp(-sky.noon / 80, -1, 1) * -9; g.globalAlpha = .28 * shine * clamp((up - 4) / 10, 0, 1); g.fillStyle = "#FFF6D0"; for (const q of [0, 12]) { g.beginPath(); [[wx + 2 + q, 4], [wx + 12 + q, 4], [wx + 10 + q - z, 17], [wx - 1 + q - z, 17]].forEach(([a, b]) => g.lineTo(px(a), px(horizon + b))); g.fill(); } g.globalAlpha = 1; }
   if (up > -4 && up < 8) light(wx + 13, wy + 13, 34, sky.noon < 0 ? "255,170,160" : "255,150,70", .5 * shine * (1 - Math.abs(up - 2) / 6));
   // string lights over the top: warm white, and in color at Christmas
   const wire = x => 1.5 + Math.abs(Math.sin((x + 3) / 82 * Math.PI * 3)) * 4.2; g.strokeStyle = tone("#5B7A9C", "#0A1122"); g.lineWidth = Math.max(1, unit * .35); g.beginPath(); for (let x = -1; x <= W + 1; x++) g.lineTo(px(x), px(wire(x))); g.stroke();
-  for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = xmas ? HUES[i % 5] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); }
+  for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = hol ? hol.hues[i % hol.hues.length] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); }
   // the Christmas tree, from December 1 to January 6
   if (xmas) {
     tree.jig = Math.max(0, tree.jig - dt * 1.3); const k = tree.k, tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = horizon + 6 - 42 * k; shade(tree.x, horizon + 6, 26 * k);
@@ -544,6 +578,11 @@ function paint() {
     draw(GIFTS[0], tree.x - 15, horizon + 1); draw(GIFTS[2], tree.x + 5, horizon + 3.5); draw(GIFTS[1], tree.x - 8, horizon + 3);
   }
   else drawHearth(dark);
+  if (hol === HOLIDAYS.love) { g.strokeStyle = "#FFB7CB"; g.lineWidth = unit * .4; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(px(tree.x - 12 + i), px(horizon - 22.5 + Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 2)); g.stroke(); [-12, -6, 0, 6, 12].forEach((x, i) => draw(ART.heart, tree.x + x - 2.5 + Math.sin(T * 1.2 + i) * .25, horizon - 22.5)); }
+  if (spooky) {
+    const sy = 15 + Math.sin(T * .7) * 4 + Math.sin(T * 2.3) * .6; rect(tone("#5B7A9C", "#7C86A8"), 41.8, wire(42), .35, sy - wire(42)); draw(ART.spider, 38.5, sy);
+    if (dark && !s.asleep) for (let i = 0; i < 3; i++) { const a = T * (.35 + i * .07) + i * 2.1; draw(ART["bat" + Math.floor(T * 9 + i) % 2], W / 2 + Math.sin(a) * 36 - 4.5, 25 + i * 6 + Math.sin(a * 2.3) * 5); }
+  }
   // the floor lamp
   shade(lx, horizon + 4, 11); rect(tone("#6B4A34", "#3A2A22"), lx - .6, ly + 5, 1.2, 26); rect(tone("#6B4A34", "#3A2A22"), lx - 4, horizon + 2.4, 8, 1.6); const lit = (a, b, c) => mix(tone(a, b), c, glow);
   for (let i = 0; i < 9; i++) { const w = 3 + i * .38; rect(i === 8 ? lit("#D9B98C", "#57483F", "#FFB65C") : lit("#F3DDB8", "#6E5C50", "#FFE3A3"), lx - w, ly - 3 + i, w * 2, 1.05); }
@@ -556,6 +595,10 @@ function paint() {
     [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); g.save(); g.translate(px(ball.x), px(ball.y - ball.z - 4)); g.rotate(ball.spin); g.drawImage(ART.ball, -px(4), -px(4), px(8), px(8)); g.restore(); }],
     ...s.poops.map(p => [poopY(p), () => { const x = p[0] * W, y = poopY(p); shade(x, y, 9); draw(ART.poop, x - 4, y - 6); for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3 + x; rect("#14213D", x + Math.cos(a) * 6, y - 9 + Math.sin(a * 1.7) * 2.5, 1, 1); } }]),
     [cat.y, drawCat],
+    ...(spooky ? [[7.5, horizon + 14, 1], [36, horizon + 10, .7]].map(([x, y, k], i) => [y, () => {
+      const c = dark ? ART.pumpkinN : ART.pumpkin, f = dark ? .75 + .2 * Math.sin(T * 8 + i * 3) + .05 * Math.sin(T * 21) : 0; shade(x, y, 15 * k); light(x, y - 4 * k, 15 * k, "255,150,40", f * .6); draw(c, x - 7 * k, y - 12 * k, k);
+      if (dark) { const glowy = mix("#FFB42E", "#FFF0A0", f); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) rect(glowy, x + (a - 7) * k, y + (b - 12) * k, w * k, h * k); }
+    }]) : []),
   ];
   things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
@@ -569,7 +612,9 @@ function drawCat() {
   const c = catPic(cat.pose, eyes, cat.mouth, cat.tail, n("clean") <= 1, s.fat >= 3), lie = cat.pose === "loaf";
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (s.asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + s.fat * .035, w = 28 * fat, h = 22 * br * (1 + s.fat * .015);
-  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h)); g.restore();
+  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
+  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !shower) { const [hx, hy] = cat.pose === "sit" ? [12, 2] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / 22; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  g.restore();
   if (book) draw(ART.book, cat.x - 7.5, cat.y - 5.2);
 }
 function physics() {
@@ -619,9 +664,14 @@ function frame(t) {
 addEventListener("resize", resize); new ResizeObserver(resize).observe($("stage"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { keepWeather(); catchUp(); last = performance.now(); ui(); } });
 addEventListener("pagehide", save);
-resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
+resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); { const d = new Date(); if (deco() === "auto" && d.getMonth() === 0 && d.getDate() === 1) say(`Happy ${d.getFullYear()}!`, mood()[1]); } ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
-if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Offline support. When a newer version has arrived, the app saves and starts again with it, also after a long time in the background
+if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) {
+  const had = !!navigator.serviceWorker.controller; let again = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !again) { again = true; save(); location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); })).catch(() => {});
+}
 </script>
 </body>
 </html>
