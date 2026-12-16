@@ -233,9 +233,10 @@ function richPet(grid, kind, F, eyes, mouth) {
     if (kind === "horse" || kind === "cow") bar(mix(pal.m, "#7A2F45", .55), side ? 12 : 6 - Math.max(P1, .7), 9.8, Math.max(P1, .7), Math.max(P1, .9));
     const E0 = e - 1;
     if (k === 1) { const q = { open: ["SE", "EE", "ii"], side: ["ES", "EE", "ii"], down: ["EE", "EE", "Si"], sad: ["KK", "SE", "ii"], cry: ["KK", "SE", "AA"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."] }[eyes], wide = q[0].length; q.forEach((r, j) => [...r].forEach((z, i) => { if (z !== ".") bar(z === "i" ? mix(iris, INK, .78) : z === "S" ? "#FFFFFF" : z === "A" ? "#9AD4FF" : z === "K" ? pal.K : INK, E0 - (wide === 4 ? 1 : 0) + i, 6 + j, 1, 1); })); continue; }
-    if (["joy", "shut", "blink"].includes(eyes)) { const up = eyes === "joy"; for (let a = -1.7; a < 1.7; a += P1) { const z = eyes === "blink" ? .25 * (1 - (a / 1.7) ** 2) : 1.15 * (1 - ((a + P1 / 2) / 1.7) ** 2); bar(INK, e + a, (up ? 8.2 - z : 7.2 + z), P1, k > 2 ? .67 : .5); } continue; }
-    const ey = 7.55, dx = eyes === "side" ? .35 * (side ? -1 : 1) * 0 + .35 : 0, dy = eyes === "down" ? .5 : 0; oval(INK, e, ey, 1.42, 1.78); oval(iris, e, ey, 1.42 - P1 * .9, 1.78 - P1 * .9, (u, v) => v > .28 - dy); bar("#FFFFFF", e - (eyes === "side" ? 0 : 1) + dx * .6, ey - 1.25 + dy, 1, 1); bar("#FFFFFF", e + .5 - (eyes === "side" ? 1 : 0), ey + .5 + dy * .3, P1, P1);
-    if (eyes === "sad" || eyes === "cry") for (let i = 0; i < 4; i++) bar(pal.K, side ? e - 1.6 + i * .85 : e + .85 - i * .85, 5.1 + i * .28, .85, .5); if (eyes === "cry") { oval("#9AD4FF", e, ey + 1.35, 1.2, .6); bar("#D9F0FF", e - .5, ey + 1, P1, P1); }
+    if (["joy", "shut", "blink"].includes(eyes)) { const up = eyes === "joy"; for (let a = -1.5; a < 1.5; a += P1) { const z = eyes === "blink" ? 0 : 1.05 * (1 - ((a + P1 / 2) / 1.5) ** 2); bar(INK, e + a, (up ? 8.2 - z : 7.2 + z), P1, k > 2 ? .67 : .5); } continue; }
+    // an eye 5 by 6 small pixels with the corners off: dark all around, color in the lower part, one glint: a second one makes them stare
+    const ey = 6, ex = side ? e - 1.5 : e - 1, down = eyes === "down" ? .5 : 0, gl = eyes === "side" ? 1 : .5; bar(INK, ex + .5, ey, 1.5, 3); bar(INK, ex, ey + .5, 2.5, 2); bar(iris, ex + .5, ey + 2, 1.5, .5); if (!down) bar(iris, ex + (gl === 1 ? .5 : 1.5), ey + 1.5, .5, .5); bar("#FFFFFF", ex + gl, ey + .5 + down, 1, 1);
+    if (eyes === "sad" || eyes === "cry") for (let i = 0; i < 4; i++) bar(pal.K, side ? e - 1.6 + i * .85 : e + .85 - i * .85, 5.1 + i * .28, .85, .5); if (eyes === "cry") { bar("#9AD4FF", ex, ey + 2, 2.5, .5); bar("#9AD4FF", ex + .5, ey + 2.5, 1.5, .5); bar("#D9F0FF", ex + .5, ey + 2, .5, .5); }
   }
   if (k === 1) { const N = NOSES[kind]; if (N) { bar(N[4], 8, kind === "bear" ? 8 : 9, 2, kind === "bear" ? 2 : 1); if (kind === "dog") { bar(N[4], 7, 9, 4, 1); } } MOUTH[mouth].forEach((r, j) => [...r].forEach((z, i) => { if (z === "K" || z === "N") bar(z === "K" ? pal.K : "#E4687A", 6 + i, 10 + j, 1, 1); })); return c; }
   const N = NOSES[kind]; if (N) { oval(N[4], N[0], N[1], N[2], N[3], (u, v) => v < .2 || Math.abs(u) < 1 - v * .75); bar(mix(N[4], "#FFFFFF", .55), N[0] - .7, N[1] - N[3] * .6, P1, P1); }
@@ -337,7 +338,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 56;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 57;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}

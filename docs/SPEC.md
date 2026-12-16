@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 56)
+# Pixel Pet: the full specification (version 57)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -85,7 +85,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 ## 5. Looks
 
-- Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body and tail as a grid of letters, with a cache, and `richPet` paints it: half size pixels with round corners (`rounder`), three flat tones of fur in broad areas, an outline tinted by the fur (`lineOf`), then eyes with a colored iris and two glints, nose, mouth, blush and whiskers by hand (`IRIS`, `NOSES`, `CHEEKS`). `PL` picks the look: 2 is in use, 1 is the same in big pixels. Never light and shade along the edges (embossed). Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
+- Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body and tail as a grid of letters, with a cache, and `richPet` paints it: half size pixels with round corners (`rounder`), three flat tones of fur in broad areas, an outline tinted by the fur (`lineOf`), then eyes (5 by 6 small pixels) with a colored iris and one glint, nose, mouth, blush and whiskers by hand (`IRIS`, `NOSES`, `CHEEKS`). `PL` picks the look: 2 is in use, 1 is the same in big pixels. Never light and shade along the edges (embossed). Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
 - **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
 - **Room:** brick fireplace left with a small clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
 - **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys and the holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals have pixels of half the size. Dust bunnies, Christmas tree with its presents, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
