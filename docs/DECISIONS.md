@@ -36,5 +36,5 @@
 - Being bored does not stop him from playing with a friend; hunger, sleepiness, sickness and dirt do.
 - He cleans one dust bunny, only when he is smart and there are at least 4, and not every time. The rest is for the owner.
 - Not smart, he sometimes burns his paw a little at the fire.
-- View outside the window (version 60): the same garden in finer pixels, the tree on the right; at night a few fireflies low down and stars that flicker at random, "nice and dreamy", not overdone. Flower garden, village and mountain lake were shown and not chosen.
+- View outside the window: the mountain lake is on trial since version 61; if he says go back, set `VIEW` to `.garden`. Before that (version 60): the same garden in finer pixels, the tree on the right; at night a few fireflies low down and stars that flicker at random, "nice and dreamy", not overdone. Flower garden, village and mountain lake were shown and not chosen.
 - Holiday decoration: some, "nothing crazy".
