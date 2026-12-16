@@ -25,6 +25,8 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 
 Energy lasts about 30 throws of the toy, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Smarts drop by a mark in 6 minutes while the app is open. Health drops slowly all the time, and by a mark in 20 minutes for each of hungry, dirty and sleepy. Only Heal brings it back. Play and study are too much only after about 16 times in a row.
 
+Dust bunnies turn up in the corners, one in 6 to 12 minutes and 5 at most. A smart pet sweeps them up, and a tap removes one.
+
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
 
 The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6 (`SPOTS` has the places it can stand). The fireplace burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out. The candle works the same way. Both go out while he is at school, unless you tap them, and light again when he is back.

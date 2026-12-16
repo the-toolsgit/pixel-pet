@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 39;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 40;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -347,6 +347,9 @@ function pass(ms, now, away) {
     if (now >= s.school.from && now < s.school.until) { const q = ms / 1000 / SCHOOL; add("study", q); add("rest", -q * .2); add("food", -q * .12); add("fun", -q * .35); if (v.study >= MAX) s.school.until = now; }
     s.due = s.due.filter(at => at > now); if (away && now >= s.school.until) s.school = null;
   }
+  if (!away) s.dustAt = Math.min(s.dustAt || now + rnd(2, 4) * 60000, now + 12 * 60000); else s.dustAt ||= now + HOUR;   // dust bunnies: one in 6 to 12 minutes, one in an hour or two while the app is closed, none at night, 5 at most
+  if (now >= s.dustAt) { s.dustAt = now + (away ? rnd(60, 120) : rnd(6, 12)) * 60000; if (!s.asleep) newDust(); }
+  if (s.dust?.length) add("clean", -h * pace * .2 * s.dust.length);
   const bad = v.food <= 0 || v.clean <= 0;
   if (bad) add("health", -h * pace * (away ? .45 : 1) / NEED.health.h);
   if (s.fat >= 4) add("health", -h * pace);
@@ -356,6 +359,11 @@ function pass(ms, now, away) {
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }
 let wantsPoop = false;
+// Anywhere on the floor, but not on the bed, at the bowl, under the gear button or next to another one
+function newDust() {
+  const all = s.dust || []; if (all.length >= 5) return;
+  for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
+}
 const dropPoop = (fx, fy) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -1); };
 function catchUp() {
   const now = Date.now(); let gap = now - s.at;
@@ -614,6 +622,18 @@ function* inviting() {   // he wants to play: he fetches his toy, puts it down i
   face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); for (let i = 0; i < (eager ? 3 : 2); i++) { tell(cat, toyOf(), 2.2); yield* hops(2, 4); for (let k = 0; k < 5; k++) { cat.tail = k % 2 ? "down" : "up"; cat.eyes = k === 2 ? "side" : "open"; yield* wait(.5); } cat.mouth = "open"; yield* wait(.9); cat.mouth = "smile"; if (wantsPoop || s.asleep) return; }
   face({ eyes: eager ? "sad" : "open", mouth: "calm" }); yield* wait(2.4);
 }
+const DUST = [["..g...g..", "..gl.lg..", ".gllggggd", "glggggggd", "gg1gg1ggd", "ggggggggd", ".dggdggd.", "..ddddd.."], ["..g...g..", "..gl.lg..", ".gllggggd", "glggggggd", "ggdggdggd", "ggggggggd", ".dggdggd.", "..ddddd.."]].map(q => sprite(q, { g: "#BDB6CB", l: "#E3DFEC", d: "#8F87A3", 1: "#14213D" }));
+const dustAt = d => [d[0], floorY(d[1])];
+function poof(d) { const [x, y] = dustAt(d); s.dust = s.dust.filter(q => q !== d); for (let i = 0; i < 5; i++) bit("puff", x + rnd(-4, 4), y - rnd(1, 6), { vx: rnd(-9, 9), vy: rnd(-11, -3), life: .7 }); add("clean", .12); save(); }
+function* dusting() {   // he takes the broom to one dust bunny after the other
+  for (let k = 0; k < 5 && s.dust?.length && !wantsPoop && !s.asleep; k++) {
+    const d = [...s.dust].sort((a, b) => Math.hypot(a[0] - cat.x, floorY(a[1]) - cat.y) - Math.hypot(b[0] - cat.x, floorY(b[1]) - cat.y))[0], [x, y] = dustAt(d), side = x < W / 2 ? -1 : 1, near = clamp(x - side * 13, 14, W - 14), far = clamp(near - side * 7, 14, W - 14);
+    cat.broom = false; face({ eyes: "open", mouth: "calm", tail: "up" }); yield* go(far, clamp(y + .5, floorY(.02), floorY(.93))); cat.flip = side < 0; cat.sweep = 0; cat.broom = true; face({ pose: "wave1", eyes: "down", mouth: "calm" });
+    for (let i = 0; i < 3 && s.dust.includes(d); i++) { const a = cat.x, b = far + (near - far) * (i + 1) / 3; yield* wait(.95, t => { const u = Math.min(1, t / .95); cat.sweep = .3 * Math.sin(u * Math.PI * 2); cat.x = a + (b - a) * u; }); if (i < 2) bit("puff", cat.x + side * 13, cat.y - 1, { vx: side * 6, vy: -4, life: .5 }); }
+    cat.sweep = 0; if (s.dust.includes(d)) { poof(d); play("bounce"); } cat.eyes = "joy"; yield* wait(.7);
+  }
+  cat.broom = false; face({ pose: "sit", eyes: "joy", mouth: "smile" }); tell(cat, "star", 2); yield* wait(2.4);
+}
 function* sweeping() {   // a smart animal keeps the floor tidy. Crumbs by the bowl go first
   const crumbs = s.crumbs?.length > 0, from = crumbs ? bowl.x - 30 : rnd(18, 26), to = crumbs ? bowl.x - 14 : from + rnd(18, 26), y = crumbs ? bowl.y + 3 : floorY(rnd(.4, .85));
   yield* go(from, y); cat.flip = false; cat.sweep = 0; cat.broom = true; face({ pose: "wave1", eyes: "down", mouth: "calm", tail: "up" });
@@ -660,8 +680,8 @@ function* idle() {
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
-    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "read": yield* reading(); break;
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(s.dust?.length ? Array(1 + s.dust.length).fill("sweep") : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || k === "sweep" && s.dust?.length || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
+    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* (s.dust?.length ? dusting() : sweeping()); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 1) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
@@ -875,11 +895,13 @@ const at = e => {
 };
 room.addEventListener("pointerdown", e => {
   const [x, y] = at(e); touch(); room.setPointerCapture(e.pointerId);
-  if (Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)) < 8) { hold = { x, y, t: performance.now(), vx: 0, vy: 0 }; Object.assign(ball, { held: true, vx: 0, vy: 0, vz: 0 }); return; }
+  const grip = Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)), dusty = (s.dust || []).some(d => { const [a, b] = dustAt(d); return Math.hypot(x - a, y - b + 4) < Math.min(6, grip); });   // a dust bunny beside the toy can still be tapped
+  if (grip < 8 && !dusty) { hold = { x, y, t: performance.now(), vx: 0, vy: 0 }; Object.assign(ball, { held: true, vx: 0, vy: 0, vz: 0 }); return; }
   const i = s.poops.findIndex(p => Math.hypot(x - p[0] * W, y - (poopY(p) - 3)) < 7);
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (s.crumbs?.length && Math.abs(x - bowl.x) < 12 && y > bowl.y - 6 && y < bowl.y + 8 && !(Math.abs(x - me.x) < 12 && y < me.y)) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-10, 10), vy: rnd(-12, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; say("Swept up", "clean"); play("splash"); save(); return; }
   if (pal && Math.abs(x - pal.x) < 13 && y < pal.y + 2 && y > pal.y - pal.z - 23 && !(Math.abs(x - me.x) < 12 && me.y > pal.y)) { tell(pal, pick(["heart", "star", "note", PETS[pal.kind].toy]), 1.3); as(pal, () => { play("pet"); above("heart"); }); return; }
+  { const d = s.dust?.find(d => { const [a, b] = dustAt(d); return Math.abs(x - a) < 6 && y > b - 10 && y < b + 3; }); if (d) { poof(d); say("Poof!", "clean"); play("bounce"); return; } }
   if (holiday(Date.now()) === "easter") {
     const i = EGGS.findIndex((e, i) => { const [a, b] = eggAt(i); return !e.got && Math.abs(x - a) < 5 && y > b - 9 && y < b + 3; }); if (i >= 0) { findEgg(i); save(); return; }
     if (Math.abs(x - basket.x) < 8 && y > horizon + 2 && y < horizon + 17) { chickAt = T; play("pet"); say("Peep!", mood()[1]); return; }
@@ -1064,6 +1086,7 @@ function paint() {
   const things = [
     [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(fitted("bowl" + bowl.fill, q => sprite(BOWLS[bowl.fill], { ...COLORS, B: q.bowl })), bowl.x - 5, bowl.y - 6); }],
     [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); const toy = ART[toyOf()], w = toy.width, h = toy.height; g.save(); g.translate(px(ball.x), px(ball.y - ball.z - h / 2)); g.rotate(toyOf() === "ball" || ball.z > .4 || Math.abs(ball.vx) > 5 ? ball.spin : Math.round(ball.spin / Math.PI) * Math.PI * (toyOf() === "bone" || toyOf() === "carrot" ? 1 : 2)); g.drawImage(toy, -px(w / 2), -px(h / 2), px(w), px(h)); g.restore(); }],
+    ...(s.dust || []).map(d => [floorY(d[1]), () => { const [x, y] = dustAt(d), t = (T + d[2] * 1.7) % 5, hop = t < .5 ? Math.sin(t / .5 * Math.PI) * 2 : 0; shade(x, y, 8); draw(DUST[(T + d[2]) % 3.1 < .15 ? 1 : 0], x - 4.5 + Math.sin(T * 1.3 + d[2]) * .3, y - 8 - hop); }]),
     ...s.poops.map(p => [poopY(p), () => { const x = p[0] * W, y = poopY(p); shade(x, y, 9); draw(ART.poop, x - 4, y - 6); for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3 + x; rect("#14213D", x + Math.cos(a) * 6, y - 9 + Math.sin(a * 1.7) * 2.5, 1, 1); } }]),
     [me.y, drawCat], ...(pal ? [[pal.y - .01, () => as(pal, drawCat)]] : []),
     ...(hol === HOLIDAYS.love ? [[horizon + 14, () => { shade(8, horizon + 14, 14); draw(LOVE.box, 1.5, horizon + 4.6); }]] : []),
