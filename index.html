@@ -266,7 +266,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 24;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 25;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -470,7 +470,7 @@ function resize() {
   room.width = Math.round(r.width * d); room.height = Math.round(r.height * d); unit = room.width / W; H = room.height / unit; horizon = Math.round(H * .56);
   for (const o of [cat, ball]) o.y = clamp(horizon + (o.y - old[1]) * (H - horizon) / (old[0] - old[1]), floorY(0), floorY(1));
   document.documentElement.style.setProperty("--top", Math.round(9.6 * unit / d) + "px");
-  bowl.y = floorY(.62); bed.y = floorY(.19); 
+  bowl.y = floorY(.62); bed.y = floorY(.28); 
 }
 const bit = (art, x, y, o = {}) => { if (bits.length < 80) bits.push({ art, x, y, vx: rnd(-3, 3), vy: -9, g: 0, life: 1.4, age: 0, ...o }); };
 const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat.y - cat.z - 18, o);
@@ -959,7 +959,7 @@ function drawTree(dark) {
   } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 14.5 * k, tree.y - 4); draw(GIFTS[2], tree.x + 4.5 * k, tree.y - 2.5); draw(GIFTS[1], tree.x - 7.5 * k, tree.y - 2.5); }
 }
 function paint() {
-  placeTree(); bed.x = festive(Date.now()) && spotOf().key === "window" ? 52 : 57;
+  placeTree(); bed.x = festive(Date.now()) && spotOf().key === "window" ? 48 : 51;
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
   const q = dt * (T < hurry ? 5 : 1); for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * q, v * q);
   weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
