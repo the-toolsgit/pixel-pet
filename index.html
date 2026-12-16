@@ -282,7 +282,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 52;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 53;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -1101,7 +1101,8 @@ function drawOutside(x, y, wide, high, up, w, works) {
 const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
 function drawHearth(dark) {
   const x = fire.x - 15, y = horizon - 27, f = heat, beat = Math.floor(T * 11), n2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-  shade(fire.x, horizon + 6, 34); draw(hearth(), x, y); if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
+  rect("rgba(26,12,38,.26)", x, horizon + 6, 30, FP * 2); draw(hearth(), x, y);   // only a thin line where it meets the floor: a soft shadow made it float
+  if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
   if (f > .02) { light(fire.x, horizon - 1, 12, "255,120,40", f * .8); rect("#4A1B14", x + 8, y + 15, 14, 15 * f); }
   for (const [a, b, l, c] of [[9, 27, 12, "#6B4130"], [10, 25.3, 10, "#8A5638"]]) { const hi = mix(c, "#FFE2B8", .25), lo = mix(c, "#1C0E10", .35); rect(c, x + a, y + b, l, 1.9); rect(hi, x + a, y + b, l, FP); rect(lo, x + a, y + b + 1.9 - FP, l, FP); for (let i = 0; i < 9; i++) rect(i % 2 ? lo : hi, x + a + 1.5 + grain(i, b) * (l - 4), y + b + .4 + grain(i, a) * 1, 1 + grain(i, 4), FP); }
   for (const [a, b] of [[9.7, 28], [19.6, 26.3]]) { disc("#A86C45", x + a, y + b, .95); disc("#D9A06F", x + a, y + b, .65); disc("#B67C50", x + a, y + b, .28); }

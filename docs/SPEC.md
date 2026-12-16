@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 52)
+# Pixel Pet: the full specification (version 53)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -89,7 +89,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 - **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
 - **Room:** brick fireplace left with a small clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
 - **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys and the holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, dust bunnies, Christmas tree with its presents, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
-- **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night, light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
+- **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night (none under the fireplace, only a thin line, else it seems to float), light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
 - **House colors** (`HOMES`): Blush (standard), Mint, Log cabin, Beach house, Lavender, Sherbet. Each is a set of [day, night] pairs.
 - **Day and night** follow the real sun: its height is worked out for the main city of the phone's time zone (`ZONES`), or the real place if "Use my location" is on (2 decimals, kept on the phone). Dark is below -3 degrees. In the dark lamp, candle, fire and string lights glow, and everything takes its night colors over 2 s.
 - The fire burns in the dark or when it is under 12 °C outside. Lamp, fire and candle can be tapped; that holds until day or night changes. While he is at school fire and candle are out, unless tapped, and come back when he does.
