@@ -343,7 +343,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 64;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 65;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1118,6 +1118,8 @@ const PLANT = sprite(["..GG..", "..GG..", "JJGGJJ", "JJGGJJ", "JJGGJJ", ".TTTT."
 PLANT.fine = SOCK.fine = true; PLANT.kind = SOCK.kind = "speck";
 const shade = (x, y, w) => { const k = dim * heat, lean = clamp((x - fire.x) / 40, 0, 1) * k * w * .3; g.globalAlpha = .75; g.imageSmoothingEnabled = true; raw(glowOf("26,12,38"), px(x - w * .62 + lean), px(y - w * .16), px(w * 1.24 + lean), px(w * .34)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
 const STAGE = new Map();   // soft light on the wall and the floor: painted once for the day and once for the night
+const COZY = ["#EDE1DE", "#FAF3EC"], cozy = c => { const p = rgb(c), [q, r] = COZY.map(rgb); return "#" + p.map((v, i) => Math.round(v * q[i] * r[i] / 65025).toString(16).padStart(2, "0")).join(""); };   // the daylight in the room: dim on the wall and the floor, only a touch of it on everything else. The strip behind the buttons is tinted the same way in ui()
+const dusky = c => { if (dim > .99) return; g.globalCompositeOperation = "multiply"; g.globalAlpha = 1 - dim; g.fillStyle = c; g.fillRect(0, 0, room.width, room.height); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; };
 function stage(dim) {
   const key = [dim, room.width, room.height].join(); if (STAGE.has(key)) return STAGE.get(key); if (STAGE.size > 6) STAGE.clear(); const c = document.createElement("canvas"); c.width = room.width; c.height = room.height; const x = c.getContext("2d"), at = (a, b) => a + (b - a) * dim;
   const q = x.createLinearGradient(0, 0, 0, px(horizon)); q.addColorStop(0, `rgba(${at(150, 8)},${at(80, 5)},${at(140, 26)},${at(.13, .38)})`); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(0, 0, c.width, px(horizon));
@@ -1300,7 +1302,7 @@ function paint() {
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
   const tone = (a, b) => mix(a, b, dim), H2 = home(); g.imageSmoothingEnabled = false;
-  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1); for (const [k, a] of [[0, 1 - dim], [1, dim]]) if (a > .01) { g.globalAlpha = a; raw(stage(k), 0, 0); } g.globalAlpha = 1;
+  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1); for (const [k, a] of [[0, 1 - dim], [1, dim]]) if (a > .01) { g.globalAlpha = a; raw(stage(k), 0, 0); } g.globalAlpha = 1; dusky(COZY[0]);
   // the window, with the sky as it is outside: the sun crosses it by day and goes down orange
   // warm light on the wall and the floor, behind everything that stands there
   const lx = lamp.x, ly = horizon - 28, breathe = 1 + Math.sin(T * 1.3) * .03; light(lx, ly + 3, 46, "255,176,84", glow * (.18 + .42 * dim) * breathe);
@@ -1362,6 +1364,10 @@ function paint() {
   ];
   if (xmas && spotOf().key === "front") things.push([tree.y, () => drawTree(dark)]);
   things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+  if (dim < .99) {   // by day the room is a little dim and warm, darker toward the corners, with golden light below the window
+    dusky(COZY[1]); g.globalCompositeOperation = "soft-light";
+    light(wx + 6, horizon + 14, 46, "255,196,110", (.2 + .35 * shine) * (1 - dim)); g.globalCompositeOperation = "source-over"; light(wx + 4, horizon + 10, 34, "255,214,150", .2 * shine * (1 - dim), .6);
+  }
   drawBreeze(); for (const who of pal ? [pal, me] : [me]) drawBubble(who);
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
@@ -1431,7 +1437,7 @@ const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const z = PL.k, up =
 let shown = "", nightNow = null;
 function ui() {
   const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  const dress = dark + home().name; if (dress !== nightNow) { nightNow = dress; for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, v[+dark]); document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = home().wall[+dark]; }
+  const dress = dark + home().name; if (dress !== nightNow) { nightNow = dress; for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, dark || k === "--disc" ? v[+dark] : cozy(v[0])); document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = dark ? home().wall[1] : cozy(home().wall[0]); }
   document.documentElement.classList.toggle("asleep", s.asleep);
   set($("word"), f ? flash.word : word);
   const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);
