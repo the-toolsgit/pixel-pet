@@ -256,7 +256,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 29;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 30;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -470,7 +470,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; };
+const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -594,6 +594,16 @@ function* dancing() {   // smooth steps to one beat, feet on the floor: the body
   }
   cat.arms = [2, 2]; cat.mouth = "open"; above("star"); yield* wait(1.1); cat.arms = null; cat.light = false; if (s.v.fun < 4) add("fun", .1); face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* wait(2);
 }
+function* reading() {   // a smart animal puts on his reading glasses and sits down with a book, by the fire if it burns
+  const [x, y] = fireOn() && Math.random() < .6 ? [fire.x + 20, floorY(.12)] : [W / 2 + rnd(-9, 5), floorY(rnd(.5, .8))];
+  yield* go(x, y); cat.flip = false; face({ pose: "sit", eyes: "shut", mouth: "calm", tail: "down" }); yield* wait(.6); cat.specs = true; yield* wait(.5); cat.eyes = "open"; yield* wait(.8); book = true; cat.eyes = "down";
+  for (let i = 0, pages = pick([7, 9, 11]); i < pages && !wantsPoop && !s.asleep; i++) {
+    cat.eyes = "down"; cat.tail = i % 2 ? "down" : "up"; yield* wait(rnd(2.6, 4)); if (Math.random() < .25) { cat.eyes = "shut"; yield* wait(.25); cat.eyes = "down"; }
+    if (i % 4 === 2) { tell(cat, pick(["bulb", "heart", "star", "?"]), 2); cat.mouth = pick(["open", "smile"]); yield* wait(1.6); cat.mouth = "calm"; }
+    yield* wait(.55, t => { cat.page = Math.min(1, t / .5); }); cat.page = 0;
+  }
+  book = false; cat.eyes = "open"; tell(cat, "bulb", 2); yield* wait(1.2); cat.specs = false; add("study", .25); save(); face({ eyes: "joy", mouth: "smile", tail: "up" }); yield* wait(2.2);
+}
 function* sweeping() {   // a smart animal keeps the floor tidy. Crumbs by the bowl go first
   const crumbs = s.crumbs?.length > 0, from = crumbs ? bowl.x - 30 : rnd(18, 26), to = crumbs ? bowl.x - 14 : from + rnd(18, 26), y = crumbs ? bowl.y + 3 : floorY(rnd(.4, .85));
   yield* go(from, y); cat.flip = false; cat.sweep = 0; cat.broom = true; face({ pose: "wave1", eyes: "down", mouth: "calm", tail: "up" });
@@ -639,8 +649,8 @@ function* idle() {
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? ["train", "train", "train", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])])) {
-    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break;
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? ["train", "train", "train", "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])])) {
+    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 1) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
@@ -1019,7 +1029,7 @@ function paint() {
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z" || b.art === "zs") { const c = ART[b.art]; g.globalAlpha = clamp((b.life - b.age) * 2, 0, 1); draw(c, b.x - c.width / 2, b.y - c.height / 2); g.globalAlpha = 1; } }
 }
 const WEIGHT = sprite([".KKK...KKK.", "KLBK...KLBK", "KLBKKKKKLBK", "KBBWWWWWBBK", "KBBKKKKKBBK", "KBBK...KBBK", ".KKK...KKK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
-const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["KKK...", "OOOK..", "KOOOK.", ".KfffK", ".KfffK", "..KKK."], ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."], [".KKK.", "KfffK", "KOOOK", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "OOK..", "OK..."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
+const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["KKK...", "OOOK..", "KOOOK.", ".KfffK", ".KfffK", "..KKK."], ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."], [".KKK.", "KfffK", "KOOOK", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "OOK..", "OK..."], ["..KKK.", ".KfffK", ".KOOOK", ".KOOK.", "KOOK..", "KOOK..", "OOK...", "OK...."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
@@ -1028,8 +1038,13 @@ function drawCat() {
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
   const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
-  if (cat.arms) cat.arms.forEach((high, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
-    const [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, -1, 2.5, 1.5]][high], arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
+  if (cat.specs && cat.pose === "sit") {   // reading glasses: two round frames over the eyes, a bridge and a shine
+    const e = PETS[kindOf()].eye, kx = w / 28, ky = h / TALL, bar = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(px((x - 14) * kx), px((y - 20) * ky), px(a * kx), px(b * ky)); };
+    for (const m of [4 + e, 20 - e]) { bar("rgba(214,236,255,.16)", m - 2, 5.4, 4, 4.4); bar("#14213D", m - 1.8, 4.6, 3.6, .8); bar("#14213D", m - 1.8, 9.6, 3.6, .8); bar("#14213D", m - 2.7, 5.4, .8, 4.2); bar("#14213D", m + 1.9, 5.4, .8, 4.2); bar("#FFFFFF", m - 1.6, 5.8, .8, .8); } bar("#14213D", 6.5 + e, 6.6, 11 - e * 2, .8);
+  }
+  if (cat.arms) cat.arms.forEach((level, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
+    const high = level === 2 && cat.light ? 3 : level, [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, -1, 2.5, 1.5], [8.5, 5.5, 3.5, 1.5]][high],   // without a dumbbell a raised paw only comes up beside the head
+      arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
     g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
   });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
@@ -1037,7 +1052,7 @@ function drawCat() {
     bar("#6B4130", -.9, -7, 1.8, 17); bar("#B9814F", -.9, -7, .9, 17); bar("#D93A4A", -2.2, 8.6, 4.4, 1.4); bar("#F2C14E", -2.8, 10, 5.6, 1.6); bar("#E0A632", -3.3, 11.6, 6.6, 2.2); for (const x of [-2, 0, 2]) bar("#B98020", x - .3, 11, .6, 2.8); g.restore();
   }
   g.restore();
-  if (mine && book) draw(ART.book, cat.x - 7.5, cat.y - 5.2);
+  if (mine && book) { draw(ART.book, cat.x - 7.5, cat.y - 5.2); if (cat.page) { const a = Math.cos(cat.page * Math.PI) * 5.5, lift = Math.sin(cat.page * Math.PI) * 2; rect("#FFFFFF", Math.min(cat.x - 2, cat.x - 2 + a), cat.y - 5.4 - lift, Math.max(.6, Math.abs(a)), 4.4); rect("#A9B4C6", cat.x - 2 + a - .3, cat.y - 5.4 - lift, .6, 4.4); } }
 }
 // A speech bubble with a small picture or a word
 function drawBubble(who) {
