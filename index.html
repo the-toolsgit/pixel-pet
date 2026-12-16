@@ -195,8 +195,8 @@ const HOMES = {
 };
 const home = () => HOMES[s.home] || HOMES.blush;
 const kindOf = () => pal && cat === pal ? pal.kind : PETS[s.pet] ? s.pet : "cat";
-// The pets' look: 2 is finer pixels with big shiny eyes, 1 is the big pixels with more colors. Only this number changes it. Flat, warm areas of color: nothing is lit along its edges, which would look embossed
-const PL = { 1: { k: 1 }, 2: { k: 2, line: .28, round: 1.5 } }[2];
+// The pets' look: 1 is the big pixels with more colors, 2 is finer pixels with shiny eyes (tried, "too baby like"). Only this number changes it. Flat, warm areas of color: nothing is lit along its edges, which would look embossed
+const PL = { 1: { k: 1 }, 2: { k: 2, line: .28, round: 1.5 } }[1];
 const CHEEKS = { cat: [3, 10], dog: [5.1, 10.2], horse: [3, 10.6], bear: [4, 10], bunny: [3, 10.1], cow: [2.9, 10.6] }, NOSES = { cat: [9, 9.6, 1.15, .75, "#E4687A"], dog: [9, 9.7, 1.7, 1.05, "#33201A"], bear: [9, 9.1, 1.4, .95, "#33201A"], bunny: [9, 9.5, 1, .7, "#EE7F97"] }, IRIS = { cat: "#5FA04B", dog: "#8A5128", horse: "#7A4A2C", bear: "#7B4A2B", bunny: "#B0527E", cow: "#5C4A78" };
 const hexMix = (a, b, f) => { const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = hex(a), q = hex(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * f).toString(16).padStart(2, "0")).join(""); };
 // the letter that weighs most around each small pixel: round corners in place of steps
@@ -338,7 +338,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 57;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 58;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
