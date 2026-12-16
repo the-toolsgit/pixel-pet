@@ -35,6 +35,10 @@ The cat is saved in the browser's own storage on the device. Deleting the app de
 
     python3 -m http.server
 
+## Animals
+
+Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `index.html` and share the poses, so a new one needs a head, tails and colors. The stats stay when the animal changes.
+
 ## Holidays
 
 By date, or picked in Settings: Christmas (December 1 to January 6), New Year's (December 31 and January 1, fireworks in the dark), Valentine's Day (February 10 to 14), Fourth of July (US only, fireworks), Halloween (October 15 to 31). They are in `HOLIDAYS` in `index.html`.

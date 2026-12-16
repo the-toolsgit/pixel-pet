@@ -44,6 +44,10 @@
   .row input:checked { background: #1F7A4A; } .row input:checked::after { transform: translateX(20px); }
   .row select { appearance: none; -webkit-appearance: none; flex: none; height: 44px; max-width: 186px; padding: 0 34px 0 14px; border: 2px solid var(--track); border-radius: 12px; background: var(--disc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237C8AA5' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 13px center; color: var(--ink); font: inherit; font-size: 16px; }
   .row select:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
+  #pets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 10px 0 14px; }
+  #pets button { border: 2px solid transparent; border-radius: 14px; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 2px 0 7px; min-width: 0; touch-action: manipulation; }
+  #pets button[aria-checked=true] { border-color: var(--ink); font-weight: 800; } #pets button:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
+  #pets canvas { display: block; width: 100%; max-width: 56px; margin: 0 auto 3px; image-rendering: pixelated; }
   #info { border-top: 1px solid var(--track); padding: 13px 0 16px; } #info a { color: inherit; }
   #done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
   .row input:focus-visible, #done:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
@@ -72,7 +76,7 @@
 <body>
 <div id="app">
   <div id="stage">
-    <canvas id="room" role="img" aria-label="Your cat in its room. Tap it to pet it, throw the ball, tap a poop to clean it up."></canvas>
+    <canvas id="room" role="img" aria-label="Your pet in its room. Tap it to pet it, throw the ball, tap a poop to clean it up."></canvas>
     <header><h1 id="word" aria-live="polite"></h1><div id="age"></div><canvas id="strip"></canvas><div id="next"></div></header>
     <button id="gear" type="button" aria-label="Settings"></button>
   </div>
@@ -80,6 +84,7 @@
 </div>
 <dialog id="panel" aria-labelledby="panel-title">
   <h2 id="panel-title">Settings</h2>
+  <div id="pets" role="radiogroup" aria-label="Animal"></div>
   <label class="row"><span>Holiday decorations<small id="deco-note"></small></span><select id="set-holidays"></select></label>
   <label class="row"><span>Weather<small id="sky-note"></small></span><select id="set-sky"></select></label>
   <label class="row"><span>Sound</span><input type="checkbox" role="switch" id="set-sound"></label>
@@ -93,9 +98,9 @@ const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() *
 
 /* ---------- Pixel art ---------- */
 const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", q: "#A94A16", w: "#7C3210", I: "#14213D" };
-const sprite = rows => {
+const sprite = (rows, colors = COLORS) => {
   const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
-  rows.forEach((r, y) => [...r].forEach((k, x) => { if (COLORS[k]) { g.fillStyle = COLORS[k]; g.fillRect(x, y, 1, 1); } }));
+  rows.forEach((r, y) => [...r].forEach((k, x) => { if (colors[k]) { g.fillStyle = colors[k]; g.fillRect(x, y, 1, 1); } }));
   return c;
 };
 const twin = rows => rows.map(r => r + [...r].reverse().join(""));
@@ -107,28 +112,53 @@ const SIDE = ["KKKKKKKKKKK..", "OODDOODDOOOOK", "OODDOODDOOOOK", "OOODOOODOOOOK"
 const LONG = ["KOOK", "KOOK", "KWWK", "KKKK"], SHORT = ["KDDK", "KWWK", "KKKK"];
 const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"] };
 const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["WWKKWW", "WKWWKW"], open: ["WKKKKW", "WKNNKW", "OWKKWO"] };
-const CACHE = new Map();
-// One picture of the cat, 28 x 22 with its feet at y 22. pose: sit, walk0, walk1, loaf, eat0, eat1
-function catPic(pose, eyes, mouth, tail, dirty, fat) {
-  const key = [pose, eyes, mouth, tail, dirty, fat].join(); if (CACHE.has(key)) return CACHE.get(key);
-  const grid = Array.from({ length: 22 }, () => Array(28).fill("."));
-  const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + 2] && x + i < 28) grid[y + j + 2][x + i] = c; }));
+// The animals share their poses. Each has its own head (half of it, mirrored), ears above it, eyes (how far from the edge), tails, colors, weight in pounds and voice
+// d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting, back: the same for standing
+const SHADE = { d: "#DE7B30", m: "#FFF4E3", f: "#FFF4E3" };
+const PETS = {
+  cat: { name: "Cat", head: HEAD, eye: 3, tail: TAIL, lb: 9, voice: [[440, .05], [554, .08]], colors: {} },
+  dog: { name: "Dog", eye: 4, lb: 18, voice: [[240, .06], [170, .05], [0, .07], [260, .06], [180, .06]], colors: { K: "#4A2C1A", O: "#DDAA70", D: "#8A5632", d: "#C08A52", W: "#FFF6E8", m: "#FFF6E8", f: "#FFF6E8" },
+    head: twin([".........", "...KKKKKK", ".KKKOOOOO", "KDDKOOOOO", "KDDKOOOOO", "KDDKOOOOW", "KDDKOOOOW", "KDDKOOOWW", "KDDKOOOWW", "KDDKCCWEE", "KDDKCCWWE", ".KKKOOWWW", "...KKOOOO"]),
+    tail: { up: [17, 13, ["..KK.", ".KOOK", ".KOOK", "KOOK.", "OOK..", "KK..."]], down: [17, 15, ["KKKK.", "OOOOK", "KKKK."]] }, back: [23, 4, ["..KK", ".KOK", "KOOK", "KOK.", "KOK."]] },
+  horse: { name: "Horse", eye: 4, lb: 60, voice: [[620, .05], [540, .05], [620, .05], [520, .05], [580, .05], [440, .12]], colors: { K: "#4A2418", O: "#B9673E", D: "#9A5231", d: "#9A5231", W: "#D89468", h: "#F6DC98", m: "#F0D2B4", f: "#5A4038" },
+    head: twin(["...KK....", "..KOOK..h", "..KPOKKhh", "..KOOOOhh", "..KOOOOhh", "..KOOOOOh", "..KOOOOOS", "..KOOOOOS", "..KOOOOmm", ".KmmmKmmm", ".KCmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
+    tail: { up: [17, 11, ["KKK..", "hhhK.", "KhhhK", ".KhhK", ".KhhK", "KhhhK", "KhhK.", "KKK.."]], down: [17, 12, ["KKK..", "hhhK.", "KhhK.", "KhhK.", "KhhhK", ".KhhK", "..KK."]] }, back: [24, 8, ["KKK.", "hhhK", "KhhK", "KhhK", "KhhK", ".KhK", "..K."]], mane: true },
+  bear: { name: "Bear", eye: 4, lb: 45, voice: [[150, .12], [130, .16]], colors: { K: "#3B2419", O: "#8A5A3C", D: "#6F4630", d: "#744A31", W: "#C79A72", m: "#E3C19C", f: "#C79A72", P: "#D9A48C", C: "#C9765A" },
+    head: twin([".KKK.....", "KOOOK....", "KOPPOKKKK", "KOPOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOmE", ".KOCCOmmE", ".KOCCOmmm", "..KOOOmmm", "...KKOOOO"]),
+    tail: { up: [17, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], down: [17, 15, ["KKK.", "OOOK", "OOOK", "KKK."]] }, back: [25, 7, ["KK.", "OOK", "OOK"]] },
+  bunny: { name: "Bunny", eye: 3, lb: 4, voice: [[880, .04], [1040, .05], [0, .04], [980, .05]], colors: { K: "#5B4A66", O: "#D8D1DF", D: "#BDB3C9", d: "#BDB3C9", W: "#FFFFFF", m: "#FFFFFF", f: "#FFFFFF", P: "#FFB7CB" }, ears: twin(["...KKK...", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK.."]),
+    head: twin(["..KOPOK..", "..KOPOKKK", "..KOOOOOO", ".KOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOmm", "KOCCOOmmN", "KOCCOOmmm", ".KOOOOmmm", "..KKKOOOO"]),
+    tail: { up: [17, 14, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]], down: [17, 15, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]] }, back: [24, 7, ["KKK.", "WWWK", "WWWK", "KKK."]] },
+  cow: { name: "Cow", eye: 4, lb: 80, voice: [[165, .1], [147, .16], [131, .3]], colors: { K: "#3A2B33", O: "#FBF7F2", D: "#4B4048", d: "#DDD3CD", W: "#FFFFFF", m: "#FFBDC2", f: "#5A4B52", n: "#E8D2A4", C: "#FFD0CF" },
+    head: twin(["..KK.....", "..KnK....", "..KnnKKKK", "KKKKOOOOO", "KDDKOOOOO", ".KKKOOOOO", "..KOOOOOO", "..KOOOOOO", "..KOOOOOO", ".KmmmKmmm", ".Kmmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
+    tail: { up: [17, 12, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]], down: [17, 13, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]] }, back: [24, 8, ["KKK.", "..K.", "..K.", ".KDK", ".KDK", "..K."]], spots: true },
+};
+const kindOf = () => PETS[s?.pet] ? s.pet : "cat";
+const CACHE = new Map(), UP = 8, TALL = 28;
+// One picture, 28 x 28 with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
+function petPic(kind, pose, eyes, mouth, tail, dirty, fat) {
+  const key = [kind, pose, eyes, mouth, tail, dirty, fat].join(); if (CACHE.has(key)) return CACHE.get(key);
+  const pet = PETS[kind], isCat = kind === "cat", grid = Array.from({ length: TALL }, () => Array(28).fill("."));
+  const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
+  const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O")), leg = rows => body(rows).map(r => r.replace(/W/g, "f"));
+  const spot = (x, y, rows) => { if (pet.spots) put(x, y, rows); };
   const face = (x, y) => {
-    put(x, y, HEAD); const e = EYES[eyes], o = e[0].length === 2 ? 3 : 2;
-    put(x + o, y + 6, e); put(x + o + 10, y + 6, e); put(x + 6, y + 10, MOUTH[mouth]);
-    if (dirty) { put(x + 2, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); }
+    if (pet.ears) put(x, y - pet.ears.length, pet.ears); put(x, y, pet.head); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]); const e = EYES[eyes], wide = e[0].length, o = pet.eye - (wide === 4 ? 1 : 0);
+    put(x + o, y + 6, e); put(x + 18 - o - wide, y + 6, e); put(x + 6, y + 10, MOUTH[mouth].map(r => r.replace(/W/g, "m").replace(/O/g, isCat ? "O" : "m")));
+    if (dirty) { put(x + 4, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); }
   };
-  const hump = y => { if (fat) { put(13, y - 2, ["KKKKKKKKK", "OODDOODDOOK"]); put(13, y, ["OODDOODDOOOK"]); } };
-  if (pose === "sit") { const [x, y, rows] = TAIL[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, fat ? ROUND : SIT); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
-  else if (pose === "loaf") { put(13, 12, SIDE); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, ["KKKKKK", "KDOODO", "KKKKKK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
+  const hump = y => { if (fat) { put(13, y - 2, fur(["KKKKKKKKK", "OODDOODDOOK"])); put(13, y, fur(["OODDOODDOOOK"])); } spot(17, y + 1, ["DDDD", "DDDDD", ".DDD"]); };
+  if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
+  else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, body(["KKKKKK", "KDOODO", "KKKKKK"])); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
   else {
     const a = pose.endsWith("0"), eat = pose.startsWith("eat");
-    put(23, tail === "up" ? 3 : 4, [".KKK", "KOOK", "KDOK", "KOK.", "KOK.", "KOK."]); put(13, 9, SIDE); put(23, 9, ["OOK"]); hump(9);
-    const b = a || eat; put(b ? 17 : 22, 16, SHORT); put(b ? 22 : 17, 16, LONG); put(b ? 10 : 5, 16, SHORT); put(b ? 5 : 10, 16, LONG);
+    if (pet.back) put(pet.back[0], pet.back[1] + (tail === "up" ? 0 : 1), pet.back[2]); else put(23, tail === "up" ? 3 : 4, [".KKK", "KOOK", "KDOK", "KOK.", "KOK.", "KOK."]);
+    put(13, 9, fur(SIDE)); if (isCat || kind === "dog") put(23, 9, ["OOK"]); hump(9);
+    const b = a || eat; put(b ? 17 : 22, 16, leg(SHORT)); put(b ? 22 : 17, 16, leg(LONG)); put(b ? 10 : 5, 16, leg(SHORT)); put(b ? 5 : 10, 16, leg(LONG));
     put(5, 13, ["KOOWWOOOO", "KOOWWOOOO", "KOOOOOOOO"]); if (fat) put(9, 14, ["OWWWWWWWWWWWWWOO", "KWWWWWWWWWWWWWOK", "KWWWWWWWWWWWWWWK", ".KKKKKKKKKKKKKK."]);
-    face(0, eat ? (a ? 5 : 4) : a ? 1 : 0); if (dirty) put(16, 11, ["MMM", ".MM"]);
+    if (pet.mane) put(16, 3, ["KK..", "hhK.", "hhhK", "hhhK", "hhhK", "hhhK", "hhK.", "hK.."]); face(0, eat ? (a ? 5 : 4) : a ? 1 : 0); if (dirty) put(16, 11, ["MMM", ".MM"]);
   }
-  const c = sprite(grid.map(r => r.join(""))); CACHE.set(key, c); return c;
+  const c = sprite(grid.map(r => r.join("")), { ...COLORS, ...SHADE, ...pet.colors }); CACHE.set(key, c); return c;
 }
 const ART = Object.fromEntries(Object.entries({
   bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
@@ -181,7 +211,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), VERSION = 6;
+const KINDS = Object.keys(NEED), VERSION = 7;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -334,7 +364,7 @@ function play(name) {
   try {
     wakeAudio();
     let t = audio.currentTime + .01;
-    for (const [f, d] of SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
+    for (const [f, d] of name === "pet" ? PETS[kindOf()].voice : SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
   } catch {}
 }
 
@@ -487,6 +517,7 @@ for (const k of KINDS) {
 $("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III..", "III.....III", "III.....III", "III.....III", "..III.III..", ".IIIIIIIII.", ".II.III.II.", "....III...."]));
 const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
 function showPanel() {
+  for (const b of $("pets").children) b.setAttribute("aria-checked", b.dataset.pet === kindOf());
   $("set-sky").value = s.wx || "own"; $("sky-note").textContent = { own: "Changes every few minutes.", real: "Same as outside." }[s.wx || "own"] || "Stays like this.";
   $("set-holidays").value = deco(); $("version").textContent = VERSION;
   const h = holiday(Date.now()); $("deco-note").textContent = { auto: h ? `Now showing ${HOLIDAYS[h].name}.` : "Nothing to celebrate today: fireplace.", off: "No decorations: fireplace." }[deco()] || (HOLIDAYS[h].works ? "Stays up until you change it. Fireworks when it is dark." : "Stays up until you change it."); $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
@@ -499,6 +530,10 @@ $("gear").addEventListener("click", () => { showPanel(); panel.showModal(); play
 $("done").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
 $("set-holidays").innerHTML = [["auto", "By date"], ["off", "Off"], ...Object.entries(HOLIDAYS).map(([k, h]) => [k, h.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 $("set-holidays").addEventListener("change", e => { s.deco = e.target.value; save(); showPanel(); play({ xmas: "bells", halloween: "spooky" }[holiday(Date.now())] || "click"); });
+for (const [k, pet] of Object.entries(PETS)) {
+  const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.pet = k; b.append(petPic(k, "sit", "open", "smile", "down", false, false), pet.name); $("pets").append(b);
+  b.addEventListener("click", () => { s.pet = k; save(); showPanel(); play("pet"); if (!s.asleep && !isSick()) run(petted()); });
+}
 $("set-sky").innerHTML = [["own", "Game weather"], ["real", "Real weather"], ...Object.entries(SKIES).map(([k, w]) => [k, w.name])].map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 $("set-sky").addEventListener("change", e => { s.wx = e.target.value; skyAt = -9; save(); showPanel(); play("click"); });
 $("set-sound").addEventListener("change", e => { s.sound = e.target.checked; save(); play("pet"); });
@@ -674,11 +709,11 @@ function paint() {
 let blinkAt = 2;
 function drawCat() {
   let eyes = cat.eyes; if (T > blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > blinkAt + .13) blinkAt = T + rnd(1.2, 4); }
-  const c = catPic(cat.pose, eyes, cat.mouth, cat.tail, n("clean") <= 1, s.fat >= 3), lie = cat.pose === "loaf";
+  const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, n("clean") <= 1, s.fat >= 3), lie = cat.pose === "loaf";
   // breathing: the feet stay, the top moves a little
-  const br = 1 + Math.sin(T * (s.asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + s.fat * .035, w = 28 * fat, h = 22 * br * (1 + s.fat * .015);
+  const br = 1 + Math.sin(T * (s.asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + s.fat * .035, w = 28 * fat, h = TALL * br * (1 + s.fat * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
-  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !shower) { const [hx, hy] = cat.pose === "sit" ? [12, 2] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / 22; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !shower) { const [hx, hy] = cat.pose === "sit" ? [12, 2] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   g.restore();
   if (book) draw(ART.book, cat.x - 7.5, cat.y - 5.2);
 }
@@ -698,8 +733,8 @@ function ui() {
   if (dark !== nightNow) { nightNow = dark; document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = dark ? "#16233F" : "#CBE4FB"; }
   document.documentElement.classList.toggle("asleep", s.asleep);
   set($("word"), f ? flash.word : word);
-  const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || "");
-  set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(9 + 2 * s.fat) + " lb" : (4 + s.fat * .9).toFixed(1) + " kg"}`);
+  const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);
+  set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(heft) + " lb" : (heft * .4536).toFixed(heft < 30 ? 1 : 0) + " kg"}`);
   set($("next"), s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
   const look = [kind, n(kind), dark].join();
   if (look !== shown) {
