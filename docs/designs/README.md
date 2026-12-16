@@ -10,6 +10,7 @@ Open `index.html` here (through a local server or on the live site under `docs/d
 | Finer pixels on some things | `prototypes/soft-texture.html`, `prototypes/dense.html?k=2` to `4` | soft-texture chosen, in the app |
 | Christmas tree, second round | `prototypes/trees.html?tree=a` to `d` | a (full fir) chosen, in the app |
 | More detail, still pixels | `img/look-0..3`, `prototypes/detail-looks.html?look=a`, `b`, `c` | open |
+| View outside the window | `prototypes/window-view.html?view=a` to `d` | a (same garden, finer) chosen, in the app with the tree on the right |
 | Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | open |
 
 The prototypes are copies of the app (detail looks from version 29, rugs from version 32) with the new drawing added. They keep their own save, `pixelpet.prototype`, and never touch the real pet. To use one, move its drawing code into the current `index.html`; do not copy the whole file back.

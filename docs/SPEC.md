@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 50)
+# Pixel Pet: the full specification (version 51)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -89,6 +89,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 - **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
 - **Room:** brick fireplace left with clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
 - **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys, the dust bunnies and all holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
+- **The view** (`drawOutside`, `yard`, `FIRAT`, `PUFFS`): small pixels too: lawn, bush on the left, fir on the right that bends in the wind, round sun, crescent moon, puffy clouds, all tinted by the hour, the clouds and the snow (`lit`; pictures are kept in `VC`). At night six fireflies drift low over the grass, each glowing up and fading in its own time (not in rain, snow or strong wind), and now and then one of 34 stars flickers.
 - **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night, light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
 - **House colors** (`HOMES`): Blush (standard), Mint, Log cabin, Beach house, Lavender, Sherbet. Each is a set of [day, night] pairs.
 - **Day and night** follow the real sun: its height is worked out for the main city of the phone's time zone (`ZONES`), or the real place if "Use my location" is on (2 decimals, kept on the phone). Dark is below -3 degrees. In the dark lamp, candle, fire and string lights glow, and everything takes its night colors over 2 s.

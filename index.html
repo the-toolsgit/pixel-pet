@@ -282,7 +282,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 50;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 51;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -1069,20 +1069,51 @@ function fireworks(x, y, hues) {
     for (let i = 0; i < 14; i++) { const v = i / 14 * 6.283, k = i % 2 ? 1 : .6; rect(i % 2 ? q.hue : "#FFFFFF", x + q.x + Math.cos(v) * far * k - .4, y + q.y + Math.sin(v) * far * k + a * a * 2.5 - .4, .9, .9); } g.globalAlpha = 1;
   }
 }
+// The view through the window in small pixels, 69 x 66 of them: a lawn, a bush and a fir
+const VW = 69, VH = 66;
+const LEAFY = { fir: ["#123F36", "#1B5740", "#28714C", "#3C905B", "#62B075"], bush: ["#1F5B40", "#2C7648", "#419353", "#63B063", "#93CC7D"] };
+let VS = null, VC = new Map();   // the state of the light, and the pictures made for it
+const lit = (c, snow = 0) => { c = mix(c, "#F3F8FF", snow * VS.white); c = mix(c, "#8C9DAE", VS.grey * .38); c = mix(c, "#FF9A62", VS.warm * .2); return mix(c, "#0E1A38", (1 - VS.day) * .74); };
+const pic = (name, w, h, paint) => { const key = name + VS.key; if (!VC.has(key)) { if (VC.size > 60) VC.clear(); const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); paint((k, a, b, e = 1, f = 1) => { x.fillStyle = k; x.fillRect(Math.round(a), Math.round(b), e, f); }); c.hi = true; VC.set(key, c); } return VC.get(key); };
+// leaves as a heap of balls, lit from the top left
+const heap = (dot, balls, set, seed = 1) => { const R = LEAFY[set], x0 = Math.floor(Math.min(...balls.map(q => q[0] - q[2]))), x1 = Math.max(...balls.map(q => q[0] + q[2])), y0 = Math.floor(Math.min(...balls.map(q => q[1] - q[2]))), y1 = Math.max(...balls.map(q => q[1] + q[2]));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let l = -1; for (const [a, b, r] of balls) { const u = (x - a) / r, v = (y - b) / r, d = u * u + v * v; if (d < 1 + (grain(x, y, seed) - .5) * .25) l = Math.max(l, .5 - u * .22 - v * .42); } if (l < 0) continue;
+    const n = grain(Math.floor(x / 2), Math.floor(y / 2), seed); l += n > .75 ? .17 : n < .25 ? -.15 : 0; dot(lit(R[clamp(Math.floor(l * 5), 0, 4)], l > .55 ? .95 : l > .38 ? .45 : .12), x, y); } };
+// a fir: boughs in tiers, each with a ragged hem and a shadow under the one above
+const fir = (dot, cx, top, wide, tall, set = "fir", seed = 1) => { const N = Math.max(3, Math.round(tall / 7)), R = LEAFY[set], trunk = Math.max(1, Math.round(wide / 11)); if (tall > 12) for (let y = top + tall - 2; y < top + tall + Math.max(2, tall * .1); y++) for (let x = -trunk; x <= trunk; x++) dot(lit(x < 0 ? "#8A5A3C" : x ? "#5B3826" : "#74492F"), cx + x, y);
+  for (let n = N - 1; n >= 0; n--) { const a = top + tall * n / N * .86, b = top + tall * (n + 1) / N + (n === N - 1 ? 0 : 1), half = wide / 2 * ((n + 1) / N) ** .8; for (let y = Math.floor(a); y <= b + 1; y++) for (let x = -Math.ceil(half); x <= half; x++) { const f = (y - a) / (b - a), w = half * clamp(f, .06, 1), hem = b + Math.abs(x) / half * 1.2 - (Math.abs(x + n) % 3 === 1 ? 1.4 : 0); if (Math.abs(x) > w || y > hem) continue;
+    let l = .5 - x / half * .2 + (hem - y < 1.3 ? .17 : 0) - (n && f < .42 ? .26 : 0); const g0 = grain(x, y, seed + n); l += g0 > .78 ? .16 : g0 < .2 ? -.14 : 0; dot(lit(R[clamp(Math.floor(l * 5), 0, 4)], hem - y < 2.4 && l > .42 ? 1 : l > .5 ? .6 : .1), cx + x, y); } } };
+const GRASS = ["#4F9A5E", "#5FAE69", "#72BD74", "#8BCD82"];
+const lawn = (dot, edge, set = GRASS, seed = 1) => { for (let x = 0; x < VW; x++) { const y0 = Math.round(edge(x)); for (let y = y0; y < VH; y++) { const n = grain(x, y, seed), m = grain(Math.floor(x / 5), Math.floor(y / 2), seed + 3); let i = y === y0 ? 3 : m > .66 ? 2 : 1; if (n > .9) i = Math.min(3, i + 1); if (n < .1) i = Math.max(0, i - 1); dot(lit(set[i], y === y0 ? 1 : n < .06 ? .55 : .9), x, y); } if (grain(x, 3, seed) > .72) dot(lit(set[2], .7), x, y0 - 1); } };
+const yard = dot => { heap(dot, [[2, 56, 5], [8, 55, 5.5], [13, 58, 3.6]], "bush"); lawn(dot, x => 57 + Math.sin(x / 11) * .8); }, FIRAT = [52, 23, 24, 35];   // the fir: middle, top, width, height
+const PUFFS = [[[5, 7, 3.4], [10, 5, 4.6], [16, 5.6, 4], [21, 8, 2.8]], [[4, 6, 2.6], [9, 4.6, 3.8], [14, 6.4, 2.6]], [[5, 8, 3.6], [11, 5.6, 5], [18, 4.6, 4.4], [24, 7, 3.6], [29, 8.6, 2.4]]];
 function drawOutside(x, y, wide, high, up, w, works) {
-  const am = sky.noon < 0, grey = clamp((w.cover - .3) / .7, 0, 1) * .85, day = clamp((up + 6) / 12, 0, 1), dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
-  const high1 = dull(ramp(up, [[-90, "#0B1226"], [-9, "#0B1226"], [-4, am ? "#3B3F78" : "#3A2F66"], [0, am ? "#8C8FD0" : "#8A6BB0"], [8, "#7DBDF3"], [90, "#6FB6F2"]])), low = dull(ramp(up, [[-90, "#111A33"], [-9, "#16203D"], [-4, am ? "#C77F9E" : "#D8663F"], [0, am ? "#FFB7A0" : "#FF9A4D"], [4, am ? "#FFD3B5" : "#FFC27A"], [10, "#B9DEFA"], [90, "#B4DCFA"]]), .8);
-  for (let i = 0; i < 8; i++) rect(mix(high1, low, i / 7), x, y + i * high / 8, wide, high / 8 + .2);
-  const clear = 1 - clamp((w.cover - .4) / .5, 0, 1), blow = w.wind / 10;
-  if (up < -3) { g.globalAlpha = clamp((-3 - up) / 5, .2, 1) * clear; [[3, 4], [8, 10], [15, 3], [20, 12], [11, 6], [5, 13]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", x + a, y + b, 1, 1); }); rect("#F6E7B0", x + 15, y + 4, 5, 5); rect(high1, x + 14, y + 3, 3.6, 4); g.globalAlpha = 1; }
-  else { const sx = x + 9 + clamp(sky.noon / 80, -1, 1) * 7.5, sy = y + 15 - clamp(up / 35, -.2, 1) * 12.5; g.globalAlpha = .25 + .75 * clear; light(sx + 2.5, sy + 2.5, 11, up < 8 ? "255,170,80" : "255,236,160", .7 * clear); g.globalAlpha = .2 + .8 * clear; rect(up < 8 ? "#FFB347" : "#FFD84A", sx, sy, 5, 5); g.globalAlpha = 1; }
-  const cloud = mix(dull(up < 8 && up > -4 ? (am ? "#FFD6D6" : "#FFC9A3") : "#FFFFFF", .55), "#2A3450", 1 - day), many = w.cover * 8;
-  for (let i = 0; i < many; i++) { g.globalAlpha = clamp(many - i, 0, 1); const c = x - 13 + (drift * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); } g.globalAlpha = 1;
+  const am = sky.noon < 0, grey = Math.round(clamp((w.cover - .3) / .7, 0, 1) * 24) / 24 * .85, day = clamp((up + 6) / 12, 0, 1), q8 = (v, n) => Math.round(v * n) / n, dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
+  VS = { day: q8(day, 10), grey: q8(grey, 8), white: q8(clamp(w.snow * 2.5, 0, 1), 8), warm: q8(up > -5 && up < 12 ? (1 - Math.abs(up - 2) / 10) * (1 - grey) : 0, 5) }; VS.key = [VS.day, VS.grey, VS.white, VS.warm].join();
+  const put = (img, a, b, e = img.width, f = img.height) => g.drawImage(img, px(x + a * FP), px(y + b * FP), px(e * FP), px(f * FP));
+  const high1 = dull(ramp(up, [[-90, "#0B1226"], [-9, "#0B1226"], [-4, am ? "#3B3F78" : "#3A2F66"], [0, am ? "#8C8FD0" : "#8A6BB0"], [8, "#7DBDF3"], [90, "#6FB6F2"]])), low = dull(ramp(up, [[-90, "#1B2850"], [-9, "#202C56"], [-4, am ? "#C77F9E" : "#D8663F"], [0, am ? "#FFB7A0" : "#FF9A4D"], [4, am ? "#FFD3B5" : "#FFC27A"], [10, "#CBE8FB"], [90, "#C8E7FB"]]), .8);
+  // the sky: bands that melt into each other in a checkered edge
+  const skyKey = "sky" + high1 + low; if (!VC.has(skyKey)) { const keep = VS.key; VS.key = high1 + low; pic("sky", VW, VH, dot => { const M = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]; for (let b = 0; b < VH; b++) for (let a = 0; a < VW; a++) dot(mix(high1, low, Math.min(9, Math.floor(b / 54 * 9 + M[b % 4][a % 4] / 16)) / 9), a, b); }); VS.key = keep; } put(VC.get(skyKey), 0, 0);
+  const clear = 1 - clamp((w.cover - .4) / .5, 0, 1);
+  if (up < -3) {
+    const seen = clamp((-3 - up) / 5, .2, 1) * clear; for (let i = 0; i < 34; i++) { const a = Math.floor(chance(i, 1) * VW), b = Math.floor(chance(i, 2) ** 1.3 * 42), big = i % 8 === 0, beat = T / (2.6 + i % 5 * .5) + i * .37, f = beat % 1, tw = .72 + .1 * Math.sin(T * .6 + i * 2) + (chance(i, Math.floor(beat) % 997 + 11) < .13 ? Math.sin(f * Math.PI) * (.28 * Math.sin(f * 26) - .3) : 0);   // now and then one of them flickers
+      g.globalAlpha = seen * tw * (big ? 1 : .7); if (a > 42 && a < 62 && b < 22) continue; const c = i % 5 ? "#E9F0FF" : "#FFE9B8"; rect(c, x + a * FP, y + b * FP, FP, FP); if (big) { g.globalAlpha *= .45; rect(c, x + (a - 1) * FP, y + b * FP, 1, FP); rect(c, x + a * FP, y + (b - 1) * FP, FP, 1); } }
+    g.globalAlpha = seen; light(x + 17.3, y + 4.3, 9, "220,226,255", .4 * seen); g.globalAlpha = seen; const moon = VC.get("moon") || (() => { const c = document.createElement("canvas"); c.width = c.height = 17; const k = c.getContext("2d"); for (let b = 0; b < 17; b++) for (let a = 0; a < 17; a++) { const u = a - 8, v = b - 8, d = Math.hypot(u, v); if (d > 7.6 || Math.hypot(u + 4.2, v + 2.4) < 6.6) continue; k.fillStyle = d > 6.6 && u > 2 ? "#E3CF96" : grain(Math.floor(a / 2), Math.floor(b / 2), 4) > .8 ? "#EAD9A4" : "#FBEFC4"; k.fillRect(a, b, 1, 1); } c.hi = true; VC.set("moon", c); return c; })(); put(moon, 44, 5); g.globalAlpha = 1;
+  } else { const sx = x + 11.5 + clamp(sky.noon / 80, -1, 1) * 7.5, sy = y + 15.5 - clamp(up / 35, -.2, 1) * 11; const hot = up < 8; g.globalAlpha = 1; light(sx, sy, 12, hot ? "255,170,80" : "255,236,160", .75 * clear); g.globalAlpha = clear; disc(hot ? "#FFB347" : "#FFD34A", sx, sy, 2.7); disc(hot ? "#FFC766" : "#FFE27A", sx - .2, sy - .2, 2.1); disc(hot ? "#FFDD95" : "#FFF0B0", sx - .5, sy - .5, 1.1); g.globalAlpha = 1; }
+  // clouds: heaps of balls with a flat foot, lit above and shaded below
+  const top = mix(dull(up < 8 && up > -4 ? (am ? "#FFE0DC" : "#FFD9B8") : "#FFFFFF", .5), "#3A4670", 1 - day), under = mix(dull(up < 8 && up > -4 ? (am ? "#E3A6BE" : "#E59A8C") : "#C9DDF2", .6), "#232D50", 1 - day), many = w.cover * 9;
+  for (let i = 0; i < many; i++) { const puff = PUFFS[i % 3], ck = "c" + i % 3 + top + under; if (!VC.has(ck)) { const c = document.createElement("canvas"); c.width = 33; c.height = 12; const k = c.getContext("2d"); for (let b = 0; b < 11; b++) for (let a = 0; a < 33; a++) { let l = -1; for (const [e, f, r] of puff) { const u = (a - e) / r, v = (b - f) / r; if (u * u + v * v < 1) l = Math.max(l, .62 - v * .5 - u * .12); } if (l < 0 || b > 10) continue; k.fillStyle = mix(under, top, l > .66 ? 1 : l > .46 ? .72 : l > .3 ? .38 : .05); k.fillRect(a, b, 1, 1); } c.hi = true; VC.set(ck, c); }
+    g.globalAlpha = clamp(many - i, 0, 1) * (w.cover > .8 ? .92 : 1); put(VC.get(ck), -34 + ((drift * (1 + i % 3 * .25) + i * 11.3) % (wide + 14)) * 3, 2 + ((i * 5.3) % (w.cover > .8 ? 9 : 7)) * 3); } g.globalAlpha = 1;
   if (works && up < -3) fireworks(x, y, works);
-  // a garden: ground, a bush and a tree that bends in the wind
-  const white = clamp(w.snow * 2.5, 0, 1), ground = mix(mix("#14281F", "#6DB37E", day * (1 - grey * .35)), mix("#7583A8", "#F4F9FF", day), white), leaf = mix(mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), mix("#67759A", "#E4EEF8", day), white), bend = clamp((w.rain > .2 ? Math.min(w.wind, 9) : w.wind) / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
-  rect(ground, x, y + high - 3, wide, 3); rect(leaf, x, y + high - 5, 5, 3); rect(mix("#1A1414", "#7A5238", day), x + 5.6, y + high - 8, 1.3, 6);
-  [[3.6, 3, 5.6], [3, 2.8, 6.8], [2, 2.4, 8]].forEach(([a, , b], i) => rect(leaf, x + 6.2 - a + bend * (.5 + i * .5), y + high - 5.6 - b + 4.4 - i * 1.5, a * 2, 2.2));
+  put(pic("land", VW, VH, yard), 0, 0);
+  // the tree near the window bends in the wind, row by row
+  const bend = clamp((w.rain > .2 ? Math.min(w.wind, 9) : w.wind) / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .2, [tx, ty, tw, th] = FIRAT, tree = pic("tree", tw + 6, th + 6, dot => fir(dot, Math.floor(tw / 2) + 3, 1, tw, th, "fir", 4));
+  const lean = Math.round(bend * 3), key = "t" + lean + VS.key; if (!VC.has(key)) { const c = document.createElement("canvas"); c.width = tw + 22; c.height = th + 6; const k = c.getContext("2d"); for (let r = 0; r < tree.height; r++) k.drawImage(tree, 0, r, tree.width, 1, 8 + Math.round(lean * Math.max(0, 1 - r / th) ** 1.4), r, tree.width, 1); c.hi = true; VC.set(key, c); }
+  put(VC.get(key), tx - Math.floor(tw / 2) - 11, ty);
+  // fireflies low over the grass on a dry night: each drifts slowly and glows up and fades in its own time
+  const calm = clamp((-4 - up) / 3, 0, 1) * clamp(1 - w.rain * 8, 0, 1) * clamp(1 - w.snow * 8, 0, 1) * clamp((30 - w.wind) / 10, 0, 1);
+  if (calm > 0) for (let i = 0; i < 6; i++) { const a = 2.6 + i * 3.55 + Math.sin(T * .21 + i * 2.4) * 1.9 + Math.sin(T * .47 + i) * .5, b = 16.3 + chance(i, 9) * 3 + Math.sin(T * .29 + i * 1.7) * 1.5 + Math.sin(T * .61 + i * 3) * .35, on = Math.max(0, Math.sin(T * (.55 + i % 3 * .09) + i * 2.2)) ** 1.5 * calm; if (on < .03) continue;
+    light(x + a, y + b, 3, "214,240,120", .3 * on); light(x + a, y + b, 1.3, "240,255,170", .65 * on); g.globalAlpha = on; rect("#FBFFD0", x + a - FP / 2, y + b - FP / 2, FP, FP); } g.globalAlpha = 1;
   if (w.rain > .01) {
     const pale = mix("#8FA6D6", "#E6F3FF", day * .8), soft = mix("#5F75A8", "#B7D6F2", day * .8), many = 5 + w.rain * 11;
     for (let i = 0; i < many; i++) {
@@ -1099,7 +1130,7 @@ function drawOutside(x, y, wide, high, up, w, works) {
     for (let i = 0; i < 5; i++) { const cyc = T / (13 + i * 2.7) + i * .37, f = cyc % 1, a = x + 2 + chance(i + 40, Math.floor(cyc) % 997) * (wide - 4), v = y + 1 + (f < .45 ? f * .12 : .054 + (f - .45) * 1.7) * high; if (v > y + high) continue; g.globalAlpha = .55 * Math.min(1, w.rain * 2) * Math.min(1, f * 8); if (f > .45) rect(soft, a + .2, Math.max(y, v - 3.5), .35, 3.4); rect("#FFFFFF", a, v, .8, 1); }
     g.globalAlpha = 1;
   }
-  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
+  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? FP * 2 : 1, i % 3 ? FP * 2 : 1); }
   if (w.wind >= 22 && w.snow < .05 && w.rain < .1) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
   if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = near > .4 ? Math.min(1, bolt * 1.6) : 0; [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
 }
