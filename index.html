@@ -338,7 +338,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 62;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 63;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1147,7 +1147,7 @@ const VIEW = {
     for (let y = 47; y < 60; y++) for (let x = 0; x < VW; x++) { const f = (y - 47) / 12, m = y < 50 ? mix("#5E9E93", "#6FB4D8", (y - 47) / 3) : mix("#6FB4D8", "#A9D9EE", f); const n = grain(Math.floor(x / 6), y, 12); dot(lit(n > .84 ? mix(m, "#FFFFFF", .35) : n < .16 ? mix(m, "#3F7FB0", .25) : m), x, y); }
     lawn(dot, x => 59.5 + Math.sin(x / 8 + .5) * 1.6); for (let i = 0; i < 4; i++) { dot(lit("#7C553B"), 46 + i * 4, 55, 1, 7 - i); } dot(lit("#C99667", 1), 42, 55, 20, 1); dot(lit("#A87650", .4), 42, 56, 20, 1); for (let x = 44; x < 62; x += 3) dot(lit("#8E603F"), x, 55);
     for (const x of [27, 29, 32, 66, 68]) { const h = 5 + x % 3; dot(lit("#4F8F55"), x, 61 - h, 1, h); dot(lit("#8A5636"), x, 60 - h, 1, 2); } for (const [x, y] of [[24, 63], [35, 64], [58, 63], [5, 63]]) { dot(lit("#FFFFFF", .3), x, y); dot(lit("#FFD24F", .2), x + 1, y); } } },
-}.lake;
+}.garden;
 const PUFFS = [[[5, 7, 3.4], [10, 5, 4.6], [16, 5.6, 4], [21, 8, 2.8]], [[4, 6, 2.6], [9, 4.6, 3.8], [14, 6.4, 2.6]], [[5, 8, 3.6], [11, 5.6, 5], [18, 4.6, 4.4], [24, 7, 3.6], [29, 8.6, 2.4]]];
 function drawOutside(x, y, wide, high, up, w, works) {
   const am = sky.noon < 0, grey = Math.round(clamp((w.cover - .3) / .7, 0, 1) * 24) / 24 * .85, day = clamp((up + 6) / 12, 0, 1), q8 = (v, n) => Math.round(v * n) / n, dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
