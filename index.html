@@ -256,7 +256,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 28;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 29;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -430,12 +430,15 @@ function thunder(near, kind) {
   } catch {}
 }
 addEventListener("pointerdown", wakeAudio, true); addEventListener("pointerup", wakeAudio, true);
+// Every tune is set lower than it is written, by one factor so that it stays the same tune: its highest note at 400 Hz or less, its lowest not under 120, which a phone cannot play
+const deep = tune => { const f = tune.map(q => q[0]).filter(Boolean); return Math.max(Math.min(.7, 400 / Math.max(...f)), Math.min(1, 120 / Math.min(...f))); };
 function play(name) {
   if (!s.beeps) return;
   try {
     wakeAudio();
     let t = audio.currentTime + .01;
-    for (const [f, d] of name === "pet" ? PETS[kindOf()].voice : name === "bounce" && toyOf() === "bell" ? [[1568, .05], [1319, .09]] : SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.0005, t); g.gain.exponentialRampToValueAtTime(.022 * loudness(s.beeps), t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + d + .03); o.connect(filter("lowpass", 1500)).connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .04); } t += d; }
+    const tune = name === "pet" ? PETS[kindOf()].voice : name === "bounce" && toyOf() === "bell" ? [[1568, .05], [1319, .09]] : SONG[name], low = deep(tune);
+    for (const [f, d] of tune) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f * low; g.gain.setValueAtTime(.0005, t); g.gain.exponentialRampToValueAtTime(.022 * loudness(s.beeps), t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + d + .03); o.connect(filter("lowpass", 900)).connect(g).connect(audio.destination); o.start(t); o.stop(t + d + .04); } t += d; }
   } catch {}
 }
 
