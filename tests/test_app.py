@@ -97,7 +97,7 @@ def test_window(b):
 def test_birds(b):
     for when, day in (("2027-05-10T13:00", True), ("2027-05-10T22:30", False)):
         g = page(b, when); g.evaluate(HOLD % "" ); g.evaluate("window.__n=0;{const c=chirp;chirp=()=>{__n++;c()}};0"); g.mouse.click(200, 560)
-        for sky, calm in (("sun", True), ("cloud", True), ("snow", True), ("rain", False), ("storm", False), ("wind", False)):
+        for sky, calm in (("sun", True), ("cloud", True), ("snow", True), ("rain", False), ("wind", False)):
             for ajar in (True, False):
                 g.evaluate(f"s.wx='{sky}';s.ajar={str(ajar).lower()};skyAt=-9;hurry=T+30;0"); g.wait_for_timeout(2500 if sky != "sun" else 4000); want = day and calm and ajar
                 if want: g.evaluate("birdAt=0;0")

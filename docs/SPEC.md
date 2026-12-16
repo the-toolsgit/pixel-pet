@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 53)
+# Pixel Pet: the full specification (version 54)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -96,7 +96,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 ## 6. Weather (`SKIES`, `outside`)
 
-Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. While it is open a breeze comes in (`drawBreeze`) in short gusts with a pause of 2 to 4 s: faint streaks that last under a second, and a leaf or two (snowflakes in snow) that fade out soon after they are in. It stays near the window, never as far as the fireplace. More and faster in wind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
+Window kinds: Clear, Cloudy, Rainy (always with thunder now and then), Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (rain 42%, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. While it is open a breeze comes in (`drawBreeze`) in short gusts with a pause of 2 to 4 s: faint streaks that last under a second, and a leaf or two (snowflakes in snow) that fade out soon after they are in. It stays near the window, never as far as the fireplace. More and faster in wind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
 
 ## 7. Friends (`visiting`, `SCENES`)
 
@@ -119,7 +119,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 - Starts after the first touch. Two sliders in Settings, "Beeps and voices" (`s.beeps`) and "Rain, wind and fire" (`s.air`), standard 0.5; loudness is (v / 0.5) to the power 1.5.
 - **Beeps:** square waves through a low pass at 900 Hz, peak gain 0.022. `deep()` lowers each tune by one factor so that its top note is 400 Hz or less.
-- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 20 to 50 s in a storm, 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain, storm or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
+- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 35 to 90 s in rain (real weather: only when there really is a thunderstorm), 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
 
 ## 10. Settings
 
