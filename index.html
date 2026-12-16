@@ -221,7 +221,7 @@ const ART = Object.fromEntries(Object.entries({
   bell: ["...KKK...", "..K...K..", ".KKKKKKK.", ".KGSGGGK.", ".KGSGGGK.", "KGGSGGGGK", "KGGGGGGGK", "KKKKKKKKK", "...KGK..."],
   poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
   book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
-  weight: [".BB...BB.", "BBB...BBB", "BBBVVVBBB", "BBB...BBB", ".BB...BB."], note: ["..VVVV", "..V..V", "..V..V", ".VV.VV", "VVV.VV", ".V...."], noteN: ["..GGGG", "..G..G", "..G..G", ".GG.GG", "GGG.GG", ".G...."], heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
+  note: ["..VVVV", "..V..V", "..V..V", ".VV.VV", "VVV.VV", ".V...."], noteN: ["..GGGG", "..G..G", "..G..G", ".GG.GG", "GGG.GG", ".G...."], heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
   star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZZ", "...Z.", "..Z..", ".Z...", "ZZZZZ"], zs: ["ZZZ", ".Z.", "ZZZ"], zD: ["VVVVV", "...V.", "..V..", ".V...", "VVVVV"], zsD: ["VVV", ".V.", "VVV"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], broken: [".XX.XX.", "XXXKXXX", "XXKXXXX", ".XXKXX.", "..KXX..", "...X..."], tear: ["A.", "AU", "UU"],
   pumpkin: ["......JJ......", ".....JJ.......", "..OOOOOOOOOO..", ".ODOOODDOOODO.", "ODOOOODDOOOODO", "ODOIIODDOIIODO", "ODIIIODDOIIIDO", "ODOOOODDOOOODO", "ODIOIOIIOIOIDO", "ODOIIIIIIIIODO", ".ODOOIOOIOODO.", "..DDDDDDDDDD.."],
   pumpkinN: ["......JJ......", ".....JJ.......", "..qqqqqqqqqq..", ".qwqqqwwqqqwq.", "qwqqqqwwqqqqwq", "qwqIIqwwqIIqwq", "qwIIIqwwqIIIwq", "qwqqqqwwqqqqwq", "qwIqIqIIqIqIwq", "qwqIIIIIIIIqwq", ".qwqqIqqIqqwq.", "..wwwwwwwwww.."],
@@ -266,7 +266,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 23;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 24;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -477,7 +477,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.lift = me.broom = false; };
+const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -569,18 +569,18 @@ function* gazing() {   // at the window, seen from behind
   yield* go(winX() + 13 + rnd(-3, 3), floorY(.02)); cat.flip = false; cat.pose = "back"; const sees = weather.snow > .2 ? "star" : weather.rain > .2 ? "drop" : weather.wind > 22 ? "note" : isDark(Date.now()) ? "moon" : "sun";
   for (let i = 0, k = pick([16, 22, 30]); i < k; i++) { cat.tail = i % 2 ? "up" : "down"; if (i % 8 === 3) tell(cat, i === 3 ? sees : pick(["?", "heart", "bulb", "note"]), 2.4); yield* wait(.9); if (wantsPoop || s.asleep) break; } cat.pose = "sit";
 }
-function* training() {   // a smart animal keeps fit: two different exercises, then he is proud of himself
-  yield* go(W / 2 + rnd(-8, 8), floorY(.62)); cat.flip = false; const stop = () => wantsPoop || s.asleep;
-  for (const what of ["jacks", "squats", "pushups", "stretch", "weight"].sort(() => Math.random() - .5).slice(0, 2)) {
-    face({ pose: "sit", eyes: "open", mouth: "calm", tail: "down" }); yield* wait(.8);
-    if (what === "jacks") for (let i = 0; i < 8 && !stop(); i++) { cat.pose = "wave0"; cat.flip = i % 2 > 0; cat.mouth = "open"; yield* hops(1, 4); cat.pose = "sit"; cat.mouth = "calm"; yield* wait(.4); }
-    if (what === "squats") for (let i = 0; i < 7 && !stop(); i++) { cat.eyes = i > 4 ? "shut" : "open"; yield* wait(1.5, t => { cat.squat = Math.sin(Math.min(1, t / 1.4) * Math.PI); }); cat.squat = 0; }
-    if (what === "pushups") { cat.pose = "loaf"; for (let i = 0; i < 7 && !stop(); i++) { cat.eyes = i > 3 ? "shut" : "open"; cat.mouth = i % 2 ? "open" : "calm"; yield* wait(1.4, t => { cat.z = 3.4 * Math.sin(Math.min(1, t / 1.2) * Math.PI); }); cat.z = 0; } }
-    if (what === "stretch") { cat.eyes = "shut"; for (let i = 0; i < 4 && !stop(); i++) { cat.pose = "wave0"; cat.flip = i % 2 > 0; yield* wait(2.4, t => { cat.lean = (cat.flip ? 1 : -1) * .2 * Math.sin(Math.min(1, t / 2.3) * Math.PI); }); cat.lean = 0; } }
-    if (what === "weight") { cat.lift = true; for (let i = 0; i < 12 && !stop(); i++) { if (i === 6) cat.flip = !cat.flip; cat.pose = i % 2 ? "wave0" : "wave1"; cat.eyes = i > 8 ? "shut" : "open"; yield* wait(.75); } cat.lift = false; }
-    cat.squat = cat.lean = cat.z = 0; cat.flip = false; bit("drop", cat.x + 9, cat.y - 17, { vx: 4, vy: -4, g: 22, life: .9 }); if (stop()) break;
+function* training() {   // a smart animal keeps fit: he lifts a pair of dumbbells, in 3 sets. arms: how high each paw is, 0 down, 1 at the shoulder, 2 over the head
+  yield* go(W / 2 + rnd(-6, 6), floorY(rnd(.55, .75))); cat.flip = false; const stop = () => wantsPoop || s.asleep, sweat = () => { for (const k of [-1, 1]) bit("drop", cat.x - 2 + k * 9, cat.y - 21, { vx: k * 7, vy: -7, g: 30, life: .8 }); };
+  face({ pose: "sit", eyes: "down", mouth: "calm", tail: "down" }); yield* wait(.7); cat.arms = [0, 0]; play("bounce"); yield* wait(.8);
+  const SETS = { press: [[[1, 1], .4], [[2, 2], .75], [[1, 1], .35], [[0, 0], .55]], curls: [[[1, 0], .6], [[0, 0], .25], [[0, 1], .6], [[0, 0], .25]], punch: [[[2, 1], .6], [[1, 1], .25], [[1, 2], .6], [[1, 1], .25]] };
+  for (const set of ["press", "curls", "punch"].sort(() => Math.random() - .5)) {
+    for (let i = 0; i < 5 && !stop(); i++) {
+      for (const [arms, sec] of SETS[set]) { const top = Math.max(...arms) === 2; cat.arms = arms; cat.eyes = i > 2 && top ? "shut" : "open"; cat.mouth = top ? "open" : "calm"; cat.squat = arms[0] + arms[1] === 0 ? .3 : 0; yield* wait(sec, i > 2 && top ? t => { cat.shake = Math.sin(t * 40) * .3; } : undefined); cat.shake = 0; }
+      if (i > 1) sweat();
+    }
+    if (stop()) break; cat.arms = [0, 0]; face({ eyes: "shut", mouth: "open" }); yield* wait(.9);
   }
-  add("rest", -.06); s.fat = Math.max(0, s.fat - .15); face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); tell(cat, "star", 2); yield* wait(2.6);
+  cat.arms = null; cat.squat = cat.shake = 0; add("rest", -.06); s.fat = Math.max(0, s.fat - .15); face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); tell(cat, "star", 2); yield* wait(2.6);
 }
 function* dancing() {   // four moves in a mixed order, with notes in the air
   yield* go(W / 2 + rnd(-9, 9), floorY(rnd(.5, .75))); cat.flip = false; const stop = () => wantsPoop || s.asleep, note = () => bit(pick(["note", "noteN"]), cat.x + rnd(-13, 13), cat.y - rnd(20, 25), { vx: rnd(-3, 3), vy: rnd(-8, -5), life: 1.7 });
@@ -1019,6 +1019,8 @@ function paint() {
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z" || b.art === "zs") { const c = ART[b.art]; g.globalAlpha = clamp((b.life - b.age) * 2, 0, 1); draw(c, b.x - c.width / 2, b.y - c.height / 2); g.globalAlpha = 1; } }
 }
+const WEIGHT = sprite([".KKK...KKK.", "KLBK...KLBK", "KLBKKKKKLBK", "KBBWWWWWBBK", "KBBKKKKKBBK", "KBBK...KBBK", ".KKK...KKK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
+const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["KKK...", "OOOK..", "KOOOK.", ".KfffK", ".KfffK", "..KKK."], ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."], [".KKK.", "KfffK", "KOOOK", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "KOOK.", "OOK..", "OK..."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
@@ -1027,7 +1029,10 @@ function drawCat() {
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (PETS[kindOf()].upright && cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
   const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const up = PETS[kindOf()].upright, [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : up && cat.pose.startsWith("walk") ? [12, -3] : up && cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
-  if (cat.lift) { const up = cat.pose === "wave0"; g.drawImage(ART.weight, px((up ? 9.5 : 10.5) - 4.5), px(up ? -17.5 : -16), px(9), px(5)); }
+  if (cat.arms) cat.arms.forEach((high, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
+    const [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, -1, 2.5, 1.5]][high], arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
+    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
+  });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
     g.save(); g.translate(px(10.5), px(-13 + cat.z)); g.rotate(-.12 + cat.sweep); const bar = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(w), px(h)); };
     bar("#6B4130", -.9, -7, 1.8, 17); bar("#B9814F", -.9, -7, .9, 17); bar("#D93A4A", -2.2, 8.6, 4.4, 1.4); bar("#F2C14E", -2.8, 10, 5.6, 1.6); bar("#E0A632", -3.3, 11.6, 6.6, 2.2); for (const x of [-2, 0, 2]) bar("#B98020", x - .3, 11, .6, 2.8); g.restore();
