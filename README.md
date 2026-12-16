@@ -21,6 +21,8 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Sleep | Energy | The rest, at half speed | |
 | Heal | Health | Fun | |
 
+Energy lasts most of a day, about 25 rounds of play, and comes back in 5 minutes of sleep. Play and study are too much only after about 9 times in a row, or when he is worn out.
+
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps and his needs barely fall. While the app is closed by day they fall at half speed.
 
 The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6; on ordinary days, or with Holiday decorations off in Settings, there is a fireplace. It burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out.
