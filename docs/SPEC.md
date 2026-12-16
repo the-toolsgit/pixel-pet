@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 58)
+# Pixel Pet: the full specification (version 59)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -40,7 +40,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | --- | --- | --- |
 | Food (Feed) | 45 min | half speed |
 | Fun (Friend) | 5 min | x 0.025 |
-| Smarts (Study) | 6 min | x 0.04 |
+| Smarts (Study) | 3.6 min | x 0.03 |
 | Energy (Sleep) | 2.5 h | half speed |
 | Clean (Wash) | 75 min | half speed |
 | Health (Heal) | see below | x 0.1 |
