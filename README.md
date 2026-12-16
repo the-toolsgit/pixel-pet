@@ -39,7 +39,7 @@ The cat is saved in the browser's own storage on the device. Deleting the app de
 
 ## Animals
 
-Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `index.html` and share the poses, so a new one needs a head, tails and colors. The stats stay when the animal changes.
+Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `index.html` and share the poses, so a new one needs a head, tails and colors. Each has its own toy, and the bear walks on two feet. The stats stay when the animal changes.
 
 ## Holidays
 

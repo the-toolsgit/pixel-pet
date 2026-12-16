@@ -97,7 +97,7 @@
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Pixel art ---------- */
-const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", q: "#A94A16", w: "#7C3210", I: "#14213D" };
+const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", q: "#A94A16", w: "#7C3210", e: "#A9B4C6", i: "#7F8BA0", I: "#14213D" };
 const sprite = (rows, colors = COLORS) => {
   const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
   rows.forEach((r, y) => [...r].forEach((k, x) => { if (colors[k]) { g.fillStyle = colors[k]; g.fillRect(x, y, 1, 1); } }));
@@ -116,23 +116,26 @@ const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["
 // d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting, back: the same for standing
 const SHADE = { d: "#DE7B30", m: "#FFF4E3", f: "#FFF4E3" };
 const PETS = {
-  cat: { name: "Cat", head: HEAD, eye: 3, tail: TAIL, lb: 9, voice: [[440, .05], [554, .08]], colors: {} },
-  dog: { name: "Dog", eye: 4, lb: 18, voice: [[240, .06], [170, .05], [0, .07], [260, .06], [180, .06]], colors: { K: "#4A2C1A", O: "#DDAA70", D: "#8A5632", d: "#C08A52", W: "#FFF6E8", m: "#FFF6E8", f: "#FFF6E8" },
+  cat: { name: "Cat", toy: "ball", head: HEAD, eye: 3, tail: TAIL, lb: 9, voice: [[440, .05], [554, .08]], colors: {} },
+  dog: { name: "Dog", toy: "bone", eye: 4, lb: 18, voice: [[240, .06], [170, .05], [0, .07], [260, .06], [180, .06]], colors: { K: "#4A2C1A", O: "#DDAA70", D: "#8A5632", d: "#C08A52", W: "#FFF6E8", m: "#FFF6E8", f: "#FFF6E8" },
     head: twin([".........", "...KKKKKK", ".KKKOOOOO", "KDDKOOOOO", "KDDKOOOOO", "KDDKOOOOW", "KDDKOOOOW", "KDDKOOOWW", "KDDKOOOWW", "KDDKCCWEE", "KDDKCCWWE", ".KKKOOWWW", "...KKOOOO"]),
     tail: { up: [17, 13, ["..KK.", ".KOOK", ".KOOK", "KOOK.", "OOK..", "KK..."]], down: [17, 15, ["KKKK.", "OOOOK", "KKKK."]] }, back: [23, 4, ["..KK", ".KOK", "KOOK", "KOK.", "KOK."]] },
-  horse: { name: "Horse", eye: 4, lb: 60, voice: [[620, .05], [540, .05], [620, .05], [520, .05], [580, .05], [440, .12]], colors: { K: "#4A2418", O: "#B9673E", D: "#9A5231", d: "#9A5231", W: "#D89468", h: "#F6DC98", m: "#F0D2B4", f: "#5A4038" },
+  horse: { name: "Horse", toy: "shoe", eye: 4, lb: 60, voice: [[620, .05], [540, .05], [620, .05], [520, .05], [580, .05], [440, .12]], colors: { K: "#4A2418", O: "#B9673E", D: "#9A5231", d: "#9A5231", W: "#D89468", h: "#F6DC98", m: "#F0D2B4", f: "#5A4038" },
     head: twin(["...KK....", "..KOOK..h", "..KPOKKhh", "..KOOOOhh", "..KOOOOhh", "..KOOOOOh", "..KOOOOOS", "..KOOOOOS", "..KOOOOmm", ".KmmmKmmm", ".KCmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
     tail: { up: [17, 11, ["KKK..", "hhhK.", "KhhhK", ".KhhK", ".KhhK", "KhhhK", "KhhK.", "KKK.."]], down: [17, 12, ["KKK..", "hhhK.", "KhhK.", "KhhK.", "KhhhK", ".KhhK", "..KK."]] }, back: [24, 8, ["KKK.", "hhhK", "KhhK", "KhhK", "KhhK", ".KhK", "..K."]], mane: true },
-  bear: { name: "Bear", eye: 4, lb: 45, voice: [[150, .12], [130, .16]], colors: { K: "#3B2419", O: "#8A5A3C", D: "#6F4630", d: "#744A31", W: "#C79A72", m: "#E3C19C", f: "#C79A72", P: "#D9A48C", C: "#C9765A" },
+  bear: { name: "Bear", upright: true, toy: "honey", eye: 4, lb: 45, voice: [[150, .12], [130, .16]], colors: { K: "#3B2419", O: "#8A5A3C", D: "#6F4630", d: "#744A31", W: "#C79A72", m: "#E3C19C", f: "#C79A72", P: "#D9A48C", C: "#C9765A" },
     head: twin([".KKK.....", "KOOOK....", "KOPPOKKKK", "KOPOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOmE", ".KOCCOmmE", ".KOCCOmmm", "..KOOOmmm", "...KKOOOO"]),
     tail: { up: [17, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], down: [17, 15, ["KKK.", "OOOK", "OOOK", "KKK."]] }, back: [25, 7, ["KK.", "OOK", "OOK"]] },
-  bunny: { name: "Bunny", eye: 3, lb: 4, voice: [[880, .04], [1040, .05], [0, .04], [980, .05]], colors: { K: "#5B4A66", O: "#D8D1DF", D: "#BDB3C9", d: "#BDB3C9", W: "#FFFFFF", m: "#FFFFFF", f: "#FFFFFF", P: "#FFB7CB" }, ears: twin(["...KKK...", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK.."]),
+  bunny: { name: "Bunny", toy: "carrot", eye: 3, lb: 4, voice: [[880, .04], [1040, .05], [0, .04], [980, .05]], colors: { K: "#5B4A66", O: "#D8D1DF", D: "#BDB3C9", d: "#BDB3C9", W: "#FFFFFF", m: "#FFFFFF", f: "#FFFFFF", P: "#FFB7CB" }, ears: twin(["...KKK...", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK.."]),
     head: twin(["..KOPOK..", "..KOPOKKK", "..KOOOOOO", ".KOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOmm", "KOCCOOmmN", "KOCCOOmmm", ".KOOOOmmm", "..KKKOOOO"]),
     tail: { up: [17, 14, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]], down: [17, 15, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]] }, back: [24, 7, ["KKK.", "WWWK", "WWWK", "KKK."]] },
-  cow: { name: "Cow", eye: 4, lb: 80, voice: [[165, .1], [147, .16], [131, .3]], colors: { K: "#3A2B33", O: "#FBF7F2", D: "#4B4048", d: "#DDD3CD", W: "#FFFFFF", m: "#FFBDC2", f: "#5A4B52", n: "#E8D2A4", C: "#FFD0CF" },
+  cow: { name: "Cow", toy: "bell", eye: 4, lb: 80, voice: [[165, .1], [147, .16], [131, .3]], colors: { K: "#3A2B33", O: "#FBF7F2", D: "#4B4048", d: "#DDD3CD", W: "#FFFFFF", m: "#FFBDC2", f: "#5A4B52", n: "#E8D2A4", C: "#FFD0CF" },
     head: twin(["..KK.....", "..KnK....", "..KnnKKKK", "KKKKOOOOO", "KDDKOOOOO", ".KKKOOOOO", "..KOOOOOO", "..KOOOOOO", "..KOOOOOO", ".KmmmKmmm", ".Kmmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
     tail: { up: [17, 12, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]], down: [17, 13, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]] }, back: [24, 8, ["KKK.", "..K.", "..K.", ".KDK", ".KDK", "..K."]], spots: true },
 };
+// The Fun marks at the top follow the toy
+const TOY_MARKS = { bone: ["#...#..", "##.##..", ".###...", "##.##..", "#...#.."], shoe: ["##.##..", "#...#..", "#...#..", "##.##..", ".###..."], honey: ["#####..", ".###...", "#####..", "#####..", ".###..."], carrot: [".#.#...", "#####..", ".###...", ".###...", "..#...."], bell: ["..#....", ".###...", ".###...", "#####..", "..#...."] };
+const toyOf = () => PETS[kindOf()].toy;
 const kindOf = () => PETS[s?.pet] ? s.pet : "cat";
 const CACHE = new Map(), UP = 8, TALL = 28;
 // One picture, 28 x 28 with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
@@ -149,6 +152,13 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat) {
   };
   const hump = y => { if (fat) { put(13, y - 2, fur(["KKKKKKKKK", "OODDOODDOOK"])); put(13, y, fur(["OODDOODDOOOK"])); } spot(17, y + 1, ["DDDD", "DDDDD", ".DDD"]); };
   if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
+  else if (pet.upright && pose.startsWith("eat")) { const [x, y, rows] = pet.tail.up; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); face(3, pose === "eat0" ? 2 : 1); }
+  else if (pet.upright && pose.startsWith("walk")) {   // on two feet: one steps, the other lifts, and the arms swing against them
+    const a = pose === "walk0", step = ["KOOOOK", "KOOOOK", "KOOOOK", "KffffK", "KKKKKK"], lift = ["KOOOOK", "KOOOOK", "KffffK", "KKKKKK"], arm = ["KOOK", "KOOK", "KOOK", "KffK", ".KK."], w = fat ? 2 : 0;
+    put(19 + w, 12, ["KK.", "OOK", "KK."]); put(6 - w, 15, a ? step : lift); put(12 + w, 15, a ? lift : step);
+    put(3, 8, twin(["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"])); if (fat) put(2, 10, twin([".KOOOWWWWW", "KOOOWWWWWW", "KOOOWWWWWW", ".KOOOWWWWW", "..KOOOWWWW"]));
+    put(3 - w, a ? 8 : 9, arm); put(17 + w, a ? 9 : 8, arm); face(3, -5); if (dirty) put(9, 11, ["MM", ".MM"]);
+  }
   else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, body(["KKKKKK", "KDOODO", "KKKKKK"])); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
   else {
     const a = pose.endsWith("0"), eat = pose.startsWith("eat");
@@ -165,6 +175,11 @@ const ART = Object.fromEntries(Object.entries({
   bowl1: ["..........", "...FFFF...", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
   bowl0: ["..........", "..........", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
   ball: ["..YYYY..", ".YLLYYY.", "YLYYYRRY", "YYYRRYYY", "YYRYYYRY", "YRYYRRYY", ".YYRYYY.", "..YYYY.."],
+  bone: [".KK......KK.", "KSSK....KSSK", "KSSSKKKKSSSK", ".KSSSSSSSSK.", "KSSSKKKKSSSK", "KSSK....KSSK", ".KK......KK."],
+  shoe: ["KKKK.KKKK", "KeeK.KeeK", "KeiK.KieK", "KeeK.KeeK", "KeiK.KieK", "KeeeKeeeK", ".KeieieK.", "..KeeeK..", "...KKK..."],
+  honey: ["..KKKKKK..", ".KSHHHHFK.", "..KGGGGK..", ".KGGHGHHK.", "KSGHHGHHFK", "KSHHHHHHFK", "KHHGGGHHFK", "KHHHHHHFFK", ".KHHHHFFK.", "..KKKKKK.."],
+  carrot: ["JJ..KKK.....", ".JJKOOOKKK..", "JJJOODOOOOKK", ".JJOOOOODOOK", "JJJOOOODOKK.", ".JJKOOOKKK..", "JJ..KKK....."],
+  bell: ["...KKK...", "..K...K..", ".KKKKKKK.", ".KGSGGGK.", ".KGSGGGK.", "KGGSGGGGK", "KGGGGGGGK", "KKKKKKKKK", "...KGK..."],
   poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
   book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
   heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
@@ -211,7 +226,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), VERSION = 9;
+const KINDS = Object.keys(NEED), VERSION = 10;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -248,8 +263,8 @@ function realWeather() {
 }
 // The kinds of weather. t: how cold it feels, which decides about the fire
 const SKIES = {
-  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 14, rain: .7, snow: 0, t: 10 },
-  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 34, rain: 1, snow: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
+  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 4, rain: .6, snow: 0, t: 10 },
+  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 8, rain: 1, snow: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
 };
 const SPELL = 7 * 60000, chance = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // His own world (the standard): every 7 minutes the luck of the draw, the same for a given time, so it goes on while the app is closed. No snow in the warm months
@@ -371,7 +386,7 @@ function play(name) {
   try {
     wakeAudio();
     let t = audio.currentTime + .01;
-    for (const [f, d] of name === "pet" ? PETS[kindOf()].voice : SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
+    for (const [f, d] of name === "pet" ? PETS[kindOf()].voice : name === "bounce" && toyOf() === "bell" ? [[1568, .05], [1319, .09]] : SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
   } catch {}
 }
 
@@ -630,12 +645,27 @@ function drawOutside(x, y, wide, high, up, w, works) {
   for (let i = 0; i < many; i++) { g.globalAlpha = clamp(many - i, 0, 1); const c = x - 13 + (drift * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); } g.globalAlpha = 1;
   if (works && up < -3) fireworks(x, y, works);
   // a garden: ground, a bush and a tree that bends in the wind
-  const white = clamp(w.snow * 2.5, 0, 1), ground = mix(mix("#14281F", "#6DB37E", day * (1 - grey * .35)), mix("#7583A8", "#F4F9FF", day), white), leaf = mix(mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), mix("#67759A", "#E4EEF8", day), white), bend = clamp(w.wind / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
+  const white = clamp(w.snow * 2.5, 0, 1), ground = mix(mix("#14281F", "#6DB37E", day * (1 - grey * .35)), mix("#7583A8", "#F4F9FF", day), white), leaf = mix(mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), mix("#67759A", "#E4EEF8", day), white), bend = clamp((w.rain > .2 ? Math.min(w.wind, 9) : w.wind) / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
   rect(ground, x, y + high - 3, wide, 3); rect(leaf, x, y + high - 5, 5, 3); rect(mix("#1A1414", "#7A5238", day), x + 5.6, y + high - 8, 1.3, 6);
   [[3.6, 3, 5.6], [3, 2.8, 6.8], [2, 2.4, 8]].forEach(([a, , b], i) => rect(leaf, x + 6.2 - a + bend * (.5 + i * .5), y + high - 5.6 - b + 4.4 - i * 1.5, a * 2, 2.2));
-  if (w.rain) for (let i = 0, k = Math.round(8 + w.rain * 26), lean = Math.min(1.1, blow * .25); i < k; i++) { const b = (T * (46 + i % 5 * 5) + i * 7.7) % (high + 4) - 3; rect(mix("#6F86B5", "#D8ECFF", day * .8), x + ((i * 5.17 + b * lean) % wide + wide) % wide, y + b, .45, 1.6 + w.rain); }
+  if (w.rain > .01) {
+    const pale = mix("#8FA6D6", "#E6F3FF", day * .8), soft = mix("#5F75A8", "#B7D6F2", day * .8), many = 5 + w.rain * 11;
+    for (let i = 0; i < many; i++) {
+      const kind = i % 5, speed = [15, 19, 12.5, 17, 21][kind] + chance(i, 5) * 3, run = high + 7, way = T * speed + chance(i, 2) * run * 3, b = way % run, a = x + 1 + chance(i, Math.floor(way / run) % 997) * (wide - 2); g.globalAlpha = clamp(many - i, 0, 1) * .9;
+      if (b < high - 2) {
+        const v = y + b;
+        if (kind === 0) { rect(soft, a, v - 1.6, .5, 1.2); rect(pale, a - .25, v - .5, 1, 1.4); }                                    // a drop with a thin tail
+        else if (kind === 1) rect(soft, a, v - 1, .45, 2);                                                                          // a fine thread, far away
+        else if (kind === 2) { rect(soft, a + .1, v - 2.2, .6, 1); rect(pale, a - .3, v - 1.3, 1.4, 1.9); rect("#FFFFFF", a, v - .9, .4, .6); }   // a big round one, slow
+        else if (kind === 3) rect(pale, a, v, .8, .9);                                                                              // a small bead
+        else rect(soft, a, v - .6, .5, 1.3);
+      } else if (kind !== 1) { const q = (b - high + 2) / 9; g.globalAlpha *= 1 - q; rect(pale, a - .6 - q * 2, y + high - 1.7, 1, .45); rect(pale, a + .4 + q * 2, y + high - 1.7, 1, .45); if (q < .4) rect(pale, a, y + high - 2.6 - q * 2, .5, .6); }
+    }
+    for (let i = 0; i < 5; i++) { const cyc = T / (13 + i * 2.7) + i * .37, f = cyc % 1, a = x + 2 + chance(i + 40, Math.floor(cyc) % 997) * (wide - 4), v = y + 1 + (f < .45 ? f * .12 : .054 + (f - .45) * 1.7) * high; if (v > y + high) continue; g.globalAlpha = .55 * Math.min(1, w.rain * 2) * Math.min(1, f * 8); if (f > .45) rect(soft, a + .2, Math.max(y, v - 3.5), .35, 3.4); rect("#FFFFFF", a, v, .8, 1); }
+    g.globalAlpha = 1;
+  }
   if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
-  if (w.wind >= 22 && w.snow < .05) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
+  if (w.wind >= 22 && w.snow < .05 && w.rain < .1) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
   if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = near > .4 ? Math.min(1, bolt * 1.6) : 0; [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
 }
 const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
@@ -702,7 +732,7 @@ function paint() {
   shade(bed.x, bed.y + 3.5, 32); draw(ART.bed, bed.x - 16, bed.y - 5);
   const things = [
     [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(ART["bowl" + bowl.fill], bowl.x - 5, bowl.y - 6); }],
-    [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); g.save(); g.translate(px(ball.x), px(ball.y - ball.z - 4)); g.rotate(ball.spin); g.drawImage(ART.ball, -px(4), -px(4), px(8), px(8)); g.restore(); }],
+    [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); const toy = ART[toyOf()], w = toy.width, h = toy.height; g.save(); g.translate(px(ball.x), px(ball.y - ball.z - h / 2)); g.rotate(toyOf() === "ball" || ball.z > .4 || Math.abs(ball.vx) > 5 ? ball.spin : Math.round(ball.spin / Math.PI) * Math.PI * (toyOf() === "bone" || toyOf() === "carrot" ? 1 : 2)); g.drawImage(toy, -px(w / 2), -px(h / 2), px(w), px(h)); g.restore(); }],
     ...s.poops.map(p => [poopY(p), () => { const x = p[0] * W, y = poopY(p); shade(x, y, 9); draw(ART.poop, x - 4, y - 6); for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3 + x; rect("#14213D", x + Math.cos(a) * 6, y - 9 + Math.sin(a * 1.7) * 2.5, 1, 1); } }]),
     [cat.y, drawCat],
     ...(spooky ? [[7.5, horizon + 14, 1], [36, horizon + 10, .7]].map(([x, y, k], i) => [y, () => {
@@ -722,8 +752,8 @@ function drawCat() {
   const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, n("clean") <= 1, s.fat >= 3), lie = cat.pose === "loaf";
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (s.asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + s.fat * .035, w = 28 * fat, h = TALL * br * (1 + s.fat * .015);
-  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
-  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !shower) { const [hx, hy] = cat.pose === "sit" ? [12, 2] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (PETS[kindOf()].upright && cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
+  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !shower) { const up = PETS[kindOf()].upright, [hx, hy] = cat.pose === "sit" ? [12, 2] : up && cat.pose.startsWith("walk") ? [12, -3] : up && cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   g.restore();
   if (book) draw(ART.book, cat.x - 7.5, cat.y - 5.2);
 }
@@ -746,13 +776,13 @@ function ui() {
   const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);
   set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(heft) + " lb" : (heft * .4536).toFixed(heft < 30 ? 1 : 0) + " kg"}`);
   set($("next"), s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
-  const look = [kind, n(kind), dark].join();
+  const look = [kind, n(kind), dark, toyOf()].join();
   if (look !== shown) {
     shown = look; const c = $("strip"), x = c.getContext("2d"), K = 4; c.width = 40 * K; c.height = 5 * K; c.style.width = "160px";
-    NEED[kind].mark.forEach((r, j) => { for (let i = 0; i < 5; i++) [...r].forEach((m, q) => { if (m === "#") { x.fillStyle = i < n(kind) ? NEED[kind].color[+dark] : dark ? "#EEF4FF2E" : "#14213D2E"; x.fillRect((i * 8 + q) * K, j * K, K, K); } }); });
+    (kind === "fun" && TOY_MARKS[toyOf()] || NEED[kind].mark).forEach((r, j) => { for (let i = 0; i < 5; i++) [...r].forEach((m, q) => { if (m === "#") { x.fillStyle = i < n(kind) ? NEED[kind].color[+dark] : dark ? "#EEF4FF2E" : "#14213D2E"; x.fillRect((i * 8 + q) * K, j * K, K, K); } }); });
   }
   for (const k of KINDS) {
-    const b = keys[k], wake = k === "rest" && s.asleep, art = wake ? "sun" : NEED[k].art;
+    const b = keys[k], wake = k === "rest" && s.asleep, art = wake ? "sun" : k === "fun" ? toyOf() : NEED[k].art;
     b.arc.style.stroke = NEED[k].color[+dark]; b.arc.style.strokeDashoffset = b.L * (1 - s.v[k] / MAX); b.arc.style.opacity = s.v[k] < .06 ? 0 : 1;
     set(b.lab, wake ? "Wake" : NEED[k].verb); b.b.setAttribute("aria-label", `${wake ? "Wake" : NEED[k].verb}. ${NEED[k].name} ${n(k)} of 5`);
     b.b.classList.toggle("need", k === need && !s.asleep && n(k) <= 3 || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", k === "health" && s.v.health >= MAX - .05);
