@@ -195,6 +195,60 @@ const HOMES = {
 };
 const home = () => HOMES[s.home] || HOMES.blush;
 const kindOf = () => pal && cat === pal ? pal.kind : PETS[s.pet] ? s.pet : "cat";
+// The pets' look: 2 is finer pixels with big shiny eyes, 1 is the big pixels with more colors. Only this number changes it. Flat, warm areas of color: nothing is lit along its edges, which would look embossed
+const PL = { 1: { k: 1 }, 2: { k: 2, line: .28, round: 1.5 } }[2];
+const CHEEKS = { cat: [3, 10], dog: [5.1, 10.2], horse: [3, 10.6], bear: [4, 10], bunny: [3, 10.1], cow: [2.9, 10.6] }, NOSES = { cat: [9, 9.6, 1.15, .75, "#E4687A"], dog: [9, 9.7, 1.7, 1.05, "#33201A"], bear: [9, 9.1, 1.4, .95, "#33201A"], bunny: [9, 9.5, 1, .7, "#EE7F97"] }, IRIS = { cat: "#5FA04B", dog: "#8A5128", horse: "#7A4A2C", bear: "#7B4A2B", bunny: "#B0527E", cow: "#5C4A78" };
+const hexMix = (a, b, f) => { const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), p = hex(a), q = hex(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * f).toString(16).padStart(2, "0")).join(""); };
+// the letter that weighs most around each small pixel: round corners in place of steps
+const rounder = (at, k) => (X, Y) => { if (k === 1) return at(X, Y); const u = (X + .5) / k - .5, v = (Y + .5) / k - .5, keys = [], sums = [];
+  for (let j = Math.floor(v) - 1; j < Math.floor(v) + 3; j++) for (let i = Math.floor(u) - 1; i < Math.floor(u) + 3; i++) { const q = at(i, j), g = Math.exp(-((i - u) ** 2 + (j - v) ** 2) * PL.round) * (q === "K" ? 1.3 : "DdhG".includes(q) ? 1.22 : 1), n = keys.indexOf(q); if (n < 0) { keys.push(q); sums.push(g); } else sums[n] += g; }
+  return keys[sums.indexOf(Math.max(...sums))]; };
+const lineOf = (pal, kind) => PL.line ? hexMix(pal.K, pal.O, kind === "cow" || kind === "bunny" ? PL.line * .62 : PL.line) : pal.K;
+function richPet(grid, kind, F, eyes, mouth) {
+  const mix = hexMix;   // mix() itself comes later
+  const pet = PETS[kind], k = PL.k, w = 28 * k, h = TALL * k, pal = { ...COLORS, ...SHADE, ...pet.colors }, at = (x, y) => grid[y]?.[x] || ".";
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x2 = c.getContext("2d"), dot = (col, X, Y) => { x2.fillStyle = col; x2.fillRect(X, Y, 1, 1); };
+  const fx = F ? F.x : 3, fy = (F ? F.y : 0) + UP, cx = fx + 9;
+  const deep = mix(pal.O, kind === "cow" ? "#CDB9C6" : pal.d, .55), light = mix(pal.O, kind === "bunny" || kind === "cow" ? "#FFFFFF" : "#FFE2A6", kind === "bear" ? .14 : .3), line = lineOf(pal, kind), soft = mix(pal.K, pal.O, kind === "cow" || kind === "bunny" ? .3 : .42);
+  const letter = rounder(at, k);
+  const G = Array.from({ length: h }, (_, Y) => Array.from({ length: w }, (_, X) => letter(X, Y))), L = (X, Y) => G[Y]?.[X] || ".";
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const q = L(X, Y); if (q === ".") continue; const u = (X + .5) / k, v = (Y + .5) / k, head = v < fy + 13.4; let col = pal[q] || "#FF00FF";
+    if (q === "K") { const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { for (let n = 1; n <= k + 1; n++) if (L(X + a * n, Y + b * n) === ".") return true; return false; }); col = out ? line : soft; }
+    else if (q === "O") {   // three flat tones in broad shapes: a light forehead, the plain fur, a deeper part under the chin and low on the sides
+      if (head && F) { if (((u - cx) / 5.6) ** 2 + ((v - fy - 4.4) / 2.6) ** 2 < 1) col = light; else if (v > fy + 11.2 || v > fy + 8.2 && Math.abs(u - cx) > 7.4) col = deep; }
+      else if (v < fy + 14.9 || v > 29.2) col = deep;
+    } else if (q === "W" && !head) { if (v < fy + 14.6) col = mix(pal.W, pal.O, kind === "cow" ? .1 : .34); else if (v > 29) col = mix(pal.W, pal.O, .2); }
+    else if (q === "P" && v > fy + (pet.ears ? -1 : 2.6)) col = mix(pal.P, "#E0708F", .3);
+    else if (q === "D" && kind === "dog" && v > fy + 8.4) col = mix(pal.D, "#4A2418", .28); else if (q === "h" && (X + (Y >> 1)) % (2 * k) < k && k > 1) col = mix(pal.h, "#D99E4A", .34);
+    dot(col, X, Y);
+  }
+  if (!F || F.back) return c;
+  // the face, by hand
+  const X0 = fx * k, Y0 = fy * k, oval = (col, a, b, rx, ry, only) => { for (let Y = Math.floor((b - ry) * k) - 1; Y <= (b + ry) * k + 1; Y++) for (let X = Math.floor((a - rx) * k) - 1; X <= (a + rx) * k + 1; X++) { const u = ((X + .5) / k - a) / rx, v = ((Y + .5) / k - b) / ry; if (u * u + v * v <= 1.02 && (!only || only(u, v))) dot(col, X0 + X, Y0 + Y); } };
+  const bar = (col, a, b, e, f) => { x2.fillStyle = col; x2.fillRect(X0 + Math.round(a * k), Y0 + Math.round(b * k), Math.max(1, Math.round(e * k)), Math.max(1, Math.round(f * k))); }, P1 = 1 / k, muzzle = pal.m, INK = "#2A1712", iris = IRIS[kind];
+  for (const side of [0, 1]) {
+    const m = a => side ? 18 - a : a, e = m(pet.eye + 1), [hx, hy] = CHEEKS[kind];
+    if (k === 1) { if (!["horse", "cow"].includes(kind)) { bar(pal.C, side ? 18 - hx - 1 : hx - 1, 9, 2, 2); bar(mix(pal.C, pal.O, .5), side ? 18 - hx : hx - 1, 10, 1, 1); } } else { oval(mix(pal.C, kind === "horse" || kind === "cow" ? pal.m : pal.O, .3), m(hx), hy, 1.55, 1, 0); }
+    if (kind === "horse" || kind === "cow") bar(mix(pal.m, "#7A2F45", .55), side ? 12 : 6 - Math.max(P1, .7), 9.8, Math.max(P1, .7), Math.max(P1, .9));
+    const E0 = e - 1;
+    if (k === 1) { const q = { open: ["SE", "EE", "ii"], side: ["ES", "EE", "ii"], down: ["EE", "EE", "Si"], sad: ["KK", "SE", "ii"], cry: ["KK", "SE", "AA"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."] }[eyes], wide = q[0].length; q.forEach((r, j) => [...r].forEach((z, i) => { if (z !== ".") bar(z === "i" ? mix(iris, INK, .78) : z === "S" ? "#FFFFFF" : z === "A" ? "#9AD4FF" : z === "K" ? pal.K : INK, E0 - (wide === 4 ? 1 : 0) + i, 6 + j, 1, 1); })); continue; }
+    if (["joy", "shut", "blink"].includes(eyes)) { const up = eyes === "joy"; for (let a = -1.7; a < 1.7; a += P1) { const z = eyes === "blink" ? .25 * (1 - (a / 1.7) ** 2) : 1.15 * (1 - ((a + P1 / 2) / 1.7) ** 2); bar(INK, e + a, (up ? 8.2 - z : 7.2 + z), P1, k > 2 ? .67 : .5); } continue; }
+    const ey = 7.55, dx = eyes === "side" ? .35 * (side ? -1 : 1) * 0 + .35 : 0, dy = eyes === "down" ? .5 : 0; oval(INK, e, ey, 1.42, 1.78); oval(iris, e, ey, 1.42 - P1 * .9, 1.78 - P1 * .9, (u, v) => v > .28 - dy); bar("#FFFFFF", e - (eyes === "side" ? 0 : 1) + dx * .6, ey - 1.25 + dy, 1, 1); bar("#FFFFFF", e + .5 - (eyes === "side" ? 1 : 0), ey + .5 + dy * .3, P1, P1);
+    if (eyes === "sad" || eyes === "cry") for (let i = 0; i < 4; i++) bar(pal.K, side ? e - 1.6 + i * .85 : e + .85 - i * .85, 5.1 + i * .28, .85, .5); if (eyes === "cry") { oval("#9AD4FF", e, ey + 1.35, 1.2, .6); bar("#D9F0FF", e - .5, ey + 1, P1, P1); }
+  }
+  if (k === 1) { const N = NOSES[kind]; if (N) { bar(N[4], 8, kind === "bear" ? 8 : 9, 2, kind === "bear" ? 2 : 1); if (kind === "dog") { bar(N[4], 7, 9, 4, 1); } } MOUTH[mouth].forEach((r, j) => [...r].forEach((z, i) => { if (z === "K" || z === "N") bar(z === "K" ? pal.K : "#E4687A", 6 + i, 10 + j, 1, 1); })); return c; }
+  const N = NOSES[kind]; if (N) { oval(N[4], N[0], N[1], N[2], N[3], (u, v) => v < .2 || Math.abs(u) < 1 - v * .75); bar(mix(N[4], "#FFFFFF", .55), N[0] - .7, N[1] - N[3] * .6, P1, P1); }
+  const my = kind === "dog" ? 10.9 : kind === "horse" || kind === "cow" ? 10.7 : 10.4, ink = kind === "horse" || kind === "cow" ? mix(pal.m, "#5A2036", .72) : pal.K;
+  if (mouth === "open") { oval(ink, 9, my + .85, 1.5, 1.15, (u, v) => v > -.55); oval("#F0788C", 9, my + 1.35, .95, .6); }
+  else if (mouth === "smile" && k === 2) { for (const [a, b] of [[-2, 0], [-1.5, .5], [-1, .5], [-.5, 0], [0, 0], [.5, .5], [1, .5], [1.5, 0]]) bar(ink, 9 + a, my + .1 + b, .5, .5); }
+  else if (mouth === "calm") { for (const [a, b] of [[-1, 0], [-.5, .5], [0, .5], [.5, 0]]) bar(ink, 9 + a, my + .1 + b, .5, .5); }
+  else if (mouth === "smile") { for (let a = -2; a < 2; a += P1) { const q = Math.abs(a + P1 / 2), z = Math.sin(clamp(q / 2, 0, 1) * Math.PI) * .75; bar(ink, 9 + a, my + z + .1, P1, P1); } }
+  else for (let a = -1.25; a < 1.25; a += P1) bar(ink, 9 + a, my + (mouth === "sad" ? .9 - .8 * (1 - ((a + P1 / 2) / 1.25) ** 2) : .4), P1, P1);
+  if (kind === "cat") for (const side of [0, 1]) for (const [b, s2] of [[8.9, -.12], [10.2, .1]]) for (let i = 0; i < 2.6; i += P1) bar(mix(pal.K, "#FFFFFF", .12), side ? 16.6 + i : 1.4 - i - P1, b + i * s2, P1, P1);
+  if (kind === "dog") for (const [a, b] of [[6.6, 10.3], [11, 10.3], [6.9, 11.2], [10.7, 11.2]]) bar(mix(pal.m, pal.D, .55), a, b, P1, P1);
+  return c;
+}
 const CACHE = new Map(), UP = 11, TALL = 31;   // UP: rows above the head, for ears on two feet
 // One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
 function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
@@ -203,13 +257,12 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
   const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
   const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O"));
   const spot = (x, y, rows) => { if (pet.spots) put(x, y, rows); };
-  const behind = (x, y) => {   // the head from the back: no face
-    if (pet.ears) put(x, y - pet.ears.length, pet.ears.map(r => r.replace(/P/g, "O"))); put(x, y, pet.head.map((r, j) => { let q = r.replace(/P/g, "O"); if (j > 4) q = [...q].map((c, i) => "WmCNESd".includes(c) || (c === "K" && "m" === (r[i - 1] || "") && "m" === (r[i + 1] || "")) ? "O" : c).join(""); return q; })); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]);
+  let F = null; const behind = (x, y) => {   // the head from the back: no face
+    F = { x, y, back: true }; if (pet.ears) put(x, y - pet.ears.length, pet.ears.map(r => r.replace(/P/g, "O"))); put(x, y, pet.head.map((r, j) => { let q = r.replace(/P/g, "O"); if (j > 4) q = [...q].map((c, i) => "WmCNESd".includes(c) || (c === "K" && "m" === (r[i - 1] || "") && "m" === (r[i + 1] || "")) ? "O" : c).join(""); return q; })); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]);
   };
   const face = (x, y) => {
-    if (pet.ears) put(x, y - pet.ears.length, pet.ears); put(x, y, pet.head); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]); const e = EYES[eyes], wide = e[0].length, o = pet.eye - (wide === 4 ? 1 : 0);
-    put(x + o, y + 6, e); put(x + 18 - o - wide, y + 6, e); put(x + 6, y + 10, MOUTH[mouth].map(r => r.replace(/W/g, "m").replace(/O/g, isCat ? "O" : "m")));
-    if (dirty) { put(x + 4, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); }
+    { F = { x, y }; if (pet.ears) put(x, y - pet.ears.length, pet.ears); put(x, y, pet.head.map((r, j) => [...r].map((c, i) => c === "C" ? (kind === "horse" || kind === "cow" ? "m" : "O") : c === "E" || c === "N" ? isCat ? "W" : "m" : c === "K" && j === 9 && "m" === r[i - 1] && "m" === r[i + 1] ? "m" : c).join(""))); spot(x + 10, y + 3, ["DDDD", "DDDDD", "DDDDD", ".DDDD"]);
+      if (isCat) { put(x + 1, y + 7, ["DD"]); put(x + 15, y + 7, ["DD"]); } if (kind === "dog") put(x + 10, y + 5, ["DDDD", "DDDD", "DDDD", ".DDD"]); if (kind === "bear") put(x + 7, y + 3, ["dOOd"]); if (dirty) { put(x + 4, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); } }
   };
   const hump = y => { if (fat) { put(13, y - 2, fur(["KKKKKKKKK", "OODDOODDOOK"])); put(13, y, fur(["OODDOODDOOOK"])); } spot(17, y + 1, ["DDDD", "DDDDD", ".DDD"]); };
   if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
@@ -224,10 +277,12 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
     put(3, 8, twin(["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"])); if (fat) put(2, 10, twin([".KOOOWWWWW", "KOOOWWWWWW", "KOOOWWWWWW", ".KOOOWWWWW", "..KOOOWWWW"]));
     spot(6, 11, ["DD", "DDD", "DD"]); spot(14, 12, ["DDD", ".DD"]); put(3 - w, a ? 8 : 9, arm); put(17 + w, a ? 9 : 8, arm); face(3, -5); if (dirty) put(9, 11, ["MM", ".MM"]);
   }
-  else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, body(["KKKKKK", "KDOODO", "KKKKKK"])); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
+  else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, ["KKKKKK", "KOOOOO", "KKKKKK"]); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
   if (pack && pose.startsWith("walk")) { put(6, 8, ["KB", "KB", "KB", "KB", "KB"]); put(16, 8, ["BK", "BK", "BK", "BK", "BK"]); put(19, 7, ["KKK.", "BBBK", "BBBK", "GGBK", "BBBK", "KKK."]); }
   else if (pack) { for (const x of [7, 15]) put(x, 13, ["KBK".slice(0, 2), "KB", "KB", "KB", "KB"]); }
-  const c = sprite(grid.map(r => r.join("")), { ...COLORS, ...SHADE, ...pet.colors }); CACHE.set(key, c); return c;
+  if (isCat && pose !== "back" && pose !== "loaf" && !fat && !pose.startsWith("walk")) { put(5, 15, ["DD"]); put(17, 15, ["DD"]); put(4, 17, ["DD"]); put(18, 17, ["DD"]); }
+  if (isCat && pose.startsWith("walk") && !fat) { put(6, 11, ["DD"]); put(16, 11, ["DD"]); put(6, 13, ["D"]); put(17, 13, ["D"]); }
+  const c = richPet(grid, kind, F, eyes, mouth); CACHE.set(key, c); return c;
 }
 const ART = Object.fromEntries(Object.entries({
   bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
@@ -282,7 +337,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 55;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 56;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1247,7 +1302,10 @@ function paint() {
 }
 const WEIGHT = sprite([".KK...KK.", "KLBKKKLBK", "KBBWWWBBK", "KBBKKKBBK", ".KK...KK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
 // Short little arms, hardly more than a paw: down, to the side, up
-const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["OOKK.", "OOOfK", "KOffK", ".KKK."], ["KKKK.", "OOOfK", "OOffK", "KKKK."], ["..KK.", ".KffK", "KOffK", "OOOK.", "OOK.."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
+const armPic = (kind, high) => ARMS[kind + high] ||= (() => {
+  const rows = [["OOKK.", "OOOfK", "KOffK", ".KKK."], ["KKKK.", "OOOfK", "OOffK", "KKKK."], ["..KK.", ".KffK", "KOffK", "OOOK.", "OOK.."]][high], k = PL.k, look = { ...COLORS, ...SHADE, ...PETS[kind].colors }, at = rounder((x, y) => rows[y]?.[x] || (x < 0 && "O" === rows[y]?.[0] ? "O" : "."), k);
+  const c = sprite(Array.from({ length: rows.length * k }, (_, Y) => Array.from({ length: 5 * k }, (_, X) => at(X, Y)).join("")), { ...look, K: lineOf(look, kind) }); c.aw = 5; c.ah = rows.length; return c;
+})();
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
@@ -1264,7 +1322,7 @@ function drawCat() {
   if (cat.arms) cat.arms.forEach((level, i) => { if (level === null) return;   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
     const high = level, [x, y, gx, gy] = [[7, 14.5, 5.5, 2.2], [7.5, 11.5, 5.5, 2], [8, 8, 3.6, .8]][high],
       arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
-    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 4.5), px(y + gy - 2.5 - 22), px(9), px(5)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
+    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 4.5), px(y + gy - 2.5 - 22), px(9), px(5)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.aw), px(arm.ah)); g.restore();
   });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
     g.save(); g.translate(px(10.5), px(-13 + cat.z)); g.rotate(-.12 + cat.sweep); const bar = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(w), px(h)); };
@@ -1299,7 +1357,7 @@ function physics() {
 }
 
 /* ---------- Words and rings ---------- */
-const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const up = PETS[kind].ears ? 6 : 0, c = document.createElement("canvas"); c.width = 18; c.height = 13 + up; c.getContext("2d").drawImage(petPic(kind, "sit", "open", "smile", "up", false, false), -3, -UP + up); return c; })();
+const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const z = PL.k, up = PETS[kind].ears ? 6 : 0, c = document.createElement("canvas"); c.width = 18 * z; c.height = (13 + up) * z; c.aw = 18; c.getContext("2d").drawImage(petPic(kind, "sit", "open", "smile", "up", false, false), -3 * z, (-UP + up) * z); return c; })();
 let shown = "", nightNow = null;
 function ui() {
   const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
@@ -1320,7 +1378,7 @@ function ui() {
     b.arc.style.stroke = NEED[k].color[+dark]; b.arc.style.strokeDashoffset = b.L * (1 - s.v[k] / MAX); b.arc.style.opacity = s.v[k] < .06 ? 0 : 1;
     const verb = wake ? "Wake" : out ? "Home" : k === "fun" && pal ? "Bye" : NEED[k].verb; set(b.lab, verb); b.b.setAttribute("aria-label", `${k === "fun" ? (pal ? `Say goodbye to the ${PETS[who].name}` : `Invite a friend: ${PETS[who].name}`) : verb}. ${NEED[k].name} ${n(k)} of 5`);
     b.b.classList.toggle("need", !s.school && k === need && !s.asleep && n(k) <= 3 && !(k === "fun" && pal) || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", s.school ? k !== "study" || s.school.until > 8e15 : k === "health" && s.v.health >= MAX - .05);
-    if (b.art !== art + dark) { b.art = art + dark; const a = who ? headOf(who) : ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = a.width * (who ? 1.9 : 3) + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
+    if (b.art !== art + dark) { b.art = art + dark; const a = who ? headOf(who) : ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = (who ? a.aw * 1.9 : a.width * 3) + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
   }
 }
 

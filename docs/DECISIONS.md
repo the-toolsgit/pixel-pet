@@ -2,8 +2,7 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **More detailed pets.** He asked for options on 16 Dec 2026, "just don't make them look emboss cold and ugly": flat warm areas of color, never light and shadow along the edges. Shown: 1 same big pixels with more colors, 2 finer pixels with big shiny eyes, 3 fluffy, 4 soft without a dark outline. Prototype: `docs/designs/prototypes/pets.html?pets=1` to `4` (0 is as now). When one goes into the app, `armPic` must get the same look.
-2. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
@@ -12,6 +11,7 @@
 ## Chosen
 
 - **The look (version 50):** soft light everywhere; finer pixels with more texture only on the fireplace, the things on the mantel, the toys and the holiday decorations. The animals, the dust bunnies, the Christmas tree with its presents and the rest of the room keep the big pixels. Prototypes: `docs/designs/prototypes/soft-texture.html`, and `dense.html?k=2` to `4` for the whole room in finer pixels.
+- **The pets (version 56):** finer pixels with big shiny eyes (look 2 of `docs/designs/prototypes/pets.html?pets=1` to `4`). "If I don't like it we'll go with 1": the same big pixels with more colors. To switch, change the last number of `const PL` in `index.html` from 2 to 1. He does not want anything that looks "emboss cold and ugly".
 - **Christmas tree (version 55): Puffy.** Three soft round tiers with a dark outline like the animals, red pot, small star, 9 colored balls, three presents, no beads, no snow. Chosen from six (`docs/designs/prototypes/trees-simple.html?tree=3`). Taken back before: small pixels (50), balls and beads in big pixels (51), jagged with tiny lights (52).
 - Designs are shown on a Claude design canvas, where he can zoom, move and delete, not on a web page.
 - A web app on GitHub Pages instead of the first version, an iPhone widget that could not move fast enough (its code is in `docs/widget/`).

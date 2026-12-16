@@ -61,7 +61,7 @@ def test_poses(b):
     for pet in PETS:
         for set_ in ("", "cat.pose='walk0'", "cat.pose='eat0';cat.eyes='down'", "cat.pose='loaf';cat.eyes='shut'", "cat.pose='wave0'", "cat.pose='back'", "cat.arms=[2,2]", "cat.arms=[2,0];cat.light=true;cat.lean=.1", "cat.specs=true;book=true;cat.eyes='down'", "cat.broom=true;cat.pose='wave1'"):
             g.evaluate(f"s.pet='{pet}';" + HOLD % set_); g.wait_for_timeout(120); shot(g, shots, clip)
-    sheet("poses", shots, 10, (150, 150)); g.close()
+    sheet("poses", shots, 10, (220, 220)); g.close()
 
 def test_buttons(b):
     g = page(b); key = lambda t: g.locator("nav button", has_text=t)
