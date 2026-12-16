@@ -328,9 +328,9 @@ const hearth = () => fitted("hearth", q => bake(30, 33, dot => {
 }));
 // Presents with a lid, a bow and a pattern: red with white dots, blue with snow, green with stripes
 const GIFTS = [
-  [["..KK..KK..", ".KyGKKGyK.", "..KKyGKK..", "KKKKyGKKKK", "KxxxyGxxXK", "KDDDgGDDDK", "KXwXyGXwDK", "KXXXyGXXDK", "KwXXyGwXDK", "KKKKKKKKKK"], { K: "#4A1A2C", x: "#F4717A", X: "#E0454F", D: "#B02E45", w: "#FFE3E0", y: "#FFE08A", G: "#F2B632", g: "#C98A22" }],
-  [[".KK..KK.", "KsSKKSsK", ".KKsSKK.", "KxxsSxXK", "KDDtSDDK", "KXXsSwDK", "KwXsSXDK", "KXXsSXDK", "KKKKKKKK"], { K: "#1B2450", x: "#86A6F5", X: "#4F76DC", D: "#3553AE", w: "#DDE8FF", s: "#FFFFFF", S: "#D5DDF0", t: "#A9B4D0" }],
-  [["..KK.KK.....", ".KrRKRrK....", "KKKKrKKKKKKK", "KxxrRxxxxxXK", "KXwrRXwXwXDK", "KXwrRXwXwXDK", "KKKKKKKKKKKK"], { K: "#163F2B", x: "#8ADBA0", X: "#45B06C", D: "#2A8A50", w: "#C9F0D0", r: "#FF8A9A", R: "#E0455F" }],
+  [["..G.G..", "..GyG..", "KKKyKKK", "KxxyxXK", "KDDgDDK", "KwXyXwK", "KXXyXDK", "KKKKKKK"], { K: "#4A1A2C", x: "#F4717A", X: "#E0454F", D: "#B02E45", w: "#FFE3E0", y: "#FFE08A", G: "#F2B632", g: "#C98A22" }],
+  [[".S.S.", "..s..", "KKsKK", "KxsXK", "KDtDK", "KXsDK", "KKKKK"], { K: "#1B2450", x: "#86A6F5", X: "#4F76DC", D: "#3553AE", w: "#DDE8FF", s: "#FFFFFF", S: "#D5DDF0", t: "#A9B4D0" }],
+  [["..r.r....", "KKKrKKKKK", "KxxRxxxXK", "KXwrXwXDK", "KKKKKKKKK"], { K: "#163F2B", x: "#8ADBA0", X: "#45B06C", D: "#2A8A50", w: "#C9F0D0", r: "#FF8A9A", R: "#E0455F" }],
 ].map(([rows, c]) => sprite(rows, c));
 
 /* ---------- The cat's life ---------- */
@@ -343,7 +343,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 65;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 66;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1273,8 +1273,8 @@ function drawTree(dark) {
   BALLS.forEach(([a, b, i], n) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2 + n * 1.9), u = x0 + a, v = y0 + b; light(u + 1, v + 1, 5, rgb(hue).join(), (.1 + .42 * dim) * tw); rect(hue, u, v, 2, 2); rect(mix(hue, "#FFFFFF", .5 + tw * .3), u, v, 1, 1); });
   draw(STAR, x0 + 13, y0 + 1); light(x0 + 15.5, y0 + 3.5, 8, "255,221,120", .12 + .32 * dim * breathe);
   if (q.small) {   // no room for presents: stockings under the mantel, and two presents by the hearth
-    [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 1); draw(GIFTS[1], 26, horizon + 3.5);
-  } else if (q.key === "window") { draw(GIFTS[1], tree.x - 13.5, tree.y - 7); } else { draw(GIFTS[0], tree.x - 14.5, tree.y - 8); draw(GIFTS[2], tree.x + 1.5, tree.y - 4.5); draw(GIFTS[1], tree.x - 5.5, tree.y - 5.5); }
+    [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 3); draw(GIFTS[1], 27, horizon + 5);
+  } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 13.5, tree.y - 6); draw(GIFTS[2], tree.x + 4.5, tree.y - 3); draw(GIFTS[1], tree.x - 7, tree.y - 4); }
 }
 // Air that comes in through the open window, in short gusts with a pause between: a few faint streaks that are gone in under a second, and a leaf or two that fade soon after they are in. It all stays near the window, never as far as the fireplace. Snowflakes when it snows
 const LEAVES = [["#D98E3F", "#B56A2A"], ["#8DB35A", "#5F8A3A"], ["#C9653B", "#97432A"], ["#E0B24A", "#B5842C"]];
