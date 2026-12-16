@@ -17,7 +17,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Feed | Food, weight | Clean, Energy | Tummy ache, loses health |
 | Throw the toy | Fun | Clean, Energy, Food, weight | Worn out, loses health |
 | Friend | Fun, a little Smarts | Energy, Food and Clean, slowly | |
-| Study | Smarts | Fun, Energy | Headache, loses health |
+| Study | Smarts | Fun, Energy, Food | Not when he is worn out |
 | Wash | Clean, clears poop | Fun | |
 | Sleep | Energy | The rest, at half speed | |
 | Heal | Health | Fun | |
@@ -26,7 +26,7 @@ Energy lasts about 13 throws of the toy or study sessions, half an hour with a f
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
 
-The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6; on ordinary days, or with Holiday decorations off in Settings, there is a fireplace. It burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out.
+The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6 (`SPOTS` has the places it can stand). The fireplace burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out.
 
 The window can show the real weather, from [Open-Meteo](https://open-meteo.com/) (no key; it gets the coordinates). With no network it shows a fair sky. Tap the window for the next weather on the list.
 
@@ -44,11 +44,11 @@ Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `
 
 ## House colors
 
-`HOMES` in `index.html` holds the looks of the house. `s.home` picks one; the standard is mint.
+`HOMES` in `index.html` holds the looks of the house. They are picked in Settings; the standard is mint.
 
 ## Smarts
 
-Study teaches slowly (0.4 of a mark) and Smarts fade faster than before. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
+Study sends him to school: he puts on his backpack, leaves by the left and is back after 80 seconds (`SCHOOL`) with 0.9 of a mark (`LESSON`). Home calls him back early with a part of it. Smarts fade by a mark in about half an hour. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
 
 ## Friends
 
