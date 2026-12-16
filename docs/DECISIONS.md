@@ -2,8 +2,7 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **A more detailed look.** Fully drawn was "too different from the original". Then three options that stay pixel art were shown: 1 More texture, 2 Soft light, 3 Finer pixels (1 and 2 plus pixels of half the size). No answer yet. My advice was 3, after checking that it runs smoothly on the phone. Prototype: `docs/designs/prototypes/detail-looks.html?look=a`, `b`, `c`.
-2. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. No answer yet. My advice was 2. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
@@ -11,6 +10,9 @@
 
 ## Chosen
 
+- **The look (version 50):** soft light everywhere; finer pixels with more texture only on the fireplace, the things on the mantel, the toys, the dust bunnies and all holiday decorations. The animals and the rest of the room keep the big pixels. Prototypes: `docs/designs/prototypes/soft-texture.html`, and `dense.html?k=2` to `4` for the whole room in finer pixels.
+- **Christmas tree:** the full fir with colored balls, gold beads and a red pot. Turned down: snowy, slim with ribbon, round and cute (`docs/designs/prototypes/trees.html?tree=a` to `d`).
+- Designs are shown on a Claude design canvas, where he can zoom, move and delete, not on a web page.
 - A web app on GitHub Pages instead of the first version, an iPhone widget that could not move fast enough (its code is in `docs/widget/`).
 - Christmas tree: option B, right corner, big; the window moves to the middle and the floor lamp goes away while it stands. The fireplace must stay.
 - House colors: all palettes in Settings except Forest. **Blush is the standard.** No hardwood floors.
@@ -23,6 +25,7 @@
 ## Taste, learned the hard way
 
 - **Sound:** every sound was first too loud or too high. Rain, wind, thunder and fire are whispers; thunder has ten kinds so it is never the same crack; beeps are low and round; a tune plays once, not in a loop. No single high tones (a "drip" was heard as a whistle).
+- **Breeze and birds, first try rejected:** slow curling lines looked "weird" (it should be quick and soft, with leaves that fade), and low, plain sliding tones for birds "sound awful".
 - **Pace of movement:** calm. Activities last long enough to watch. Walking is slow unless he is excited.
 - **Pace of needs:** the owner wants things to do, often. Fun falls fast and rises slowly, Smarts fall fast, Health falls from hunger, dirt and tiredness. But he did not like it when Energy ran out quickly.
 - **Arms are tiny stubs.** Long arms were rejected three times. Dancing is swaying with the feet on the floor, not jumping.

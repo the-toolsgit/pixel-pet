@@ -7,6 +7,8 @@ Open `index.html` here (through a local server or on the live site under `docs/d
 | Christmas tree | `img/tree-window, -corner, -mantel, -front` | corner chosen, in the app |
 | House colors | `img/palette-*` | all but forest are in the app, blush is the standard |
 | Fully drawn | `img/painted-*`, `painted/scene.html` (call `render(true)` for night, `render(false)` for day: a PNG data URL) | rejected: too different |
+| Finer pixels on some things | `prototypes/soft-texture.html`, `prototypes/dense.html?k=2` to `4` | soft-texture chosen, in the app |
+| Christmas tree, second round | `prototypes/trees.html?tree=a` to `d` | a (full fir) chosen, in the app |
 | More detail, still pixels | `img/look-0..3`, `prototypes/detail-looks.html?look=a`, `b`, `c` | open |
 | Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | open |
 

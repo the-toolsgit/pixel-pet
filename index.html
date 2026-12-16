@@ -118,6 +118,37 @@ const sprite = (rows, colors = COLORS) => {
   rows.forEach((r, y) => [...r].forEach((k, x) => { if (colors[k]) { g.fillStyle = colors[k]; g.fillRect(x, y, 1, 1); } }));
   return c;
 };
+// Some things are drawn in pixels of a third of the size: the fireplace and what stands on it, the toys, the dust bunnies and all holiday decorations (see fine() and bake()).
+// dense() makes such a picture from an ordinary sprite: round outlines in place of steps, thinner lines, specks, and light from the top left in a few flat tones
+const DK = 3, FP = 1 / DK;
+const grain = (x, y, z = 0) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+function dense(img, w = img.width * DK, h = img.height * DK) {
+  if (img.hi) return img; if (img.redo) return img.redo.call ? img.redo = img.redo() : img.redo; const W0 = img.width, H0 = img.height, rw = w / W0 / DK, rh = h / H0 / DK; if (rw > .93 && rw < 1.16 && rh > .93 && rh < 1.16) { w = W0 * DK; h = H0 * DK; } w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+  const key = w + "x" + h, store = img.den ||= new Map(); if (store.has(key)) return store.get(key);
+  const P = new Uint32Array(img.getContext("2d").getImageData(0, 0, W0, H0).data.buffer), Q = new Uint32Array(w * h), lum = c => (c & 255) * .3 + (c >> 8 & 255) * .59 + (c >> 16 & 255) * .11, seen = {}, dark = c => c >>> 24 && (seen[c] ??= lum(c) < 64 && (c & 255) > (c >> 16 & 255));
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {   // each small pixel takes the color that weighs most around it
+    const u = (X + .5) * W0 / w - .5, v = (Y + .5) * H0 / h - .5, col = [], sum = []; for (let j = Math.floor(v) - 1; j < Math.floor(v) + 3; j++) for (let i = Math.floor(u) - 1; i < Math.floor(u) + 3; i++) {
+      const c = i < 0 || j < 0 || i >= W0 || j >= H0 ? 0 : P[j * W0 + i], d = (i - u) ** 2 + (j - v) ** 2, g = Math.exp(-d * (img.kind === "leaf" ? 2.1 : img.sharp || 2.7)) * (img.sharp ? 1 : c === 0xffffffff ? 1.25 : dark(c) ? 1.1 : c >>> 24 && lum(c) < 40 ? 1.7 : 1), k = col.indexOf(c); if (k < 0) { col.push(c); sum.push(g); } else sum[k] += g; }
+    Q[Y * w + X] = col[sum.indexOf(Math.max(...sum))];
+  }
+  const sx = w / W0, R = Math.max(1, Math.round(1.5 * sx)), get = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : Q[y * w + x], fill = c => c >>> 24 && !dark(c) ? 1 : 0, blur = new Float32Array(w * h), tmp = new Float32Array(w * h), n = 2 * R + 1;
+  for (let y = 0; y < h; y++) { let a = 0; for (let x = -R; x <= R; x++) a += fill(get(x, y)); for (let x = 0; x < w; x++) { tmp[y * w + x] = a / n; a += fill(get(x + R + 1, y)) - fill(get(x - R, y)); } }
+  for (let x = 0; x < w; x++) { const q = y => y < 0 || y >= h ? 0 : tmp[y * w + x]; let a = 0; for (let y = -R; y <= R; y++) a += q(y); for (let y = 0; y < h; y++) { blur[y * w + x] = a / n; a += q(y + R + 1) - q(y - R); } }
+  const b = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : blur[y * w + x], S = Math.max(1, Math.round(sx * .9)), out = new ImageData(w, h), flat = img.kind === "flat";
+  const tint = (c, to, f) => [0, 8, 16].map((s, i) => Math.round((c >> s & 255) + (to[i] - (c >> s & 255)) * f)), LIGHT = [255, 240, 205], LOW = [92, 30, 84];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = Q[y * w + x]; if (!(c >>> 24)) continue; let p = [c & 255, c >> 8 & 255, c >> 16 & 255];
+    if (dark(c)) { for (const [i, j] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const q = get(x + i, y + j); if (fill(q) && lum(q) < 235) { p = tint(c, [q & 255, q >> 8 & 255, q >> 16 & 255], j > 0 || i > 0 ? .42 : .24); break; } } }
+    else if (!flat) {
+      let l = (b(x + S, y) - b(x - S, y)) * .55 + (b(x, y + S) - b(x, y - S)) * .9; if (img.kind === "fur") l += (grain(x, Math.floor((y + x % 2) / 2), 3) - .5) * .14; if (img.kind === "fluff") l += (grain(Math.floor((x * 2 + y) / 3), Math.floor((y * 2 - x) / 3), 4) - .5) * .62; if (img.kind === "speck") { const t = grain(x, y, 8); l += t < .07 ? -.26 : t > .93 ? .24 : 0; } if (img.kind === "leaf") l += (grain(Math.floor((x + y) / 2), y, 5) - .5) * .62;
+      const white = lum(c) > 232; l += white ? -.06 : 0; if (l > .46) p = tint(c, LIGHT, .27); else if (l > .2) p = tint(c, LIGHT, .13); else if (l < -.5) p = tint(c, LOW, white ? .2 : .32); else if (l < -.22) p = tint(c, LOW, white ? .1 : .16);
+    }
+    out.data.set([...p, 255], (y * w + x) * 4);
+  }
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").putImageData(out, 0, 0); c.hi = true; store.set(key, c); return c;
+}
+// A picture drawn directly in small pixels. w and h in old pixels; paint gets dot(color, x, y, w, h) in old pixels too
+function bake(w, h, paint) { const c = document.createElement("canvas"); c.width = w * DK; c.height = h * DK; const x = c.getContext("2d"), q = v => Math.round(v * DK); paint((k, a, b, e = FP, f = FP) => { x.fillStyle = k; x.fillRect(q(a), q(b), Math.max(1, q(a + e) - q(a)), Math.max(1, q(b + f) - q(b))); }); c.hi = true; c.aw = w; c.ah = h; return c; }
 const twin = rows => rows.map(r => r + [...r].reverse().join(""));
 const HEAD = twin(["..KK.....", ".KOOK....", ".KPOOKKKK", ".KPOOODOD", "KOOOOODOD", "KOOOOOOOO", "KOOOOOOOO", "KDOOOOOOO", "KOOOOOOWW", "KDCCOOWWN", "KOCCOOWWW", ".KOOOOWWW", "..KKKOOOO"]);
 const SIT = twin(["...KOOOWW", "..KOOOWWW", "..KOOOWWW", ".KOOOOWWW", ".KOODOOWW", ".KOOOKWWK", "..KKKKKKK"]);
@@ -222,28 +253,24 @@ const ART = Object.fromEntries(Object.entries({
   read: [".BBB.BBB.", "BASABASAB", "BSSSBSSSB", "BASABASAB", "BSSSBSSSB", "BBBBBBBBB", "....B...."],
 }).map(([k, v]) => [k, sprite(v)]));
 
-// A fir in 3 tiers, 31 x 42
-const TREE = (() => {
-  const c = document.createElement("canvas"); c.width = 31; c.height = 42; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
-  dot("#8C5738", 13, 33, 5, 5); dot("#A82E56", 10, 36, 11, 2); dot("#D93A4A", 11, 38, 9, 4); dot("#A82E56", 11, 41, 9, 1);
-  for (const [top, rows, from, to] of [[21, 14, 6, 15], [12, 13, 4, 11.5], [4, 11, 1, 8]]) for (let i = 0; i < rows; i++) {
-    const w = Math.round(from + (to - from) * i / (rows - 1)) - (i % 3 === 2 ? 1 : 0), last = i === rows - 1;
-    for (let q = -w; q <= w; q++) { if (last && (q + 40) % 4 === 0) continue; dot(Math.abs(q) === w || last ? "#14532D" : q < -w * .25 ? "#37965A" : q > w * .45 ? "#1B6337" : "#27804A", 15 + q, top + i); }
-  }
-  for (const [a, b, n] of [[9, 13, 12], [6, 23, 18], [3, 32, 24]]) for (let i = 0; i <= n; i++) dot("#F6DFA0", a + i, b + Math.round(Math.sin(i / n * Math.PI) * 2.4));   // garlands
-  dot("#FFD35C", 15, 0, 1, 6); dot("#FFD35C", 13, 2, 5, 2); dot("#FFD35C", 14, 1, 3, 4);
-  return c;
-})();
 const FITTED = new Map(), fitted = (what, make) => { const k = what + home().name; if (!FITTED.has(k)) FITTED.set(k, make(home())); return FITTED.get(k); };
-const hearth = () => fitted("hearth", q => {   // 30 x 33: a mantel, bricks and the dark opening
-  const c = document.createElement("canvas"); c.width = 30; c.height = 33; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
-  dot(q.brick[0], 2, 3, 26, 27); for (let j = 0; j < 9; j++) for (let i = -1; i < 6; i++) { const a = Math.max(2, 2 + i * 5 + (j % 2) * 2), b = Math.min(28, 2 + i * 5 + (j % 2) * 2 + 4); if (b > a) dot(q.brick.slice(1)[(i * 2 + j * 5 + 9) % 3], a, 4 + j * 3, b - a, 2); }
-  dot(q.wood[0], 0, 1, 30, 3); dot(q.wood[1], 0, 1, 30, 1); dot(q.wood[2], 1, 4, 28, 1);
-  dot(mix(q.brick[2], "#2A1410", .45), 6, 13, 18, 17); dot("#1C1216", 8, 15, 14, 15); dot("#1C1216", 9, 14, 12, 1); dot(q.stone[0], 0, 30, 30, 3); dot(q.stone[1], 0, 30, 30, 1);
-  return c;
-});
-const BULBS = [[12, 10], [18, 9], [15, 18], [10, 19], [21, 19], [8, 27], [14, 28], [20, 27], [24, 30], [5, 33], [11, 33], [18, 34], [25, 33]], HUES = ["#FF5A5F", "#FFD35C", "#5FB2EE", "#FF9DBB", "#8FE3A5"];
-const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX", "XXXGXXX"], [".S.S.", "..S..", "BBSBB", "BBSBB", "SSSSS", "BBSBB"], ["...G.G...", "....G....", "JJJJGJJJJ", "GGGGGGGGG", "JJJJGJJJJ"]].map(sprite);
+const hearth = () => fitted("hearth", q => bake(30, 33, dot => {
+  const lit = (c, f) => mix(c, "#FFF6E0", f), low = (c, f) => mix(c, "#3A1B2E", f);
+  dot(low(q.brick[0], .12), 2, 3, 26, 27);
+  for (let j = 0; j < 9; j++) for (let i = -1; i < 6; i++) {
+    const a = Math.max(2, 2 + i * 5 + (j % 2) * 2), b = Math.min(28, 2 + i * 5 + (j % 2) * 2 + 4), y = 4 + j * 3; if (b <= a) continue; const c = q.brick.slice(1)[(i * 2 + j * 5 + 9) % 3], e = y + 2 + FP;
+    dot(c, a, y, b - a, 2 + FP); dot(lit(c, .4), a, y, b - a, FP); dot(lit(c, .22), a, y, FP, 2); dot(low(c, .24), a, e - FP, b - a, FP); dot(low(c, .16), b - FP, y + FP, FP, 2 - FP);
+    for (const [u, v] of [[a, y], [b - FP, y], [a, e - FP], [b - FP, e - FP]]) if (grain(u, v, 2) > .35) dot(low(q.brick[0], .12), u, v); for (let k = 0; k < DK * 2; k++) { const u = a + FP + grain(k, i * 7 + j, 4) * (b - a - 3 * FP), v = y + FP + grain(k, i * 3 + j, 6) * (2 - 2 * FP); dot(k % 2 ? low(c, .1) : lit(c, .16), u, v); }
+  }
+  const [m, hi, lo] = q.wood; dot(m, 0, 1, 30, 3); dot(hi, 0, 1, 30, 1); dot(lit(hi, .3), FP, 1, 30 - 2 * FP, FP); dot(low(m, .2), 0, 2, 30, FP); dot(low(m, .22), FP, 4 - FP, 30 - 2 * FP, FP); dot(lo, 1, 4, 28, 1); dot(low(lo, .3), 1 + FP, 5 - FP, 28 - 2 * FP, FP);
+  for (let i = 0; i < 16; i++) { const u = grain(i, 3) * 27, v = 2 + FP + Math.floor(grain(i, 8) * (2 * DK - 2)) * FP; dot(i % 3 ? low(m, .12) : lit(m, .14), u, v, 1 + grain(i, 5) * 2.4, FP); }
+  dot(low(q.brick[0], .34), 2, 5, 26, FP * 2);   // the mantel's shadow on the bricks
+  const rim = mix(q.brick[2], "#2A1410", .45); dot(rim, 6, 13, 18, 17); dot(lit(rim, .22), 6, 13, 18, FP); dot(lit(rim, .12), 6, 13, FP, 17); dot(low(rim, .4), 24 - FP, 13, FP, 17); for (let i = 1; i < 6; i++) { dot(low(rim, .3), 6, 13 + i * 3, 2, FP); dot(low(rim, .3), 22, 13 + i * 3, 2, FP); } for (let i = 1; i < 6; i++) dot(low(rim, .3), 6 + i * 3, 13, FP, 1);
+  for (let y = 14; y < 30; y += FP) { const cut = Math.max(0, 1.6 - Math.sqrt(Math.max(0, 1.6 ** 2 - Math.max(0, 15.6 - y) ** 2))); dot("#1C1216", 8 + cut, y, 14 - 2 * cut, FP); }
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) dot("#2A1A1E", 8.5 + i * 3.4 + j % 2 * 1.4, 16 + j * 2.4, 2.4, FP);
+  const [sa, sb] = q.stone; dot(sa, 0, 30, 30, 3); dot(sb, FP, 30, 30 - 2 * FP, 1); dot(lit(sb, .4), FP, 30, 30 - 2 * FP, FP); dot(low(sa, .25), 0, 33 - FP, 30, FP); for (let i = 0; i < 26; i++) dot(i % 2 ? low(sa, .14) : lit(sa, .14), grain(i, 1) * 29, 31 + grain(i, 2) * 1.6, FP * (1 + i % 3), FP); dot(low(sa, .22), 10, 31, FP, 2); dot(low(sa, .22), 20, 31, FP, 2);
+}));
+const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX", "XXXGXXX"], [".S.S.", "..S..", "BBSBB", "BBSBB", "SSSSS", "BBSBB"], ["...G.G...", "....G....", "JJJJGJJJJ", "GGGGGGGGG", "JJJJGJJJJ"]].map(q => sprite(q));
 
 /* ---------- The cat's life ---------- */
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
@@ -255,7 +282,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 49;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 50;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -423,17 +450,30 @@ function ambience(w) {
   // the fire: a low murmur and small crackles, sometimes 3 or 4 close together
   air.fire.gain.setTargetAtTime(heat * .05 * soft, t, .5);
   if (heat > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), heat * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
-  if (soft && T > birdAt && birdsOut()) { birdAt = T + (Math.random() < .35 ? rnd(.6, 1.2) : rnd(3, 8)); chirp(); }   // sometimes another one answers
+  if (soft && T > birdAt && birdsOut()) { birdAt = T + (Math.random() < .25 ? rnd(1.2, 2) : rnd(4.5, 11)); chirp(); }   // sometimes another one answers
   air.rain.gain.setTargetAtTime(w.rain * .011 * soft, t, .8); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .012 * gust * soft, t, .9); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
 }
-// Birds in the garden, heard through the open window by day when there is no rain, storm or strong wind. Soft, low for a bird, and always short slides, never one held tone
-const BIRDS = [[[1500, 1900, .06], [1500, 1900, .06], [1500, 1850, .07]], [[1800, 1350, .09], [0, 0, .05], [1800, 1350, .09]], [[1250, 1600, .05], [1600, 1300, .05], [1300, 1650, .05], [1650, 1250, .08]], [[1400, 1750, .1], [0, 0, .09], [1650, 1300, .12]], [[1700, 1500, .035], [1700, 1500, .035], [1700, 1500, .035], [1700, 1500, .035], [1600, 1200, .09]]];
-let birdAt = 0;
+// Birds in the garden, heard through the open window by day when there is no rain, storm or strong wind. They are some way off: each note is a short bent whistle that swells and fades, no two alike, with the echo of a garden around it.
+// A song is a list of [pause before it, length, pitches it bends through in kHz, strength]
+const BIRDS = {
+  finch: () => Array.from({ length: pick([4, 5, 6]) }, () => [rnd(.05, .12), rnd(.07, .12), pick([[2.9, 3.8, 3.2], [3.7, 2.9, 3.3], [3.1, 3.5, 2.7], [2.6, 3.4]]), rnd(.6, 1)]),
+  sparrow: () => Array.from({ length: pick([2, 3]) }, () => [rnd(.16, .3), rnd(.06, .09), [2.8, 3.9, 3.3], rnd(.7, 1)]),
+  trill: () => { const n = pick([7, 9, 11]); return [[0, .1, [2.7, 3.2, 3], .6], ...Array.from({ length: n }, (_, i) => [.032, .05, [3.9, 3], Math.sin((i + 1) / (n + 1) * Math.PI) * .8 + .15])]; },
+  thrush: () => [[0, .17, [2.3, 2.6, 2.45], .8], [.06, .14, [2.9, 2.7, 3], .9], [.05, .2, [2.5, 2.2, 2.4], .8], [.09, .06, [3.2, 4, 3.4], .5], [.03, .06, [3.5, 3], .45]],
+};
+let birdAt = 0, garden = null;
 const birdsOut = () => lift > .5 && !!sky && sky.up > -3 && !weather.storm && weather.rain < .1 && weather.wind < 25;
-function chirp() {
-  const song = pick(BIRDS), k = rnd(.85, 1.12), v = audio.createGain(), side = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain(); let t = audio.currentTime + .03;
-  if (side.pan) side.pan.value = rnd(-.1, .6); v.gain.value = .004 * rnd(.45, 1) * loudness(s.air) * (s.asleep ? .6 : 1); v.connect(filter("lowpass", 2200)).connect(side).connect(audio.destination);
-  for (const [from, to, d] of song) { if (from) { const o = audio.createOscillator(), e = audio.createGain(); o.type = "sine"; o.frequency.setValueAtTime(from * k, t); o.frequency.linearRampToValueAtTime(to * k, t + d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + d * .35); e.gain.linearRampToValueAtTime(0, t + d); o.connect(e).connect(v); o.start(t); o.stop(t + d + .01); } t += d + .035; }
+function chirp(kind) {
+  if (garden?.context !== audio) {   // the echo: noise that dies away in a second
+    const n = audio.sampleRate, b = audio.createBuffer(2, n, n); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let soft = 0; for (let i = 0; i < n; i++) { soft += (Math.random() * 2 - 1 - soft) * .55; d[i] = i < n * .012 ? 0 : soft * Math.exp(-i / n * 6.5); } } garden = audio.createConvolver(); garden.buffer = b; garden.connect(audio.destination);
+  }
+  const song = BIRDS[kind || pick(Object.keys(BIRDS))](), key = rnd(.9, 1.08), loud = .0052 * rnd(.6, 1) * (song.length > 7 ? 1.9 : song.length > 3 && song[0][1] < .13 ? 1.5 : 1) * loudness(s.air) * (s.asleep ? .6 : 1), out = audio.createGain(), near = audio.createGain(), far = audio.createGain(), side = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain(); let t = audio.currentTime + .05;
+  if (side.pan) side.pan.value = rnd(-.5, .7); near.gain.value = .4; far.gain.value = 1.1; out.connect(filter("lowpass", 4200)).connect(side); side.connect(near).connect(audio.destination); side.connect(far).connect(garden);
+  for (const [rest, d, bend, strong] of song) {
+    t += rest; const o = audio.createOscillator(), e = audio.createGain(), pitch = new Float32Array(32), swell = new Float32Array(32), off = rnd(.97, 1.03), shiver = d > .12 ? rnd(.012, .022) : 0;
+    for (let i = 0; i < 32; i++) { const u = i / 31, at = u * (bend.length - 1), k = Math.min(bend.length - 2, Math.floor(at)), f = at - k, m = f * f * (3 - 2 * f); pitch[i] = (bend[k] + (bend[k + 1] - bend[k]) * m) * 1000 * key * off * (1 + shiver * Math.sin(u * d * 28 * 6.283)); swell[i] = Math.sin(Math.PI * u ** .75) ** 2 * strong * loud; }
+    o.frequency.setValueCurveAtTime(pitch, t, d); e.gain.setValueAtTime(0, t - .001); e.gain.setValueCurveAtTime(swell, t, d); o.connect(e).connect(out); o.start(t); o.stop(t + d); t += d;
+  }
 }
 function crackle(t, loud) {
   const o = audio.createBufferSource(), f = filter("bandpass", rnd(1100, 3800)), v = audio.createGain(), len = rnd(.006, .032); o.buffer = air.snap; f.Q.value = 1.4;
@@ -472,7 +512,7 @@ function play(name) {
 }
 
 /* ---------- The room: W wide, H tall, in art pixels ---------- */
-const room = $("room"), g = room.getContext("2d"), W = 76;
+const room = $("room"), g = room.getContext("2d"), W = 76, raw = g.drawImage.bind(g); g.drawImage = (img, x, y, w, h) => raw(img.fine ? dense(img, w / unit * DK, h / unit * DK) : img, x, y, w, h);
 let H = 110, unit = 5, horizon = 60;
 const floorY = f => horizon + 8 + (H - horizon - 12) * f, spot = () => [rnd(16, W - 16), floorY(rnd(.15, .85))];
 const me = { x: 34, y: 80, z: 0, flip: false, pose: "sit", eyes: "open", mouth: "calm", tail: "up", shake: 0 };
@@ -906,6 +946,16 @@ const heartOf = (a, b, c) => sprite(["..aa...aa..", ".abba.aaaa.", "abbaaaaaaaa"
 const LOVE = { red: heartOf("#E8405E", "#FFB0BE", "#B5264A"), pink: heartOf("#FF9DBB", "#FFE3EC", "#E0708F"), roses: sprite(["..RR...RR..", ".RXXR.RXXR.", ".RXRR.RRXR.", "..RRRXXRR..", "...JRXXRJ..", "..J.JRRJ.J.", "...JJ.JJ...", "....JJJ....", "...AAAAA...", "...AWAAA...", "....AAA....", "....AAA....", "...AAAAA..."], { R: "#C92A48", X: "#F0607A", J: "#3B8A3F", A: "#BFE1F2", W: "#FFFFFF" }),
   box: sprite(["..RRR...RRR..", ".RHHHR.RHHHR.", "RHFHHHRHHHFHR", "RHHHFHHHFHHHR", "RHFHHHWHHHFHR", ".RHHHFHHFHHR.", "..RHHHHHHHR..", "...RHHFHHR...", "....RHHHR....", ".....RRR....."], { R: "#C92A48", H: "#FFD9E2", F: "#7A4A30", W: "#F7D9A8" }) };
 const balloons = [{ x: 70.5, top: -33, k: .95, art: "red" }, { x: 64.5, top: -26, k: .8, art: "pink" }], balloonAt = q => [q.x + Math.sin(T * .8 + q.x) * .9 + tug * Math.sin(T * 9) * 1.2, horizon + q.top + Math.sin(T * 1.1 + q.x) * .7 - tug * 3]; let tug = 0;
+const fine = (img, kind = "speck") => { img.fine = true; img.kind ||= kind; return img; };
+for (const k of ["ball", "bone", "shoe", "honey", "carrot", "bell", "santa", "witch", "party", "bunnyEars", "blossoms", "pumpkin", "pumpkinN", "spider", "bat0", "bat1"]) fine(ART[k]); for (const q of [...Object.values(LOVE), ...GIFTS]) fine(q); for (const q of DUST) fine(q, "fluff");
+for (const k of ["spider", "bat0", "bat1"]) { ART[k].kind = "flat"; ART[k].sharp = 4; } LOVE.box.sharp = 5;
+const HEARTY = bake(5.4, 5, dot => { for (let y = 0; y < 5; y += FP) for (let x = 0; x < 5.4; x += FP) { const u = (x + FP / 2 - 2.7) / 2.25, v = -(y + FP / 2 - 2.15) / 2.1, q = (u * u + v * v - .9) ** 3 - u * u * v ** 3; if (q > 0) continue; dot(u < -.3 && v > .3 && u > -.8 ? "#FFC2C9" : grain(x, y) > .93 ? "#F2909C" : u - v * 1.1 > .62 ? "#C24A62" : "#E4687A", x, y); } });
+// a round ball of fluff with the same ears and eyes
+DUST.forEach((img, i) => { img.redo = bake(9, 8, dot => { const G = "#BDB6CB", L = "#E3DFEC", D = "#8F87A3";
+  for (const [cx, s] of [[2.6, -1], [5.9, 1]]) for (let y = 0; y < 3; y += FP) for (let x = cx - 1.1; x < cx + 1.1; x += FP) { const u = Math.abs(x + FP / 2 - cx - s * (1.4 - y) * .22); if (u < .78 * Math.sqrt(Math.max(0, 1 - ((y - 2.3) / 2.3) ** 2))) dot(u < .3 && y > .7 ? "#E9BFD0" : s > 0 ? G : L, x, y); }
+  for (let y = 1.5; y < 8; y += FP) for (let x = 0; x < 9; x += FP) { const u = x + FP / 2 - 4.45, v = (y + FP / 2 - 4.95) * 1.28, a = Math.atan2(v, u), q = Math.hypot(u, v), edge = 4 + (grain(Math.floor(a * 7), 3) - .5) * .85; if (q > edge) continue; const tuft = grain(Math.floor(a * 6 + q * 1.4), Math.floor(q * 2.2), 5), l = (-u * .5 - v * .8) / 4 + (tuft - .5) * .75; dot(l > .42 ? "#F2EFF7" : l > .16 ? L : l < -.62 ? "#776F8D" : l < -.34 ? D : l < -.12 ? "#A9A1BA" : G, x, y); }
+  for (const x of [2.25, 5.35]) if (i) dot("#14213D", x, 5.1, 1, FP); else { dot("#14213D", x, 4, 1, 1.4); dot("#FFFFFF", x + 1 - FP, 4); } }); });
+const GRIN = ["#FFB42E", "#FFF0A0"].map(c => { const rows = Array.from({ length: 12 }, () => Array(14).fill(".")); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) for (let i = 0; i < w; i++) rows[b][a + i] = "x"; return fine(sprite(rows.map(r => r.join("")), { x: c }), "flat"); });
 function drawLove() {
   tug = Math.max(0, tug - dt * .7); const ax = 68, ay = horizon + 7; shade(ax, ay, 8);
   for (const q of balloons) { const [x, y] = balloonAt(q), h = 10.5 * q.k; g.strokeStyle = mix("#B58A94", "#8C7A96", dim); g.lineWidth = Math.max(1, unit * .25); g.beginPath(); g.moveTo(px(x), px(y + h)); g.quadraticCurveTo(px(x + 1.5), px((y + h + ay) / 2), px(ax), px(ay - 2)); g.stroke(); draw(LOVE[q.art], x - 5.5 * q.k, y, q.k); }
@@ -914,7 +964,7 @@ function drawLove() {
 // Easter: a basket by the hearth and 6 painted eggs in the room. A tap finds one, and he looks for them too. When all are found a chick comes out, and later they are hidden again
 const EGG = [["..1..", ".111.", "22222", "11111", "33333", ".111."], ["..1..", ".121.", "11111", "21212", "11111", ".111."], ["..1..", ".111.", "12121", "21212", "11111", ".111."]], EGG_HUES = [["#FF9DBB", "#FFFFFF", "#FFE08A"], ["#8FD3FF", "#FFFFFF", "#FFC6DC"], ["#FFD968", "#FF9DBB", "#FFFFFF"], ["#B79BFF", "#FFF0A8", "#FFFFFF"], ["#8FE3A5", "#FFFFFF", "#FFC94A"], ["#FFB08A", "#FFF6DC", "#B79BFF"]];
 const EGGS = EGG_HUES.map(([a, b, c], i) => ({ art: sprite(EGG[i % 3], { 1: a, 2: b, 3: c }), got: false })), BASKET = sprite(["....HHHHHHH....", "...H.......H...", "..H.........H..", "..H.........H..", "JJJJJJJJJJJJJJJ", "HFHFHFHFHFHFHFH", "FHFHFHFHFHFHFHF", "HFHFHFHFHFHFHFH", ".HFHFHFHFHFHFH.", ".FHFHFHFHFHFHF.", "..HHHHHHHHHHH.."], { ...COLORS, H: "#D9A06F", F: "#B37A4A", J: "#7CC66A" }), CHICK = sprite(["..GGG..", ".GGGGG.", "GIGGGIG", "GGGOGGG", "GGGGGGG", ".GGGGG."], { G: "#FFD84A", I: "#14213D", O: "#F58A2C" });
-const basket = { x: 7.5 }, eggAt = i => [[winX() + 5, winY() + 25.4], [34.5, horizon + 9], [71, floorY(.34)], [6, floorY(.6)], [57, floorY(.94)], [25, floorY(.97)]][i]; let chickAt = -9, hideAt = 0;
+EGGS.forEach((e, n) => { fine(e.art); e.art.redo = () => bake(5, 6, dot => { const rows = EGG[n % 3], c = { 1: EGG_HUES[n][0], 2: EGG_HUES[n][1], 3: EGG_HUES[n][2], ".": EGG_HUES[n][0] }; for (let y = 0; y < 6; y += FP) for (let x = 0; x < 5; x += FP) { const u = x + FP / 2 - 2.5, v = y + FP / 2 - 3.3, q = Math.hypot(u / (2.4 + Math.min(0, v) * .17), v / (v < 0 ? 3.2 : 2.65)); if (q > 1) continue; const k = c[rows[Math.min(5, Math.floor(y))][Math.min(4, Math.floor(x))]], l = -u * .55 - v * .5; dot(q > .84 && l < 0 ? mix(k, "#7A3A6A", .3) : l < -1.2 ? mix(k, "#7A3A6A", .15) : l > 1 && q < .72 ? mix(k, "#FFFFFF", .6) : grain(x, y, n) > .93 ? mix(k, "#7A3A6A", .16) : k, x, y); } }); }); for (const q of [BASKET, CHICK]) fine(q); const basket = { x: 7.5 }, eggAt = i => [[winX() + 5, winY() + 25.4], [34.5, horizon + 9], [71, floorY(.34)], [6, floorY(.6)], [57, floorY(.94)], [25, floorY(.97)]][i]; let chickAt = -9, hideAt = 0;
 function findEgg(i) {
   const q = EGGS[i], [x, y] = eggAt(i); q.got = true; bit("star", x, y - 6, { vy: -9, life: 1.1 }); bit("puff", x, y - 3, { life: .5 }); play("pet"); if (s.v.fun < 4) add("fun", .1);
   if (EGGS.every(e => e.got)) { chickAt = T; hideAt = T + 45; say("All found!", mood()[1]); play("love"); } else say(`${EGGS.filter(e => e.got).length} of ${EGGS.length} eggs`, mood()[1]);
@@ -985,8 +1035,19 @@ room.addEventListener("pointerup", letGo); room.addEventListener("pointercancel"
 
 /* ---------- Draw ---------- */
 const px = v => Math.round(v * unit), rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y)); };
-const draw = (c, x, y, k = 1, flip) => { const w = px(c.width * k), h = px(c.height * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
-const shade = (x, y, w) => { g.fillStyle = "rgba(20,33,61,.16)"; g.beginPath(); g.ellipse(px(x), px(y), w / 2 * unit, w / 9 * unit, 0, 0, 7); g.fill(); };
+const draw = (c, x, y, k = 1, flip) => { const w = px((c.aw || c.width) * k), h = px((c.ah || c.height) * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
+const disc = (c, x, y, r, f = 1) => { for (let j = -Math.ceil(r * f * DK); j <= r * f * DK; j++) { const q = 1 - ((j + .5) * FP / r / f) ** 2; if (q > 0) { const a = Math.sqrt(q) * r; rect(c, x - a, y + j * FP, 2 * a, FP); } } };   // a round thing in small pixels
+const PLANT = sprite(["..GG..", "..GG..", "JJGGJJ", "JJGGJJ", "JJGGJJ", ".TTTT.", ".TTTT.", ".TTTT."], { G: "#4FA557", J: "#3B8A3F", T: "#C0563F" }), SOCK = sprite(["SSSS..", "SSSS..", "XXXX..", "XXXX..", "XXXXXS", "XXXXXS", ".XXXXS"], { S: "#FFFFFF", X: "#D93A4A" });
+PLANT.fine = SOCK.fine = true; PLANT.kind = SOCK.kind = "speck";
+const shade = (x, y, w) => { const k = dim * heat, lean = clamp((x - fire.x) / 40, 0, 1) * k * w * .3; g.globalAlpha = .75; g.imageSmoothingEnabled = true; raw(glowOf("26,12,38"), px(x - w * .62 + lean), px(y - w * .16), px(w * 1.24 + lean), px(w * .34)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
+const STAGE = new Map();   // soft light on the wall and the floor: painted once for the day and once for the night
+function stage(dim) {
+  const key = [dim, room.width, room.height].join(); if (STAGE.has(key)) return STAGE.get(key); if (STAGE.size > 6) STAGE.clear(); const c = document.createElement("canvas"); c.width = room.width; c.height = room.height; const x = c.getContext("2d"), at = (a, b) => a + (b - a) * dim;
+  const q = x.createLinearGradient(0, 0, 0, px(horizon)); q.addColorStop(0, `rgba(${at(150, 8)},${at(80, 5)},${at(140, 26)},${at(.13, .38)})`); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(0, 0, c.width, px(horizon));
+  const f = x.createLinearGradient(0, px(horizon), 0, c.height); f.addColorStop(0, `rgba(${at(110, 18)},${at(40, 8)},${at(66, 28)},${at(.24, .46)})`); f.addColorStop(.18, "rgba(60,24,50,.05)"); f.addColorStop(1, "rgba(60,24,50,0)"); x.fillStyle = f; x.fillRect(0, px(horizon), c.width, c.height);
+  for (const [x0, x1] of [[0, 16], [W, W - 16]]) for (let b = 0; b < H; b += 2) { const k = Math.min(1, (H - 4 - b) / 34); if (k <= 0) break; const e = x.createLinearGradient(px(x0), 0, px(x1), 0); e.addColorStop(0, `rgba(${at(120, 8)},${at(50, 5)},${at(90, 26)},${at(.1, .34) * k})`); e.addColorStop(1, "rgba(60,24,50,0)"); x.fillStyle = e; x.fillRect(Math.min(px(x0), px(x1)), px(b), px(16), px(b + 2) - px(b)); }
+  STAGE.set(key, c); return c;
+}
 const rgb = h => h[0] !== "#" ? h.match(/\d+/g).map(Number) : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), MIXED = new Map();
 const mix = (a, b, f) => { f = Math.round(clamp(f, 0, 1) * 64); if (!f) return a; if (f === 64) return b; const k = a + b + f; if (!MIXED.has(k)) { const p = rgb(a), q = rgb(b); MIXED.set(k, `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f / 64))})`); } return MIXED.get(k); };
 // Each color of light is drawn once, small, and then only stretched: cheap enough for 60 frames a second
@@ -1047,47 +1108,80 @@ function drawHearth(dark) {
   const x = fire.x - 15, y = horizon - 27, f = heat, beat = Math.floor(T * 11), n2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
   shade(fire.x, horizon + 6, 34); draw(hearth(), x, y); if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
   if (f > .02) { light(fire.x, horizon - 1, 12, "255,120,40", f * .8); rect("#4A1B14", x + 8, y + 15, 14, 15 * f); }
-  rect("#6B4130", x + 9, y + 27, 12, 2); rect("#8A5638", x + 10, y + 25.4, 10, 1.8); rect("#C98B5E", x + 9, y + 27.3, 1.4, 1.4); rect("#C98B5E", x + 19, y + 25.6, 1.4, 1.4);
-  if (f > .02) for (let q = 0; q < 4; q++) for (let i = q; i < 12 - q; i++) { const mid = 1 - Math.abs(i - 5.5) / 6.5, h = (12 * mid + 1) * (1 - q * .23) * (.6 + .4 * n2(i + q * 3, beat)) * f; if (h > 1) rect(FLAME[q], x + 9 + i, y + 27 - Math.round(h), 1, Math.round(h)); }
+  for (const [a, b, l, c] of [[9, 27, 12, "#6B4130"], [10, 25.3, 10, "#8A5638"]]) { const hi = mix(c, "#FFE2B8", .25), lo = mix(c, "#1C0E10", .35); rect(c, x + a, y + b, l, 1.9); rect(hi, x + a, y + b, l, FP); rect(lo, x + a, y + b + 1.9 - FP, l, FP); for (let i = 0; i < 9; i++) rect(i % 2 ? lo : hi, x + a + 1.5 + grain(i, b) * (l - 4), y + b + .4 + grain(i, a) * 1, 1 + grain(i, 4), FP); }
+  for (const [a, b] of [[9.7, 28], [19.6, 26.3]]) { disc("#A86C45", x + a, y + b, .95); disc("#D9A06F", x + a, y + b, .65); disc("#B67C50", x + a, y + b, .28); }
+  if (f > .02) for (let q = 0; q < 4; q++) for (let i = q * 1.1; i < 12 - q * 1.1; i += FP) { const mid = Math.max(0, 1 - Math.abs(i - 6) / 6.6), at = i * .8 + q * 3, k = Math.floor(at), e = at - k, s1 = e * e * (3 - 2 * e), sway = n2(k, beat) * (1 - s1) + n2(k + 1, beat) * s1, h = (12 * mid ** .9 + 1) * (1 - q * .23) * (.56 + .44 * sway) * f + Math.sin(i * 2.6 + T * 8 + q) * .55 * mid; if (h > .6) rect(FLAME[q], x + 9 + i, y + 27 - h, FP, h); }
   if (f > .5 && Math.random() < dt * 3) bits.push({ art: "spark", x: fire.x + rnd(-4, 4), y: horizon - 8, vx: rnd(-2, 2), vy: -9, g: 0, life: .8, age: 0 });
   // on the mantel: a clock with the real time, a plant and a candle
   const cx = fire.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
-  g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
-  if (holiday(Date.now()) === "love") draw(LOVE.roses, x - .2, y - 11.6, .97); else { rect("#C0563F", x + 3, y - 2.5, 4, 3.5); rect("#3B8A3F", x + 2, y - 5, 2, 2.6); rect("#4FA557", x + 4, y - 7, 2, 4.6); rect("#3B8A3F", x + 6, y - 5.4, 2, 2.6); }
-  rect("#FFF4E3", x + 24, y - 4, 2, 5); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
+  for (let i = 0; i < 12; i += DK > 2 ? 1 : 3) rect(i % 3 ? "#B9A088" : "#6B4130", cx - FP / 2 + Math.sin(i / 6 * Math.PI) * 3.2, cy - FP / 2 - Math.cos(i / 6 * Math.PI) * 3.2, FP, FP); g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
+  if (holiday(Date.now()) === "love") draw(LOVE.roses, x - .2, y - 11.6, .97); else draw(PLANT, x + 2, y - 7);
+  rect("#FFF4E3", x + 24, y - 4, 2, 5); rect("#E8D3BC", x + 26 - FP, y - 4 + FP, FP, 5 - FP); rect("#FFFFFF", x + 24, y - 4, FP * 2, FP * 4); rect("#5A4038", x + 25 - FP / 2, y - 4.6, FP, .6); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); { const u = y - 5.2 + n2(1, beat) * .2; disc("#FFB43A", x + 25, u, .62, 1.25); rect("#FFB43A", x + 25 - FP / 2, u - 1.2, FP, .7); disc("#FFF0B0", x + 25, u + .2, .33); } }
 }
 // Where the tree stands. k: its size, dy: how far its foot is below the edge of the wall. win and lamp move the window and the lamp
+ART.ball.redo = bake(8, 8, dot => { for (let y = 0; y < 8; y += FP) for (let x = 0; x < 8; x += FP) { const u = x + FP / 2 - 4, v = y + FP / 2 - 4, q = Math.hypot(u, v); if (q > 4) continue; const a = u * .5 + v * .87, b = u * .87 - v * .5, k = (((a + b * b * .09) / 1.75 + 9.2) % 1), l = -u * .5 - v * .8; dot(q > 3.7 && l < .5 ? "#A82E56" : k < .24 ? "#A82E56" : k < .42 && l > -1 ? "#F0789A" : l > 2.5 ? "#FFB7CB" : l > 1.3 ? "#F0789A" : l < -2.3 ? "#C23F69" : "#E0527C", x, y); } });
 const SPOTS = {
   window: { key: "window", name: "Under the window", x: 66, dy: 7, k: .66 }, corner: { key: "corner", name: "Right corner", x: 61.5, dy: 7, k: .92, win: 33.5, lamp: null },
   mantel: { key: "mantel", name: "On the mantel", x: 7, dy: -26.6, k: .36, small: true }, front: { key: "front", name: "Front left", x: 14.5, dy: null, k: .96 },
 };
+const STAR = bake(8, 8, dot => { for (let y = 0; y < 8; y += FP) for (let x = 0; x < 8; x += FP) { const u = x + FP / 2 - 4, v = y + FP / 2 - 4.2, a = Math.atan2(u, -v), m = ((a / (Math.PI * 2 / 5) % 1) + 1) % 1, q = Math.abs(m - .5) * 2, far = Math.hypot(u, v); if (far < 1.75 + 2.1 * q ** 1.7) dot(far < 1 ? "#FFF3B8" : u + v < 0 ? "#FFE07A" : "#F5B93C", x, y); } });
+// The Christmas tree, 30 x 40, drawn in small pixels. tiers: [top, foot, half width], from the top down
+const GREEN = ["#0E3B30", "#15523B", "#1F6E48", "#2F8C57", "#52AD69", "#86D08A"], FIR = { tiers: [[3, 10.5, 5], [6.5, 16, 7.8], [11, 22, 10.2], [16.5, 28.2, 12.3], [22.5, 34, 14]], lobes: 1.15, dip: 1.5, sag: 1.5, ball: 1.05 };
+// the foot of a tier at u, -1 to 1 from its middle: it hangs at the sides and ends in little boughs
+const footOf = (q, [top, foot, half], a) => { const u = a / half; return foot - q.sag * (1 - u * u) * .2 + q.sag * Math.abs(u) ** 2 * .55 - q.dip * (1 - Math.abs(Math.sin((a * q.lobes / 2 + .25 * (foot % 3)) * Math.PI / 1.6)) ** .7) * .9; };
+const widthAt = (q, [top, foot, half], y) => { const f = clamp((y - top) / (foot - top), 0, 1); return half * (f ** .86 * .97 + .03); };
+const treePic = q => bake(30, 40, dot => {
+  const inTier = (n, a, y) => { const h = q.tiers[n]; return y >= h[0] && Math.abs(a) <= widthAt(q, h, y) && y <= footOf(q, h, a); }, N = q.tiers.length;
+  // trunk and pot
+  const C = 15, mixes = (c, f, to = "#3A1230") => mix(c, to, f); for (let y = 33; y < 36; y += FP) for (let x = C - 1.4; x < C + 1.4; x += FP) dot(x < C - .5 ? "#9A6541" : x > C + .7 ? "#5E3822" : "#7C4B2E", x, y);
+  const POT = ["#D93A4A", 5.2, 4];
+  for (let y = 35; y < 40; y += FP) { const f = (y - 35) / 5, rim = y < 36.3, w = rim ? POT[1] + .5 : POT[1] + (POT[2] - POT[1]) * f; for (let x = C - w; x < C + w - FP / 2; x += FP) { const u = (x - C) / w; let c = u < -.55 ? mix(POT[0], "#FFF0D8", .26) : u > .62 ? mixes(POT[0], .34) : u > .25 ? mixes(POT[0], .16) : POT[0];
+    if (rim) c = y < 35 + FP ? mix(c, "#FFF0D8", .35) : y > 36.3 - FP * 1.5 ? mixes(c, .35) : c; else if (y < 36.3 + FP * 2) c = mixes(c, .3); if (!rim && y > 37.4 && y < 38.1) c = u > .5 ? "#D99E36" : "#FFD46A"; dot(c, x, y); } }
+  for (let y = 2; y < 37; y += FP) for (let x = 0; x < 30; x += FP) {
+    const a = x + FP / 2 - C, v = y + FP / 2; let n = 0; while (n < N && !inTier(n, a, v)) n++; if (n === N) continue;
+    const h = q.tiers[n], foot = footOf(q, h, a), low = foot - v, u = a / h[2], side = a < 0 ? -1 : 1; let l = .46 - u * .2;
+    l += low < .55 ? .2 : low < 1.3 ? .12 : 0; if (n) { const over = v - footOf(q, q.tiers[n - 1], a); if (Math.abs(a) < q.tiers[n - 1][2] + .6 && over < 2.6) l -= .36 * (1 - Math.max(0, over) / 2.6); }
+    const X = Math.round(x * DK), Y = Math.round(y * DK); { const s = (X * side + Y * .6) / 2.2, w = grain(Math.floor(s), Math.floor((Y - X * side * .4) / 5), n); l += w > .78 ? .15 : w < .24 ? -.14 : 0; }
+    if (low < FP && Math.abs(u) > .1) l -= .22; let c = GREEN[clamp(Math.floor(l * 6), 0, 5)];
+    dot(c, x, y);
+  }
+  const chain = (n, paint) => { const h = q.tiers[n], b = q.tiers[n][2] * .86; for (let a = -b; a <= b; a += FP) { const y = h[1] - (h[1] - h[0]) * .4 + (1 - (a / b) ** 2) * 1.9; if (inTier(n, a, y)) paint(C + a, y, a, n); } };
+  for (let n = 1; n < N; n++) chain(n, (x, y, a) => { const at = ((a * 1.05) % 1 + 1) % 1; if (at < .62) { dot("#F2C14E", x, y, FP, FP * 2); if (at < .34) dot("#FFE9A8", x, y); } });
+});
+// where the balls hang: [x, y, which color]
+const BALLS = FIR.tiers.flatMap((tier, n) => Array.from({ length: Math.max(1, Math.round(tier[2] / 3.1)) }, (_, i, all) => { const k = Math.max(1, Math.round(tier[2] / 3.1)), a = (k === 1 ? (n % 2 ? .3 : -.25) : -1 + 2 * (i + .5) / k) * tier[2] * .9; return [15 + a, footOf(FIR, tier, a) - 1.7 - (i % 2) * .7, n + i * 2]; }));
 const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
 // Christmas at the fireplace: a thin fir garland along the mantel only, with a few warm lights, and two stockings
 function trimHearth() {
   const x = fire.x - 15, y = horizon - 27, sag = i => Math.abs(Math.sin(i / 28.5 * Math.PI * 3)) * 1.1;
-  [[4.6, "#D93A4A"], [20.8, "#D93A4A"]].forEach(([a, c], i) => { const sway = Math.sin(T * .9 + i * 1.7) * .25, u = x + a + sway, v = y + 5.4; rect(c, u + .5, v + 1.6, 3.2, 3.8); rect(c, u + .5, v + 4.6, 4.8, 2.2); rect("#FFFFFF", u + 4.1, v + 4.6, 1.2, 2.2); rect("#FFFFFF", u, v, 4.2, 1.8); rect("rgba(20,33,61,.18)", u + .5, v + 1.8, 3.2, .5); });
-  for (let i = 0; i <= 28; i++) { rect("#14532D", x + i + .5, y + 2.4 + sag(i), 1.1, 1.5); rect(["#27804A", "#37965A", "#1F6B3A"][i % 3], x + i + .6, y + 2 + sag(i), .9, 1.2); }
-  [2.6, 7.4, 12.2, 17, 21.8, 26.6].forEach((a, i) => { const tw = .5 + .5 * Math.sin(T * 1.7 + i * 1.6); light(x + a + .5, y + 3 + sag(a), 3.6, "255,214,140", (.15 + .4 * dim) * tw); rect(mix("#FFD27A", "#FFFFFF", tw * .5), x + a, y + 2.6 + sag(a), 1, 1); });
+  [4.6, 20.8].forEach((a, i) => draw(SOCK, x + a + Math.sin(T * .9 + i * 1.7) * .25, y + 5.2));
+  for (let i = 0; i <= 29; i += FP) { const v = y + 2.5 + sag(i), n = grain(i, 1); rect("#14532D", x + i + .4, v - .5 - n * .5, FP, 1.8 + n * .9); rect(["#27804A", "#37965A", "#1F6B3A", "#58B377"][Math.floor(grain(i, 2) * 4)], x + i + .4, v - .4 + grain(i, 3) * .7, FP, .5 + grain(i, 4) * .5); }
+  [2.6, 7.4, 12.2, 17, 21.8, 26.6].forEach((a, i) => { const tw = .5 + .5 * Math.sin(T * 1.7 + i * 1.6); light(x + a + .5, y + 3 + sag(a), 3.6, "255,214,140", (.15 + .4 * dim) * tw); disc(mix("#FFD27A", "#FFFFFF", tw * .5), x + a + .5, y + 3.1 + sag(a), .6); });
 }
 function drawTree(dark) {
   const q = spotOf(), k = tree.k, breathe = 1 + Math.sin(T * 1.3) * .03; tree.jig = Math.max(0, tree.jig - dt * 1.3); const tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = tree.y - 42 * k; if (!q.small) shade(tree.x, tree.y, 26 * k);
-  light(tree.x, ty + 24 * k, 26 * k, "255,200,120", dim * .3); draw(TREE, tx, ty, k);
-  BULBS.forEach(([a, b], i) => { if (q.small && i % 2) return; const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9), w = Math.max(.9, 1.8 * k); light(tx + (a + .5) * k, ty + (b + .5) * k, Math.max(2.5, 4.5 * k), rgb(hue).join(), (.15 + .5 * dim) * tw); rect(mix(hue, "#FFFFFF", tw * .45), tx + (a + .5) * k - w / 2, ty + (b + .5) * k - w / 2, w, w); });
-  light(tx + 15.5 * k, ty + 3 * k, 9 * k, "255,221,120", .2 + .5 * dim * breathe);
+  const x0 = tree.x - 15 + Math.sin(T * 38) * tree.jig * .8, y0 = tree.y - 40; light(tree.x, y0 + 22, 25, "255,200,120", dim * .3); draw(FIR.art ||= treePic(FIR), x0, y0);
+  BALLS.forEach(([a, b, i]) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9), u = x0 + a, v = y0 + b, z = FIR.ball; light(u, v, 4.2 + z, rgb(hue).join(), (.14 + .48 * dim) * tw); light(u, v, 8, rgb(hue).join(), (.05 + .2 * dim) * tw);
+    disc(mix(hue, "#4A1240", .42), u + FP * .5, v + FP * .5, z + .05); disc(hue, u, v, z - .1); disc(mix(hue, "#FFFFFF", .35 + tw * .25), u - z * .25, v - z * .3, z * .5); rect("#FFFFFF", u - z * .45, v - z * .5, FP, FP); });
+  draw(STAR, x0 + 11, y0 - .6); light(x0 + 15, y0 + 3.4, 9, "255,221,120", .14 + .34 * dim * breathe);
   if (q.small) {   // no room for presents: stockings under the mantel, and two presents by the hearth
     [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 3.5, .9); draw(GIFTS[1], 27, horizon + 5);
-  } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 14.5 * k, tree.y - 4); draw(GIFTS[2], tree.x + 4.5 * k, tree.y - 2.5); draw(GIFTS[1], tree.x - 7.5 * k, tree.y - 2.5); }
+  } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 13.5, tree.y - 5); draw(GIFTS[2], tree.x + 4.6, tree.y - 3.6); draw(GIFTS[1], tree.x - 7.4, tree.y - 3.6); }
 }
-// Air that comes in through the open window: thin lines that drift into the room and end in a curl. More and faster when it is windy outside
-let wafted = 0;
+// Air that comes in through the open window, in short gusts with a pause between: a few faint streaks that are gone in under a second, and a leaf or two that fade soon after they are in. It all stays near the window, never as far as the fireplace. Snowflakes when it snows
+const LEAVES = [["#D98E3F", "#B56A2A"], ["#8DB35A", "#5F8A3A"], ["#C9653B", "#97432A"], ["#E0B24A", "#B5842C"]];
+let gustAt = -9, gustNo = 0;
 function drawBreeze() {
-  if (lift < .6) return; const blow = clamp(weather.wind / 50, 0, 1), many = 3 + Math.round(blow * 4), x0 = winX() + 13, y0 = winY() + 21; wafted += dt * (.2 + blow * .22);
-  for (let i = 0; i < many; i++) {
-    const cyc = wafted + i / many + (i % 2) * .07, id = Math.floor(cyc) % 997, u = cyc % 1, way = chance(i + 3, id) < .75 ? -1 : 1, far = (way < 0 ? 17 + chance(i + 11, id) * 15 : 9 + chance(i + 11, id) * 5) * (1 + blow * .25), drop = 3 + chance(i + 23, id) * 15, from = (chance(i + 31, id) - .5) * 12, size = 2.3 + chance(i + 41, id);
-    const at = q => { const f = Math.min(1, q / .64), c = clamp((q - .64) / .36, 0, 1), a = c * Math.PI * 1.7, r = size * (1 - .35 * c); return [x0 + from + way * (far * f + Math.sin(a) * r), y0 + drop * (f * f * (3 - 2 * f)) - (1 - Math.cos(a)) * r]; };
-    const head = Math.min(1, u * 1.35), tail = clamp(u * 1.35 - .42, 0, 1), seen = new Set(), shine = Math.min(1, u * 8, (1 - u) * 5);   // whole art pixels, like everything else here
-    for (let q = head; q > tail; q -= .012) { const [x, y] = at(q).map(Math.floor), k = x * 999 + y; if (seen.has(k)) continue; seen.add(k); g.globalAlpha = .85 * shine * Math.min(1, (q - tail) / (head - tail) * 1.6); rect(mix(i % 2 ? "#FFFFFF" : "#B5D3EC", i % 2 ? "#DCE6FF" : "#A9B8E6", dim), x, y, 1, 1); }
+  if (lift < .6) return; const blow = clamp(weather.wind / 50, 0, 1); if (T - gustAt > 2.5 - blow * 1.1 + chance(gustNo, 2) * 2) { gustAt = T; gustNo++; }
+  const t = T - gustAt, x0 = winX() + 13, y0 = winY() + 21.5, path = (i, q) => { const way = chance(gustNo + i * 7, 3) < .7 ? -1 : 1, from = x0 + (chance(gustNo + i * 3, 6) - .5) * 15, far = Math.min(8 + chance(gustNo + i, 5) * 7, way < 0 ? from - Math.max(winX() - 8, 34) : 74 - from); return [from + way * far * q, y0 + (5 + chance(gustNo + i, 8) * 9) * q ** 1.6 + Math.sin(q * 3.2 + i) * .9 - i % 2]; };
+  g.lineCap = g.lineJoin = "round"; for (let i = 0, k = 3 + Math.round(blow * 3); i < k; i++) {
+    const u = (t - i * .1) / (.7 - blow * .15); if (u <= 0 || u >= 1) continue; const head = 1 - (1 - u) ** 2, tail = Math.max(0, head - .42), [ax, ay] = path(i, tail), [bx, by] = path(i, head), c = g.createLinearGradient(px(ax), px(ay), px(bx) + 1, px(by)), w = Math.sin(u * Math.PI) * (.34 + blow * .12), ink = rgb(mix("#FFFFFF", "#C9D6FF", dim)).join();
+    c.addColorStop(0, `rgba(${ink},0)`); c.addColorStop(.7, `rgba(${ink},${w})`); c.addColorStop(1, `rgba(${ink},0)`); g.strokeStyle = c; g.lineWidth = unit * (.45 + i % 3 * .2); g.beginPath(); for (let j = 0; j <= 8; j++) { const [x, y] = path(i, tail + (head - tail) * j / 8); g.lineTo(px(x), px(y)); } g.stroke();
+  }
+  for (let i = 0, k = 1 + Math.round(chance(gustNo, 9) + blow * 2); i < k; i++) {
+    const u = (t - .06 - i * .17) / (1.15 - blow * .25); if (u <= 0 || u >= 1) continue; const [x, y] = path(i + 20, (1 - (1 - u) ** 1.7) * .62), [a, b] = LEAVES[(gustNo + i) % 4]; g.globalAlpha = Math.min(1, u * 7) * clamp((1 - u) * 1.9, 0, 1) * .95;
+    if (weather.snow > .1) disc("#FFFFFF", x, y, .55); else { g.save(); g.translate(px(x), px(y + Math.sin(u * 9 + i) * .7)); g.rotate(u * 6 + i * 2); const dot = (c, e, f, w, h) => { g.fillStyle = c; g.fillRect(px(e * FP), px(f * FP), px(w * FP), px(h * FP)); }; dot(a, -2, -1, 4, 2); dot(a, -1, -2, 3, 1); dot(b, -1, 1, 3, 1); dot(b, -2, 0, 4, .6); dot(b, 2, 0, 1.6, .6); g.restore(); }
   }
   g.globalAlpha = 1;
 }
@@ -1101,7 +1195,7 @@ function paint() {
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
   const tone = (a, b) => mix(a, b, dim), H2 = home(); g.imageSmoothingEnabled = false;
-  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1);
+  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1); for (const [k, a] of [[0, 1 - dim], [1, dim]]) if (a > .01) { g.globalAlpha = a; raw(stage(k), 0, 0); } g.globalAlpha = 1;
   // the window, with the sky as it is outside: the sun crosses it by day and goes down orange
   // warm light on the wall and the floor, behind everything that stands there
   const lx = lamp.x, ly = horizon - 28, breathe = 1 + Math.sin(T * 1.3) * .03; light(lx, ly + 3, 46, "255,176,84", glow * (.18 + .42 * dim) * breathe);
@@ -1117,14 +1211,14 @@ function paint() {
   if (bolt > .02) light(wx + 13, wy + 14, 46, "205,218,255", bolt * .5);
   if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
   // sun through the window: a patch on the floor, and a warm glow when it is low
-  const shine = clamp(1 - w.cover * 1.2, 0, 1); if (up > 4 && shine) { const z = clamp(-sky.noon / 80, -1, 1) * -9; g.globalAlpha = .28 * shine * clamp((up - 4) / 10, 0, 1); g.fillStyle = "#FFF6D0"; for (const q of [0, 12]) { g.beginPath(); [[wx + 2 + q, 4], [wx + 12 + q, 4], [wx + 10 + q - z, 17], [wx - 1 + q - z, 17]].forEach(([a, b]) => g.lineTo(px(a), px(horizon + b))); g.fill(); } g.globalAlpha = 1; }
+  const shine = clamp(1 - w.cover * 1.2, 0, 1); { light(wx + 13, wy + 12, 30, dark ? "120,150,240" : "255,246,214", dark ? .22 : .2 + .2 * shine); const f = dark ? "157,180,255" : "255,243,196", k = dark ? .19 * (.4 + .6 * shine) : .14 + .3 * shine; for (const q of [0, 12]) { const z = g.createLinearGradient(0, px(horizon), 0, px(horizon + 34)); z.addColorStop(0, `rgba(${f},${k})`); z.addColorStop(1, `rgba(${f},0)`); g.fillStyle = z; g.beginPath(); [[wx + 2 + q, 0], [wx + 12 + q, 0], [wx + 5 + q, 34], [wx - 8 + q, 34]].forEach(([a, b]) => g.lineTo(px(a), px(horizon + b))); g.fill(); } }
   if (up > -4 && up < 8) light(wx + 13, wy + 13, 34, sky.noon < 0 ? "255,170,160" : "255,150,70", .5 * shine * (1 - Math.abs(up - 2) / 6));
   // string lights over the top: warm white, and in color at Christmas
   const wire = x => 1.5 + Math.abs(Math.sin((x + 3) / 82 * Math.PI * 3)) * 4.2; g.strokeStyle = tone("#5B7A9C", "#0A1122"); g.lineWidth = Math.max(1, unit * .35); g.beginPath(); for (let x = -1; x <= W + 1; x++) g.lineTo(px(x), px(wire(x))); g.stroke();
-  for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = hol ? hol.hues[i % hol.hues.length] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); }
+  for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = hol ? hol.hues[i % hol.hues.length] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); if (!hol) { rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); } else { const c = mix(mix(hue, "#FFFFFF", .35), hue, dim), lo = mix(c, "#7A3B5E", .22); rect(tone("#5B7A9C", "#0A1122"), x - .6, y - .3, 1.2, 1.1); disc(lo, x, y + 2.1, 1.12, 1.25); disc(c, x - FP / 2, y + 2, .95, 1.22); disc(mix(c, "#FFFFFF", .75), x - .3, y + 1.6, .36, 1.3); if (dim > .3) disc("#FFFFFF", x, y + 2, .5); } }
   drawHearth(dark); if (xmas) trimHearth();
   if (xmas && spotOf().key !== "front") drawTree(dark);
-  if (hol === HOLIDAYS.love) { g.strokeStyle = "#FFB7CB"; g.lineWidth = unit * .4; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(px(fire.x - 12 + i), px(horizon - 22.5 + Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 2)); g.stroke(); [-12, -6, 0, 6, 12].forEach((x, i) => draw(ART.heart, fire.x + x - 2.5 + Math.sin(T * 1.2 + i) * .25, horizon - 22.5)); }
+  if (hol === HOLIDAYS.love) { g.strokeStyle = "#FFB7CB"; g.lineWidth = unit * .4; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(px(fire.x - 12 + i), px(horizon - 22.5 + Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 2)); g.stroke(); [-12, -6, 0, 6, 12].forEach((x, i) => draw(HEARTY, fire.x + x - 2.5 + Math.sin(T * 1.2 + i) * .25, horizon - 22.5)); }
   if (hol === HOLIDAYS.love) {   // a paper heart on a thread in the window
     const sway = Math.sin(T * .9) * .5; rect(tone("#B58A94", "#8C7A96"), wx + 6.9 + sway / 2, wy + 1.5, .3, 5); draw(LOVE.red, wx + 4 + sway, wy + 5.5, .55); drawLove();
   }
@@ -1158,7 +1252,7 @@ function paint() {
     }], ...EGGS.map((e, i) => [i ? eggAt(i)[1] : 0, () => { if (!i || e.got) return; const [x, y] = eggAt(i); shade(x, y, 6); draw(e.art, x - 2.5, y - 6); }])] : []),
     ...(spooky ? [[7.5, horizon + 14, 1], [36, horizon + 10, .7]].map(([x, y, k], i) => [y, () => {
       const c = dark ? ART.pumpkinN : ART.pumpkin, f = dark ? .75 + .2 * Math.sin(T * 8 + i * 3) + .05 * Math.sin(T * 21) : 0; shade(x, y, 15 * k); light(x, y - 4 * k, 15 * k, "255,150,40", f * .6); draw(c, x - 7 * k, y - 12 * k, k);
-      if (dark) { const glowy = mix("#FFB42E", "#FFF0A0", f); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) rect(glowy, x + (a - 7) * k, y + (b - 12) * k, w * k, h * k); }
+      if (dark) { draw(GRIN[0], x - 7 * k, y - 12 * k, k); g.globalAlpha = f; draw(GRIN[1], x - 7 * k, y - 12 * k, k); g.globalAlpha = 1; }
     }]) : []),
   ];
   if (xmas && spotOf().key === "front") things.push([tree.y, () => drawTree(dark)]);
@@ -1167,6 +1261,8 @@ function paint() {
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
+  light(fire.x, horizon - 4, 26, "255,150,60", flick * (.05 + .1 * dim)); light(fire.x + 6, horizon + 10, 46, "255,140,60", flick * .3 * dim, .42);
+  for (let i = 0; i < 26; i++) { const a = (grain(i, 1) * W + T * (.5 + grain(i, 2))) % W, b = 18 + (grain(i, 3) * (H - 40) + Math.sin(T * .4 + i) * 3); light(a, b, .9 + grain(i, 4), dark ? "255,214,150" : "255,255,240", .25 + .4 * grain(i, 5) * (.5 + .5 * Math.sin(T + i * 2))); }
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z" || b.art === "zs") { const c = ART[b.art]; g.globalAlpha = clamp((b.life - b.age) * 2, 0, 1); draw(c, b.x - c.width / 2, b.y - c.height / 2); g.globalAlpha = 1; } }
 }
 const WEIGHT = sprite([".KK...KK.", "KLBKKKLBK", "KBBWWWBBK", "KBBKKKBBK", ".KK...KK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
