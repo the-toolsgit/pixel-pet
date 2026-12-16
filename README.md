@@ -27,7 +27,7 @@ Energy lasts about 30 throws of the toy, half an hour with a friend, or 10 hours
 
 Dust bunnies turn up in the corners, one in 6 to 12 minutes and 5 at most when he is smart, one in 2 to 4 minutes and up to 9 when he is not. A meal brings the next one 3 minutes sooner, a throw of the toy 1 minute, and with a friend over they come 3 times as fast. A smart pet sweeps them all up, a half smart one takes one now and then, a slow one none. A tap removes one.
 
-He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
+He poops about 6 minutes after a meal, and without one every 14 to 22 minutes while the app is open. While it is closed he goes every 2 to 3.5 hours, at night every 3 to 4.5, and dust gathers as well, so there is always something to clean when you come back: up to 3 poops and 3 to 5 dust bunnies. From 10 pm to 7 am he sleeps and his needs barely fall. While the app is closed by day they fall at half speed.
 
 The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6 (`SPOTS` has the places it can stand). The fireplace burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out. The candle works the same way. Both go out while he is at school, unless you tap them, and light again when he is back.
 
