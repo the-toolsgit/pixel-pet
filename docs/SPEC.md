@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 61)
+# Pixel Pet: the full specification (version 62)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 

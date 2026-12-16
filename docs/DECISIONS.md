@@ -16,7 +16,7 @@
 - Designs are shown on a Claude design canvas, where he can zoom, move and delete, not on a web page.
 - A web app on GitHub Pages instead of the first version, an iPhone widget that could not move fast enough (its code is in `docs/widget/`).
 - Christmas tree: option B, right corner, big; the window moves to the middle and the floor lamp goes away while it stands. The fireplace must stay.
-- House colors: all palettes in Settings except Forest. **Blush is the standard.** No hardwood floors.
+- House colors: all palettes in Settings except Forest. **Blush is the standard.** At night (version 62) the others lean toward purple like Blush ("Night 2"): near-black walls looked "awful, too dark", and firelight makes blue and green walls muddy. Shown, not chosen: Night 1, and new sets peach, berry, evening sky, sage (`docs/designs/prototypes/house-nights.json`). No hardwood floors.
 - Six animals, all walking on two feet like the bear, each with its own toy.
 - Christmas at the fireplace: a simple garland on the mantel only, two red stockings. No blue one, no garland around it, no bow.
 - The Friend button took the place of Play and is the last one on the right. Its ring is Fun: play with the owner and time with a friend both fill it. (It was split into Fun and Friends for a while, and joined again on request.)

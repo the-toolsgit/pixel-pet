@@ -13,6 +13,7 @@ Open `index.html` here (through a local server or on the live site under `docs/d
 | More detailed pets | `img/pets-detail.webp`, `prototypes/pets.html?pets=1` to `4` | 1 chosen, in the app; 2 was tried: too baby like |
 | More detail, still pixels | `img/look-0..3`, `prototypes/detail-looks.html?look=a`, `b`, `c` | open |
 | View outside the window | `prototypes/window-view.html?view=a` to `d` | a (same garden, finer) chosen, in the app with the tree on the right |
+| House colors at night, and four new sets (peach, berry, evening sky, sage) | `prototypes/house-nights.json`: `N` is [wall, floor, rug, window frame] for nights 1 and 2 | night 2 chosen, in the app; new sets not chosen |
 | Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | open |
 
 The prototypes are copies of the app (detail looks from version 29, rugs from version 32) with the new drawing added. They keep their own save, `pixelpet.prototype`, and never touch the real pet. To use one, move its drawing code into the current `index.html`; do not copy the whole file back.
