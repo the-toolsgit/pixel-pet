@@ -211,7 +211,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), VERSION = 7;
+const KINDS = Object.keys(NEED), VERSION = 8;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -240,27 +240,28 @@ const askWeather = () => asking ||= (async () => {
 let triedAt = 0;
 const keepWeather = () => { const now = Date.now(); if ((!s.sky || now - s.sky.at > 20 * 6e4) && now - triedAt > 3 * 6e4) askWeather(); };
 function realWeather() {
-  const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, fog: 0, storm: false, t: 15, word: "", temp: "" };
-  const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, fog = c === 45 || c === 48 ? 1 : 0, storm = c >= 95;
-  const cover = Math.max(w.cover, rain || snow ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : fog ? "Foggy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : isDark(Date.now()) ? "Clear" : cover > .3 ? "Some sun" : "Sunny";
-  return { known: true, cover, wind: w.wind, rain, snow, fog, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
+  const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, storm: false, t: 15, word: "", temp: "" };
+  const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, storm = c >= 95;
+  const cover = Math.max(w.cover, rain || snow || c === 45 || c === 48 ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : "Clear";
+  return { known: true, cover, wind: w.wind, rain, snow, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
 }
 // The kinds of weather. t: how cold it feels, which decides about the fire
 const SKIES = {
-  sun: { name: "Sunny", word: "Sunny", cover: .12, wind: 6, rain: 0, snow: 0, fog: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0, fog: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 14, rain: .7, snow: 0, fog: 0, t: 10 },
-  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 34, rain: 1, snow: 0, fog: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, fog: 0, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0, fog: 0 }, fog: { name: "Foggy", word: "Foggy", cover: .9, wind: 3, rain: 0, snow: 0, fog: 1, t: 9 },
+  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 14, rain: .7, snow: 0, t: 10 },
+  storm: { name: "Thunderstorm", word: "Stormy", cover: 1, wind: 34, rain: 1, snow: 0, storm: true, t: 10 }, snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
 };
 const SPELL = 7 * 60000, chance = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // His own world (the standard): every 7 minutes the luck of the draw, the same for a given time, so it goes on while the app is closed. No snow in the warm months
-const DRAW = [["storm", .22], ["rain", .42], ["snow", .56], ["wind", .7], ["cloud", .8], ["fog", .85], ["sun", 1]];
+const DRAW = [["storm", .22], ["rain", .42], ["snow", .56], ["wind", .7], ["cloud", .82], ["sun", 1]];
+const skyMode = () => SKIES[s.wx] || s.wx === "real" ? s.wx : "own";
 function outside() {
-  const real = realWeather(), mode = s.wx || "own"; let pick = SKIES[mode] ? mode : "";
+  const real = realWeather(), mode = skyMode(); let pick = SKIES[mode] ? mode : "";
   if (mode === "own") {
     const m = new Date().getMonth(), cold = (s.place || HOME)[0] >= 0 ? m >= 10 || m <= 2 : m >= 4 && m <= 8, roll = chance(Math.floor(Date.now() / SPELL) % 100000, 3);
     pick = DRAW.find(q => roll < q[1])[0]; if (pick === "snow" && !cold) pick = "rain";
   }
   if (!pick) return real;
-  const k = SKIES[pick]; return { storm: false, ...k, word: pick === "sun" && isDark(Date.now()) ? "Clear" : k.word, known: true, temp: "", t: k.t ?? real.t };
+  const k = SKIES[pick]; return { storm: false, ...k, word: k.word, known: true, temp: "", t: k.t ?? real.t };
 }
 // Holidays by date, or the one picked in Settings. "" is an ordinary day: the fireplace and warm white lights
 const HOLIDAYS = {
@@ -337,25 +338,30 @@ function ambience(w) {
   if (!audio || audio.state !== "running") return;
   if (!air) {
     const rain = audio.createGain(), wind = audio.createGain(), howl = filter("bandpass", 380); rain.gain.value = wind.gain.value = 0; howl.Q.value = .8;
-    const a = noise(false), b = noise(true); a.connect(filter("highpass", 500)).connect(filter("lowpass", 2600)).connect(rain).connect(audio.destination); b.connect(howl).connect(wind).connect(audio.destination); const fire = audio.createGain(); fire.gain.value = 0; b.connect(filter("lowpass", 240)).connect(fire).connect(audio.destination);
+    const a = noise(false), b = noise(true); a.connect(filter("highpass", 500)).connect(filter("lowpass", 1700)).connect(rain).connect(audio.destination); b.connect(howl).connect(wind).connect(audio.destination); const fire = audio.createGain(); fire.gain.value = 0; b.connect(filter("lowpass", 240)).connect(fire).connect(audio.destination);
     a.start(); b.start(); air = { rain, wind, howl, fire, snap: a.buffer };
   }
   const t = audio.currentTime, soft = s.sound ? (s.asleep ? .6 : 1) : 0, gust = .65 + .35 * Math.sin(T * .55) * Math.sin(T * .23 + 1);
   // the fire: a low murmur and small crackles, sometimes 3 or 4 close together
   air.fire.gain.setTargetAtTime(heat * .05 * soft, t, .5);
   if (heat > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), heat * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
-  air.rain.gain.setTargetAtTime(w.rain * .085 * soft, t, .6); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .21 * gust * soft, t, .5); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
+  air.rain.gain.setTargetAtTime(w.rain * .05 * soft, t, .6); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .21 * gust * soft, t, .5); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
 }
 function crackle(t, loud) {
   const o = audio.createBufferSource(), f = filter("bandpass", rnd(1100, 3800)), v = audio.createGain(), len = rnd(.006, .032); o.buffer = air.snap; f.Q.value = 1.4;
   v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(f).connect(v).connect(audio.destination); o.start(t, rnd(0, 4)); o.stop(t + len + .01);
 }
-function thunder() {
+// Three kinds, each with its own pitch, length, side and distance: a far rumble, a long roll, and a near one that starts with a crack
+function thunder(near) {
   if (!s.sound || !audio || audio.state !== "running") return;
   try {
-    const t = audio.currentTime + rnd(.4, 1.5), o = noise(true), f = filter("lowpass", 700), v = audio.createGain(), loud = rnd(.14, .25) * (s.asleep ? .6 : 1); o.loop = false;
-    f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(140, t + 3); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .12); v.gain.linearRampToValueAtTime(loud * .4, t + .6); v.gain.linearRampToValueAtTime(loud * .75, t + 1); v.gain.linearRampToValueAtTime(loud * .25, t + 1.9); v.gain.linearRampToValueAtTime(0, t + 4);
-    o.connect(f).connect(v).connect(audio.destination); o.start(t); o.stop(t + 4.1);
+    const t = audio.currentTime + (1.1 - near) * rnd(1.5, 3.5) + .15, o = noise(true), f = filter("lowpass", 700), v = audio.createGain(), side = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain();
+    const loud = (.07 + .15 * near) * (s.asleep ? .6 : 1), long = rnd(2.5, 4) + (1 - near) * 2.5, top = 180 + 620 * near * rnd(.7, 1.2), bumps = Math.round(rnd(2, 6)); if (side.pan) side.pan.value = rnd(-.6, .6);
+    o.loop = true; o.playbackRate.value = rnd(.6, 1.35); f.frequency.setValueAtTime(top, t); f.frequency.exponentialRampToValueAtTime(rnd(80, 150), t + long);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud * (near > .7 ? 1 : .5), t + (near > .7 ? .06 : rnd(.3, .9)));
+    for (let i = 1; i <= bumps; i++) { const at = t + 1 + (long - 1.4) * (i - .5) / bumps, fall = 1 - i / (bumps + 1.5); v.gain.linearRampToValueAtTime(loud * fall * rnd(.15, .4), at - .12); v.gain.linearRampToValueAtTime(loud * fall * rnd(.55, 1), at + .12); }
+    v.gain.linearRampToValueAtTime(0, t + long); o.connect(f).connect(v).connect(side).connect(audio.destination); o.start(t, rnd(0, 3)); o.stop(t + long + .1);
+    if (near > .7) for (let i = 0; i < 5; i++) { const c = audio.createBufferSource(), q = filter("bandpass", rnd(500, 1400)), w = audio.createGain(), a = t + i * rnd(.03, .09); c.buffer = air?.snap || o.buffer; q.Q.value = .7; w.gain.setValueAtTime(loud * rnd(.25, .5), a); w.gain.exponentialRampToValueAtTime(.0005, a + .16); c.connect(q).connect(w).connect(side); c.start(a, rnd(0, 3)); c.stop(a + .2); }
   } catch {}
 }
 addEventListener("pointerdown", wakeAudio, true); addEventListener("pointerup", wakeAudio, true);
@@ -518,7 +524,7 @@ $("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III
 const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
 function showPanel() {
   for (const b of $("pets").children) b.setAttribute("aria-checked", b.dataset.pet === kindOf());
-  $("set-sky").value = s.wx || "own"; $("sky-note").textContent = { own: "Changes every few minutes.", real: "Same as outside." }[s.wx || "own"] || "Stays like this.";
+  $("set-sky").value = skyMode(); $("sky-note").textContent = { own: "Changes every few minutes.", real: "Same as outside." }[skyMode()] || "Stays like this.";
   $("set-holidays").value = deco(); $("version").textContent = VERSION;
   const h = holiday(Date.now()); $("deco-note").textContent = { auto: h ? `Now showing ${HOLIDAYS[h].name}.` : "Nothing to celebrate today: fireplace.", off: "No decorations: fireplace." }[deco()] || (HOLIDAYS[h].works ? "Stays up until you change it. Fireworks when it is dark." : "Stays up until you change it."); $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
   $("where").textContent = s.place ? "Weather and sunset for where you turned this on." : `Off: weather and sunset for ${CITY}, from your time zone.`;
@@ -563,7 +569,9 @@ room.addEventListener("pointerdown", e => {
   if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
   if (Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
-  if (x > 45 && x < 71 && y > winY() && y < winY() + 25) { const w = outside(); say(w.known ? (w.word + " " + w.temp).trim() : isDark(Date.now()) ? "Night" : "Daytime", mood()[1]); play("click"); keepWeather(); return; }
+  if (x > 44 && x < 73 && y > winY() - 1 && y < winY() + 28) {   // the next weather on the list, and after the last one the game's own again
+    const ring = ["own", ...Object.keys(SKIES)], next = ring[(Math.max(0, ring.indexOf(skyMode())) + 1) % ring.length]; s.wx = next; skyAt = -9; hurry = T + 3; say(next === "own" ? "Game weather" : SKIES[next].word, mood()[1]); play("click"); save(); return;
+  }
   if (!festive(Date.now()) && Math.abs(x - tree.x) < 15 && y > horizon - 28 && y < horizon + 7) { s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
@@ -595,7 +603,7 @@ const GLOWS = new Map(), glowOf = color => {
   return GLOWS.get(color);
 };
 const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return; g.globalAlpha = Math.min(1, power); g.imageSmoothingEnabled = true; g.drawImage(glowOf(color), px(x - size), px(y - size * flat), px(size * 2), px(size * 2 * flat)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
-let sky = null, skyAt = -9, weather = null, goal = null, airAt = 0, drift = 0, blown = 0, boltAt = 4, boltOn = -9, boltX = 9, bolt = 0;
+let sky = null, skyAt = -9, weather = null, goal = null, airAt = 0, drift = 0, blown = 0, hurry = 0, boltAt = 4, boltOn = -9, boltX = 9, bolt = 0, near = 1;
 const ramp = (v, stops) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops.at(-1)[1]; };
 // What is behind the glass: the real sky, clouds, wind, rain and snow. x, y, wide and high are the pane
 let burst = null;
@@ -625,8 +633,7 @@ function drawOutside(x, y, wide, high, up, w, works) {
   if (w.rain) for (let i = 0, k = Math.round(8 + w.rain * 26), lean = Math.min(1.1, blow * .25); i < k; i++) { const b = (T * (46 + i % 5 * 5) + i * 7.7) % (high + 4) - 3; rect(mix("#6F86B5", "#D8ECFF", day * .8), x + ((i * 5.17 + b * lean) % wide + wide) % wide, y + b, .45, 1.6 + w.rain); }
   if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
   if (w.wind >= 22 && w.snow < .05) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
-  if (w.fog > .01) { g.globalAlpha = .62 * w.fog; rect(mix("#39435C", "#DCE4EA", day), x, y, wide, high); g.globalAlpha = .4 * w.fog; for (let i = 0; i < 3; i++) rect("#FFFFFF", x + Math.sin(T * .3 + i * 2) * 5 - 4, y + 6 + i * 5, wide + 8, 1.6); g.globalAlpha = 1; }
-  if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = Math.min(1, bolt * 1.6); [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
+  if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = near > .4 ? Math.min(1, bolt * 1.6) : 0; [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
 }
 const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
 function drawHearth(dark) {
@@ -644,9 +651,9 @@ function drawHearth(dark) {
 }
 function paint() {
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
-  for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["fog", .25], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * dt, v * dt);
+  const q = dt * (T < hurry ? 5 : 1); for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * q, v * q);
   weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
-  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(7, 16); boltOn = T; boltX = rnd(3, 18); thunder(); if (idling && !s.asleep && !isSick() && Math.random() < .6) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) : 0; } else boltAt = T + 3;
+  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(20, 50); boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + 3;
   const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = !xmas && fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
