@@ -25,7 +25,7 @@
 
 ## Taste, learned the hard way
 
-- **Rain and thunder are one weather,** not two (version 54).
+- **Rain and thunder are one weather,** not two (version 54). Thunder comes 20, 50, 10, 40, 20 seconds apart, over and over, his own numbers (version 67): every 35 to 90 s was so rare that he thought it was gone, and rain at .8 covered it.
 - **Sound:** every sound was first too loud or too high. Rain, wind, thunder and fire are whispers; thunder has ten kinds so it is never the same crack; beeps are low and round; a tune plays once, not in a loop. No single high tones (a "drip" was heard as a whistle).
 - **Breeze and birds, first try rejected:** slow curling lines looked "weird" (it should be quick and soft, with leaves that fade), and low, plain sliding tones for birds "sound awful".
 - **Pace of movement:** calm. Activities last long enough to watch. Walking is slow unless he is excited.

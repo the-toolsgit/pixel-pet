@@ -343,7 +343,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 66;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 67;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -383,7 +383,7 @@ function realWeather() {
 }
 // The kinds of weather. t: how cold it feels, which decides about the fire
 const SKIES = {
-  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 6, rain: .8, snow: 0, storm: true, t: 10 },   // rain always brings thunder now and then
+  sun: { name: "Clear", word: "Clear", cover: .12, wind: 6, rain: 0, snow: 0 }, cloud: { name: "Cloudy", word: "Cloudy", cover: .9, wind: 12, rain: 0, snow: 0 }, rain: { name: "Rainy", word: "Rainy", cover: 1, wind: 6, rain: .6, snow: 0, storm: true, t: 10 },   // rain always brings thunder now and then
   snow: { name: "Snowy", word: "Snowy", cover: .95, wind: 9, rain: 0, snow: .8, t: 0 }, wind: { name: "Windy", word: "Windy", cover: .45, wind: 50, rain: 0, snow: 0 },
 };
 const SPELL = 7 * 60000, chance = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -1135,7 +1135,8 @@ const GLOWS = new Map(), glowOf = color => {
   return GLOWS.get(color);
 };
 const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return; g.globalAlpha = Math.min(1, power); g.imageSmoothingEnabled = true; g.drawImage(glowOf(color), px(x - size), px(y - size * flat), px(size * 2), px(size * 2 * flat)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
-let sky = null, skyAt = -9, weather = null, goal = null, airAt = 0, drift = 0, blown = 0, hurry = 0, boltAt = 4, boltOn = -9, boltX = 9, bolt = 0, near = 1;
+let sky = null, skyAt = -9, weather = null, goal = null, airAt = 0, drift = 0, blown = 0, hurry = 0, boltAt = 4, boltOn = -9, boltX = 9, bolt = 0, near = 1, clap = 0;
+const CLAPS = [20, 50, 10, 40, 20];   // seconds from one thunder to the next, over and over: the owner's rhythm
 const ramp = (v, stops) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops.at(-1)[1]; };
 // What is behind the glass: the real sky, clouds, wind, rain and snow. x, y, wide and high are the pane
 let burst = null;
@@ -1297,7 +1298,7 @@ function paint() {
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
   const q = dt * (T < hurry ? 5 : 1); for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * q, v * q);
   weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
-  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + rnd(35, 90); boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + rnd(8, 20);
+  bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + CLAPS[clap++ % CLAPS.length]; boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + rnd(8, 20);
   const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampThere() && lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);

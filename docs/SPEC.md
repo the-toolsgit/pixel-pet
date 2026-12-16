@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 66)
+# Pixel Pet: the full specification (version 67)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -120,7 +120,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 - Starts after the first touch. Two sliders in Settings, "Beeps and voices" (`s.beeps`) and "Rain, wind and fire" (`s.air`), standard 0.5; loudness is (v / 0.5) to the power 1.5.
 - **Beeps:** square waves through a low pass at 900 Hz, peak gain 0.022. `deep()` lowers each tune by one factor so that its top note is 400 Hz or less.
-- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 35 to 90 s in rain (real weather: only when there really is a thunderstorm), 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
+- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, 20, 50, 10, 40 and 20 s apart, over and over (`CLAPS`), in rain (real weather: only when there really is a thunderstorm), 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain or strong wind. Four songs (finch, sparrow, trill, thrush) made of short bent notes between 2.2 and 4 kHz, each a little different, very quiet (gain 0.005 or less) and mostly echo, so that they sound far away; every 4 to 11 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
 
 ## 10. Settings
 

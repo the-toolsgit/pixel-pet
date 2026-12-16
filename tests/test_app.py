@@ -104,6 +104,10 @@ def test_birds(b):
                 g.evaluate("__n=0;0"); g.wait_for_timeout(700); n = g.evaluate("__n"); check((n > 0) == want and g.evaluate("birdsOut()") == want, f"{'day' if day else 'night'}, {sky}, window {'open' if ajar else 'shut'}: {'birds' if want else 'no birds'}")
         g.close()
 
+def test_thunder(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate("s.wx='rain';window.__t=[];{const o=thunder;thunder=(n,k)=>{__t.push(T);return o(n,k)}};0"); g.mouse.click(200, 600); g.wait_for_function("__t.length>=4", timeout=130000)
+    t = g.evaluate("__t"); gaps = [round(b - a) for a, b in zip(t, t[1:])]; check(gaps == [20, 50, 10], f"thunder comes in the owner's rhythm: {gaps}"); check(g.evaluate("audio.state") == "running", "the sound is on"); g.close()
+
 def test_toy(b):
     g = page(b); g.evaluate(GOOD + "s.v.fun=1.5;run((function*(){yield* wait(999)})());ball.x=40;ball.y=floorY(.5);0"); g.wait_for_timeout(200)
     q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+ball.x/W*r.width,r.top+(ball.y-3)/H*r.height]})()"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0] + 40, q[1] - 90, steps=4); g.mouse.up(); g.wait_for_timeout(9000)
