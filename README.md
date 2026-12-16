@@ -26,7 +26,7 @@ Energy lasts about 13 throws of the toy or study sessions, half an hour with a f
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
 
-The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6 (`SPOTS` has the places it can stand). The fireplace burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out.
+The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6 (`SPOTS` has the places it can stand). The fireplace burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out. The candle works the same way. Both go out while he is at school, unless you tap them, and light again when he is back.
 
 The window can show the real weather, from [Open-Meteo](https://open-meteo.com/) (no key; it gets the coordinates). With no network it shows a fair sky. Tap the window for the next weather on the list.
 

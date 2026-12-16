@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 32;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 33;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -827,7 +827,10 @@ $("set-place").addEventListener("change", e => {
 const poopY = p => floorY(0) + (floorY(1) - floorY(0)) * p[1];
 // The lamp follows the sky. A tap switches it by hand until the sky changes
 // The fire burns in the dark and when it is cold outside. A tap lights it or puts it out
-const fireOn = () => { const dark = isDark(Date.now()); return s.fire && s.fire.dark === dark ? s.fire.on : dark || outside().t < 12; };
+// While he is at school the fire and the candle are out, so nobody leaves a flame alone. A tap then lights one until he is back, and after that everything is as it was before
+const outNow = () => s.school && Date.now() >= s.school.from && Date.now() < s.school.until;
+const candleOn = () => { const dark = isDark(Date.now()); return outNow() ? !!s.school.candle : !s.asleep && (s.candle && s.candle.dark === dark ? s.candle.on : dark); };
+const fireOn = () => { if (outNow()) return !!s.school.fire; const dark = isDark(Date.now()); return s.fire && s.fire.dark === dark ? s.fire.on : dark || outside().t < 12; };
 const winY = () => Math.max(horizon - 40, 27);
 const lampOn = dark => s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 let hold = null;
@@ -849,7 +852,8 @@ room.addEventListener("pointerdown", e => {
   if (x > winX() - 1 && x < winX() + 28 && y > winY() - 1 && y < winY() + 28) {   // the next weather on the list, and after the last one the game's own again
     const ring = ["own", ...Object.keys(SKIES)], next = ring[(Math.max(0, ring.indexOf(skyMode())) + 1) % ring.length]; s.wx = next; skyAt = -9; hurry = T + 3; say(next === "own" ? "Game weather" : SKIES[next].word, mood()[1]); play("click"); save(); return;
   }
-  if (Math.abs(x - fire.x) < 15 && y > horizon - 28 && y < horizon + 7) { s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
+  if (!s.asleep && Math.abs(x - fire.x - 10) < 5 && y > horizon - 39 && y <= horizon - 26) { if (outNow()) s.school.candle = !candleOn(); else s.candle = { on: !candleOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
+  if (Math.abs(x - fire.x) < 15 && y > horizon - 28 && y < horizon + 7) { if (outNow()) s.school.fire = !fireOn(); else s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
   if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
 });
 room.addEventListener("pointermove", e => {
@@ -941,7 +945,7 @@ function drawHearth(dark) {
   const cx = fire.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
   g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
   rect("#C0563F", x + 3, y - 2.5, 4, 3.5); rect("#3B8A3F", x + 2, y - 5, 2, 2.6); rect("#4FA557", x + 4, y - 7, 2, 4.6); rect("#3B8A3F", x + 6, y - 5.4, 2, 2.6);
-  rect("#FFF4E3", x + 24, y - 4, 2, 5); if (dark && !s.asleep) { light(x + 25, y - 5.5, 7, "255,200,110", .6); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
+  rect("#FFF4E3", x + 24, y - 4, 2, 5); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
 }
 // Where the tree stands. k: its size, dy: how far its foot is below the edge of the wall. win and lamp move the window and the lamp
 const SPOTS = {
