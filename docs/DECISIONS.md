@@ -37,6 +37,8 @@
 - He cleans one dust bunny, only when he is smart and there are at least 4, and not every time. The rest is for the owner.
 - Not smart, he sometimes burns his paw a little at the fire.
 - Presents: detailed (lid, bow, pattern) but small, about 7 by 8 pixels at most; 10 by 10 was "too big" (64, 65).
+- He grows up (version 68): puppy as before, young from day 7, mature from day 21. Looks shown on the canvas first.
+- A friend does not play in a filthy home (poop, dust bunnies and spilled food): disgusted, in the bottom left corner; my pet is sad and Fun goes down.
 - Daylight in the room (version 65): a little dimmer and warmer than before ("too bright", "a little more cozy"). The pet and the window stay clear: a strong tint over everything looked muddy.
 - View outside the window: the garden. The mountain lake was tried in versions 61 and 62 and taken back. The garden (version 60, again since 63): the same garden in finer pixels, the tree on the right; at night a few fireflies low down and stars that flicker at random, "nice and dreamy", not overdone. Flower garden, village and mountain lake were shown and not chosen.
 - Holiday decoration: some, "nothing crazy".
