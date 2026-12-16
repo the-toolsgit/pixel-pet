@@ -124,29 +124,28 @@ const SIT = twin(["...KOOOWW", "..KOOOWWW", "..KOOOWWW", ".KOOOOWWW", ".KOODOOWW
 const ROUND = twin([".KKOOOOWWWW", "KOOOOOWWWWW", "KOOOOWWWWWW", "KOOOOWWWWWW", "KOODOOWWWWW", ".KOOOOOKWWK", "..KKKKKKKKK"]);
 const TAIL = { up: [17, 10, [".KKK.", "KOOOK", "KKKOK", "..KOK", ".KDDK", ".KOOK", "KOOK.", "OOK.."]], down: [17, 15, ["....KK.", "KKKKOOK", "DOODOOK", "KKKKKK."]] };
 const SIDE = ["KKKKKKKKKKK..", "OODDOODDOOOOK", "OODDOODDOOOOK", "OOODOOODOOOOK", "OOOOOOOOOOOOK", "OWWWWWWWOOOOK", "KKKKKKKKOOOOK"];
-const LONG = ["KOOK", "KOOK", "KWWK", "KKKK"], SHORT = ["KDDK", "KWWK", "KKKK"];
 const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"], cry: ["KK", "EE", "AA"] };
 const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["WWKKWW", "WKWWKW"], open: ["WKKKKW", "WKNNKW", "OWKKWO"] };
 // The animals share their poses. Each has its own head (half of it, mirrored), ears above it, eyes (how far from the edge), tails, colors, weight in pounds and voice
-// d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting, back: the same for standing
+// d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting
 const SHADE = { d: "#DE7B30", m: "#FFF4E3", f: "#FFF4E3" };
 const PETS = {
   cat: { name: "Cat", toy: "ball", head: HEAD, eye: 3, tail: TAIL, lb: 9, voice: [[440, .05], [554, .08]], colors: {} },
   dog: { name: "Dog", toy: "bone", eye: 4, lb: 18, voice: [[240, .06], [170, .05], [0, .07], [260, .06], [180, .06]], colors: { K: "#4A2C1A", O: "#DDAA70", D: "#8A5632", d: "#C08A52", W: "#FFF6E8", m: "#FFF6E8", f: "#FFF6E8" },
     head: twin([".........", "...KKKKKK", ".KKKOOOOO", "KDDKOOOOO", "KDDKOOOOO", "KDDKOOOOW", "KDDKOOOOW", "KDDKOOOWW", "KDDKOOOWW", "KDDKCCWEE", "KDDKCCWWE", ".KKKOOWWW", "...KKOOOO"]),
-    tail: { up: [17, 13, ["..KK.", ".KOOK", ".KOOK", "KOOK.", "OOK..", "KK..."]], down: [17, 15, ["KKKK.", "OOOOK", "KKKK."]] }, back: [23, 4, ["..KK", ".KOK", "KOOK", "KOK.", "KOK."]] },
+    tail: { up: [17, 13, ["..KK.", ".KOOK", ".KOOK", "KOOK.", "OOK..", "KK..."]], down: [17, 15, ["KKKK.", "OOOOK", "KKKK."]] } },
   horse: { name: "Horse", toy: "shoe", eye: 4, lb: 60, voice: [[620, .05], [540, .05], [620, .05], [520, .05], [580, .05], [440, .12]], colors: { K: "#4A2418", O: "#B9673E", D: "#9A5231", d: "#9A5231", W: "#D89468", h: "#F6DC98", m: "#F0D2B4", f: "#5A4038" },
     head: twin(["...KK....", "..KOOK..h", "..KPOKKhh", "..KOOOOhh", "..KOOOOhh", "..KOOOOOh", "..KOOOOOS", "..KOOOOOS", "..KOOOOmm", ".KmmmKmmm", ".KCmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
-    tail: { up: [17, 11, ["KKK..", "hhhK.", "KhhhK", ".KhhK", ".KhhK", "KhhhK", "KhhK.", "KKK.."]], down: [17, 12, ["KKK..", "hhhK.", "KhhK.", "KhhK.", "KhhhK", ".KhhK", "..KK."]] }, back: [24, 8, ["KKK.", "hhhK", "KhhK", "KhhK", "KhhK", ".KhK", "..K."]], mane: true },
-  bear: { name: "Bear", upright: true, toy: "honey", eye: 4, lb: 45, voice: [[150, .12], [130, .16]], colors: { K: "#3B2419", O: "#8A5A3C", D: "#6F4630", d: "#744A31", W: "#C79A72", m: "#E3C19C", f: "#C79A72", P: "#D9A48C", C: "#C9765A" },
+    tail: { up: [17, 11, ["KKK..", "hhhK.", "KhhhK", ".KhhK", ".KhhK", "KhhhK", "KhhK.", "KKK.."]], down: [17, 12, ["KKK..", "hhhK.", "KhhK.", "KhhK.", "KhhhK", ".KhhK", "..KK."]] }, mane: true },
+  bear: { name: "Bear", toy: "honey", eye: 4, lb: 45, voice: [[150, .12], [130, .16]], colors: { K: "#3B2419", O: "#8A5A3C", D: "#6F4630", d: "#744A31", W: "#C79A72", m: "#E3C19C", f: "#C79A72", P: "#D9A48C", C: "#C9765A" },
     head: twin([".KKK.....", "KOOOK....", "KOPPOKKKK", "KOPOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOOO", ".KOOOOOmE", ".KOCCOmmE", ".KOCCOmmm", "..KOOOmmm", "...KKOOOO"]),
-    tail: { up: [17, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], down: [17, 15, ["KKK.", "OOOK", "OOOK", "KKK."]] }, back: [25, 7, ["KK.", "OOK", "OOK"]] },
+    tail: { up: [17, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], down: [17, 15, ["KKK.", "OOOK", "OOOK", "KKK."]] } },
   bunny: { name: "Bunny", toy: "carrot", eye: 3, lb: 4, voice: [[880, .04], [1040, .05], [0, .04], [980, .05]], colors: { K: "#5B4A66", O: "#D8D1DF", D: "#BDB3C9", d: "#BDB3C9", W: "#FFFFFF", m: "#FFFFFF", f: "#FFFFFF", P: "#FFB7CB" }, ears: twin(["...KKK...", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK..", "..KOPOK.."]),
     head: twin(["..KOPOK..", "..KOPOKKK", "..KOOOOOO", ".KOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOOO", "KOOOOOOmm", "KOCCOOmmN", "KOCCOOmmm", ".KOOOOmmm", "..KKKOOOO"]),
-    tail: { up: [17, 14, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]], down: [17, 15, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]] }, back: [24, 7, ["KKK.", "WWWK", "WWWK", "KKK."]] },
+    tail: { up: [17, 14, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]], down: [17, 15, ["KKKK.", "WWWWK", "WWWWK", "KKKK."]] } },
   cow: { name: "Cow", toy: "bell", eye: 4, lb: 80, voice: [[165, .1], [147, .16], [131, .3]], colors: { K: "#3A2B33", O: "#FBF7F2", D: "#4B4048", d: "#DDD3CD", W: "#FFFFFF", m: "#FFBDC2", f: "#5A4B52", n: "#E8D2A4", C: "#FFD0CF" },
     head: twin(["..KK.....", "..KnK....", "..KnnKKKK", "KKKKOOOOO", "KDDKOOOOO", ".KKKOOOOO", "..KOOOOOO", "..KOOOOOO", "..KOOOOOO", ".KmmmKmmm", ".Kmmmmmmm", ".Kmmmmmmm", "..KKKKKKK"]),
-    tail: { up: [17, 12, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]], down: [17, 13, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]] }, back: [24, 8, ["KKK.", "..K.", "..K.", ".KDK", ".KDK", "..K."]], spots: true },
+    tail: { up: [17, 12, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]], down: [17, 13, ["KKK..", "..KK.", "...K.", "..KDK", "..KDK", "...K."]] }, spots: true },
 };
 // The Fun marks at the top follow the toy
 const BED = ["......YYYYYYYYYYYYYYYYYYYY......", "...YYYYYLLLLLLLLLLLLLLLLYYYYY...", ".YYYYLLLLLLLLLLLLLLLLLLLLLLYYYY.", "YYYYLLLLLLLLLLLLLLLLLLLLLLLLYYYY", "YYYYYLLLLLLLLLLLLLLLLLLLLLLYYYYY", "RYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYR", "RRRYYYYYYYYYYYYYYYYYYYYYYYYYYRRR", ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.", "...RRRRRRRRRRRRRRRRRRRRRRRRRR..."], DISH = ["BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."], BOWLS = [["..........", ".........."], ["..........", "...FFFF..."], ["..FFFFFF..", ".FFFFFFFF."]].map(top => [...top, ...DISH]);
@@ -165,13 +164,13 @@ const HOMES = {
 };
 const home = () => HOMES[s.home] || HOMES.mint;
 const kindOf = () => pal && cat === pal ? pal.kind : PETS[s.pet] ? s.pet : "cat";
-const CACHE = new Map(), UP = 8, TALL = 28;
-// One picture, 28 x 28 with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
+const CACHE = new Map(), UP = 11, TALL = 31;   // UP: rows above the head, for ears on two feet
+// One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
 function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
   const key = [kind, pose, eyes, mouth, tail, dirty, fat, pack].join(); if (CACHE.has(key)) return CACHE.get(key);
   const pet = PETS[kind], isCat = kind === "cat", grid = Array.from({ length: TALL }, () => Array(28).fill("."));
   const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
-  const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O")), leg = rows => body(rows).map(r => r.replace(/W/g, "f"));
+  const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O"));
   const spot = (x, y, rows) => { if (pet.spots) put(x, y, rows); };
   const behind = (x, y) => {   // the head from the back: no face
     if (pet.ears) put(x, y - pet.ears.length, pet.ears.map(r => r.replace(/P/g, "O"))); put(x, y, pet.head.map((r, j) => { let q = r.replace(/P/g, "O"); if (j > 4) q = [...q].map((c, i) => "WmCNESd".includes(c) || (c === "K" && "m" === (r[i - 1] || "") && "m" === (r[i + 1] || "")) ? "O" : c).join(""); return q; })); spot(x + 10, y + 3, ["DDDD", "DDDD", ".DD."]);
@@ -187,24 +186,15 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
   else if (pose.startsWith("wave")) {   // sitting, one arm up
     const a = pose === "wave0", [x, y, rows] = pet.tail.down; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); put(fat ? 21 : 20, a ? 6 : 7, a ? [".KKK.", "KfffK", "KOOOK", "KOOK.", "KOOK.", "KOOK.", "OOK..", "OK..."] : ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."]); face(3, 0);
   }
-  else if (pet.upright && pose.startsWith("eat")) { const [x, y, rows] = pet.tail.up; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); face(3, pose === "eat0" ? 2 : 1); }
-  else if (pet.upright && pose.startsWith("walk")) {   // on two feet: one steps, the other lifts, and the arms swing against them
+  else if (pose.startsWith("eat")) { const [x, y, rows] = pet.tail.up; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); face(3, pose === "eat0" ? 2 : 1); }
+  else if (pose.startsWith("walk")) {   // on two feet: one steps, the other lifts, and the arms swing against them
     const a = pose === "walk0", step = ["KOOOOK", "KOOOOK", "KOOOOK", "KffffK", "KKKKKK"], lift = ["KOOOOK", "KOOOOK", "KffffK", "KKKKKK"], arm = ["KOOK", "KOOK", "KOOK", "KffK", ".KK."], w = fat ? 2 : 0;
-    put(19 + w, 12, ["KK.", "OOK", "KK."]); put(6 - w, 15, a ? step : lift); put(12 + w, 15, a ? lift : step);
+    const [x, y, rows] = pet.tail[tail]; put(x + 2 + w, y - 2, rows); put(6 - w, 15, a ? step : lift); put(12 + w, 15, a ? lift : step);
     put(3, 8, twin(["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"])); if (fat) put(2, 10, twin([".KOOOWWWWW", "KOOOWWWWWW", "KOOOWWWWWW", ".KOOOWWWWW", "..KOOOWWWW"]));
-    put(3 - w, a ? 8 : 9, arm); put(17 + w, a ? 9 : 8, arm); face(3, -5); if (dirty) put(9, 11, ["MM", ".MM"]);
+    spot(6, 11, ["DD", "DDD", "DD"]); spot(14, 12, ["DDD", ".DD"]); put(3 - w, a ? 8 : 9, arm); put(17 + w, a ? 9 : 8, arm); face(3, -5); if (dirty) put(9, 11, ["MM", ".MM"]);
   }
   else if (pose === "loaf") { put(13, 12, fur(SIDE)); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, body(["KKKKKK", "KDOODO", "KKKKKK"])); if (pet.mane) put(17, 11, ["Kh", "hh", "hhK", "hh", "hK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
-  else {
-    const a = pose.endsWith("0"), eat = pose.startsWith("eat");
-    if (pet.back) put(pet.back[0], pet.back[1] + (tail === "up" ? 0 : 1), pet.back[2]); else put(23, tail === "up" ? 3 : 4, [".KKK", "KOOK", "KDOK", "KOK.", "KOK.", "KOK."]);
-    put(13, 9, fur(SIDE)); if (isCat || kind === "dog") put(23, 9, ["OOK"]); hump(9);
-    const b = a || eat; put(b ? 17 : 22, 16, leg(SHORT)); put(b ? 22 : 17, 16, leg(LONG)); put(b ? 10 : 5, 16, leg(SHORT)); put(b ? 5 : 10, 16, leg(LONG));
-    put(5, 13, ["KOOWWOOOO", "KOOWWOOOO", "KOOOOOOOO"]); if (fat) put(9, 14, ["OWWWWWWWWWWWWWOO", "KWWWWWWWWWWWWWOK", "KWWWWWWWWWWWWWWK", ".KKKKKKKKKKKKKK."]);
-    if (pet.mane) put(16, 3, ["KK..", "hhK.", "hhhK", "hhhK", "hhhK", "hhhK", "hhK.", "hK.."]); face(0, eat ? (a ? 5 : 4) : a ? 1 : 0); if (dirty) put(16, 11, ["MMM", ".MM"]);
-  }
-  if (pack && pet.upright && pose.startsWith("walk")) { put(6, 8, ["KB", "KB", "KB", "KB", "KB"]); put(16, 8, ["BK", "BK", "BK", "BK", "BK"]); put(19, 7, ["KKK.", "BBBK", "BBBK", "GGBK", "BBBK", "KKK."]); }
-  else if (pack && pose.startsWith("walk")) put(18, 1, [".KKKKK.", "KBBBBBK", "KBBBBBK", "KBKKKKK", "KBKGGGK", "KBKGKGK", "KBKKKKK", "KBBBBBK", ".KKKKK."]);
+  if (pack && pose.startsWith("walk")) { put(6, 8, ["KB", "KB", "KB", "KB", "KB"]); put(16, 8, ["BK", "BK", "BK", "BK", "BK"]); put(19, 7, ["KKK.", "BBBK", "BBBK", "GGBK", "BBBK", "KKK."]); }
   else if (pack) { for (const x of [7, 15]) put(x, 13, ["KBK".slice(0, 2), "KB", "KB", "KB", "KB"]); }
   const c = sprite(grid.map(r => r.join("")), { ...COLORS, ...SHADE, ...pet.colors }); CACHE.set(key, c); return c;
 }
@@ -266,7 +256,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 27;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 28;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -1033,8 +1023,8 @@ function drawCat() {
   const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, mine && n("clean") <= 1, load >= 3, !!cat.pack), lie = cat.pose === "loaf";
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
-  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (PETS[kindOf()].upright && cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
-  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const up = PETS[kindOf()].upright, [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : up && cat.pose.startsWith("walk") ? [12, -3] : up && cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
+  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   if (cat.arms) cat.arms.forEach((high, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
     const [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, -1, 2.5, 1.5]][high], arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
     g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
@@ -1049,7 +1039,7 @@ function drawCat() {
 // A speech bubble with a small picture or a word
 function drawBubble(who) {
   const q = who.say; if (!q || T > q.until || T < q.from) return; const f = Math.min(1, (T - q.from) * 9, (q.until - T) * 7), word = typeof q.what === "string" && !ART[q.what], c = word ? null : ART[q.what], wide = word ? 6 + q.what.length * 3.6 : Math.max(13, c.width + 5), high = 12;
-  const tall = as(who, () => kindOf() === "bunny" ? 27 : PETS[kindOf()].upright && who.pose.startsWith("walk") ? 27 : who.pose === "loaf" ? 14 : 21), hx = who.x + (who.pose === "sit" ? 0 : who.flip ? 5 : -5), out = pal ? (who.x < (who === me ? pal : me).x ? -6 : 6) : who.flip ? 5 : -5, x = clamp(hx - wide / 2 + out, 1.5, W - wide - 1.5), y = who.y - who.z - tall - high - 1.5 + (1 - f) * 3;
+  const tall = as(who, () => kindOf() === "bunny" ? (who.pose.startsWith("walk") ? 32 : 27) : who.pose.startsWith("walk") ? 27 : who.pose === "loaf" ? 14 : 21), hx = who.x + (who.pose !== "loaf" ? 0 : who.flip ? 5 : -5), out = pal ? (who.x < (who === me ? pal : me).x ? -6 : 6) : who.flip ? 5 : -5, x = clamp(hx - wide / 2 + out, 1.5, W - wide - 1.5), y = who.y - who.z - tall - high - 1.5 + (1 - f) * 3;
   g.globalAlpha = f; g.fillStyle = "#14213D"; g.beginPath(); g.roundRect(px(x - .7), px(y - .7), px(wide + 1.4), px(high + 1.4), px(4)); g.fill(); const tx = clamp(hx + (who.flip ? 2 : -2), x + 3, x + wide - 3);
   rect("#14213D", tx - 1.7, y + high, 3.4, 1.7); rect("#14213D", tx - .9, y + high + 1.2, 1.8, 1.6); g.fillStyle = "#FFFFFF"; g.beginPath(); g.roundRect(px(x), px(y), px(wide), px(high), px(3.4)); g.fill(); rect("#FFFFFF", tx - 1, y + high - .5, 2, 1.6);
   if (word) { g.fillStyle = "#14213D"; g.font = `800 ${px(6.6)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.what, px(x + wide / 2), px(y + high / 2 + .4)); } else draw(c, x + (wide - c.width) / 2, y + (high - c.height) / 2);
@@ -1062,7 +1052,7 @@ function snooze() {
 }
 function physics() {
   snooze();
-  if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 12 : -12), y: me.y + .6, z: 4 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
+  if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
   else if (!ball.held) {
     ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 130 * dt; ball.spin += ball.vx * dt / 4;
     if (ball.z <= 0) { ball.z = 0; if (ball.vz < -14) { if (ball.vz < -30) play("bounce"); ball.vz *= -.58; } else ball.vz = 0; const f = Math.exp(-1.6 * dt); ball.vx *= f; ball.vy *= f; }
