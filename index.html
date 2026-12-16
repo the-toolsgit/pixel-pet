@@ -249,13 +249,13 @@ const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX"
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
-  fun: { name: "Fun", h: .15, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
+  fun: { name: "Fun", h: .08, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
   study: { name: "Smarts", h: .1, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 37;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 38;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -339,7 +339,7 @@ function pass(ms, now, away) {
   if (night && !s.asleep && !s.school && now - s.touch > 10 * 60000) s.asleep = true;
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
-  for (const k of ["food", "fun", "clean"]) add(k, -h * pace * (away && k === "fun" ? .1 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
+  const company = pal && pal.phase !== "leaving" && !away && !s.asleep; for (const k of ["food", "fun", "clean"]) if (k !== "fun" || !company) add(k, -h * pace * (away && k === "fun" ? .05 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
   if (!s.school) add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   const rested = v.rest; add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h); if (s.asleep) add("fun", (rested - v.rest) * .3);   // sleep is no play: each mark of Energy costs .3 of Fun
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
@@ -352,7 +352,7 @@ function pass(ms, now, away) {
   if (s.fat >= 4) add("health", -h * pace);
   // health goes down slowly all the time, and much faster while he is hungry, dirty or sleepy: each takes a mark in 20 minutes. Only Heal brings it back
   const ails = (v.food <= 2) + (v.clean <= 2 || s.poops.length > 0) + (v.rest <= 2 && !s.asleep); add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3));
-  if (pal && pal.phase !== "leaving" && !away && !s.asleep) { add("fun", h * (unhappy() ? 18 : 40)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in under 2 minutes, and it makes him a little tired, hungry and dirty
+  if (company) { add("fun", h * (unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }
 let wantsPoop = false;
@@ -372,7 +372,7 @@ function mood() {
   if (n("rest") <= 1) return ["Sleepy", "rest"];
   if (s.poops.length) return ["Pooped", "clean"];
   if (n("clean") <= 1) return ["Dirty", "clean"];
-  if (n("fun") <= 2) return ["Bored", "fun"];
+  if (n("fun") <= 2) return [s.v.fun < .6 ? "Bored" : "Let's play!", "fun"];   // first he asks, and only when nobody comes is he sad
   if (n("study") <= 1) return ["Puzzled", "study"];
   if (s.fat >= 3) return ["Chubby", "fun"];
   const low = ["fun", "study", "food", "clean", "rest"].reduce((a, k) => s.v[k] < s.v[a] ? k : a);
@@ -607,6 +607,13 @@ function* reading() {   // a smart animal puts on his reading glasses and sits d
   }
   book = false; cat.eyes = "open"; tell(cat, "bulb", 2); yield* wait(1.2); cat.specs = false; add("study", .25); save(); face({ eyes: "joy", mouth: "smile", tail: "up" }); yield* wait(2.2);
 }
+let askedAt = -20;
+function* inviting() {   // he wants to play: he fetches his toy, puts it down in front of you and asks. A throw frees him at once
+  askedAt = T; const eager = s.v.fun <= 2; face({ eyes: "open", mouth: "open" }); yield* go(clamp(ball.x + (cat.x > ball.x ? 11 : -11), 14, W - 14), ball.y, true); cat.flip = ball.x > cat.x; yield* wait(.3);
+  ball.carried = true; yield* go(W / 2 + rnd(-6, 6), floorY(.84), true); ball.carried = false; const side = cat.flip ? 1 : -1; Object.assign(ball, { x: clamp(cat.x + side * 14, 6, W - 6), y: cat.y + 1.5, z: 3, vx: 0, vy: 0, vz: 6 }); play("bounce");
+  face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); for (let i = 0; i < (eager ? 3 : 2); i++) { tell(cat, toyOf(), 2.2); yield* hops(2, 4); for (let k = 0; k < 5; k++) { cat.tail = k % 2 ? "down" : "up"; cat.eyes = k === 2 ? "side" : "open"; yield* wait(.5); } cat.mouth = "open"; yield* wait(.9); cat.mouth = "smile"; if (wantsPoop || s.asleep) return; }
+  face({ eyes: eager ? "sad" : "open", mouth: "calm" }); yield* wait(2.4);
+}
 function* sweeping() {   // a smart animal keeps the floor tidy. Crumbs by the bowl go first
   const crumbs = s.crumbs?.length > 0, from = crumbs ? bowl.x - 30 : rnd(18, 26), to = crumbs ? bowl.x - 14 : from + rnd(18, 26), y = crumbs ? bowl.y + 3 : floorY(rnd(.4, .85));
   yield* go(from, y); cat.flip = false; cat.sweep = 0; cat.broom = true; face({ pose: "wave1", eyes: "down", mouth: "calm", tail: "up" });
@@ -651,8 +658,9 @@ function* idle() {
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.9); face({ mouth: "sad" }); yield* wait(1.6); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
+  if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])])) {
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
     case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
     case "walk": yield* go(...spot()); break;
@@ -694,7 +702,7 @@ const SCENES = {
       const who = mine ? me : pal, way = mine ? -1 : 1; Object.assign(ball, { x: who.x + way * 12, y: who.y + .5, z: 2, vx: way * rnd(27, 33), vy: 0, vz: 44 }); play("bounce"); who.mouth = "open";
       if (!(yield* mine ? both(hops(1, 5), wait(.75)) : both(wait(.75), hops(1, 5))) || ball.held) return; who.mouth = "smile"; yield* wait(.12);
     }
-    add("fun", .2); add("rest", -.04); ball.vx = ball.vy = 0; for (const q of [me, pal]) { q.eyes = "joy"; as(q, () => above("star")); } play("happy"); yield* both(hops(2), hops(2)); yield* wait(.5);
+    add("fun", .1); add("rest", -.04); ball.vx = ball.vy = 0; for (const q of [me, pal]) { q.eyes = "joy"; as(q, () => above("star")); } play("happy"); yield* both(hops(2), hops(2)); yield* wait(.5);
   },
   *tag() {
     let first = me, next = pal; for (let i = 0; i < 4; i++, [first, next] = [next, first]) {
@@ -702,7 +710,7 @@ const SCENES = {
       const lead = go(x, y, true), chase = (function* () { yield* wait(.28); yield* go(clamp(x + side * 25, 14, W - 14), y + 1, true); })(); if (!(yield* first === me ? both(lead, chase) : both(chase, lead))) return;
       for (const q of [me, pal]) { q.flip = q.x < (q === me ? pal : me).x; q.pose = "sit"; } as(next, () => above("star")); play("bounce"); yield* wait(.35);
     }
-    add("fun", .2); add("rest", -.05); for (const q of [me, pal]) as(q, () => face({ eyes: "joy", mouth: "smile" })); play("happy"); yield* both(hops(2), hops(2)); yield* wait(.5);
+    add("fun", .1); add("rest", -.05); for (const q of [me, pal]) as(q, () => face({ eyes: "joy", mouth: "smile" })); play("happy"); yield* both(hops(2), hops(2)); yield* wait(.5);
   },
   *hangout() {
     if (!(yield* meet(31, fireOn() ? floorY(.2) : floorY(.5)))) return; me.pose = pal.pose = "loaf"; me.flip = true; pal.flip = false;
@@ -759,7 +767,7 @@ const act = {
   feed() { const over = s.v.food > MAX - .6; s.asleep = false; add("food", 1); add("clean", -.3); add("rest", -.1); s.fat = Math.min(MAX, s.fat + (over ? 1 : .4)); if (s.due.length < 3) s.due.push(Date.now() + POOP_MS); if (over) { add("health", -1); s.ill = "food"; } say(over ? "Too full" : "Yum!", "food"); run(eating(over)); },
   friend() {   // a visit is fun for as long as it lasts (see pass). The first joy counts once in 10 minutes
     if (pal) { if (pal.phase === "leaving") return; pal.phase = "leaving"; pal.brain = leaving(); say("Bye!", "fun"); return; }
-    const kind = nextFriend(); s.friend = { kind }; s.lastPal = kind; s.nextPal = ""; welcome(kind, true); if (!s.asleep) { if (Date.now() - (s.lastVisit || 0) > 10 * 60000) add("fun", .5); say(`${PETS[kind].name} is here!`, "fun"); }
+    const kind = nextFriend(); s.friend = { kind }; s.lastPal = kind; s.nextPal = ""; welcome(kind, true); if (!s.asleep) { if (Date.now() - (s.lastVisit || 0) > 10 * 60000) add("fun", .25); say(`${PETS[kind].name} is here!`, "fun"); }
   },
   study() {   // he puts on his backpack and leaves for a while. Pressed again, he comes home early with what he has learned so far
     if (s.school) { if (s.school.until === OUT) { s.school.until = Date.now(); save(); } return; }
@@ -877,7 +885,7 @@ room.addEventListener("pointerdown", e => {
     if (Math.abs(x - basket.x) < 8 && y > horizon + 2 && y < horizon + 17) { chickAt = T; play("pet"); say("Peep!", mood()[1]); return; }
   }
   if (holiday(Date.now()) === "love") for (const q of balloons) { const [a, b] = balloonAt(q); if (Math.abs(x - a) < 6 && y > b - 2 && y < b + 12) { tug = 1; play("love"); for (let i = 0; i < 4; i++) bit("heart", a + rnd(-4, 4), b + rnd(-1, 3), { vx: rnd(-3, 3), vy: rnd(-10, -6), life: 1.6 }); return; } }
-  if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
+  if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .04); run(petted()); } save(); return; }
   if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 14 * tree.k && y > tree.y - 42 * tree.k && y < tree.y + 1) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
@@ -899,7 +907,7 @@ const letGo = () => {
   if (!s.asleep && !isSick()) run((function* () {
     if (s.v.rest < .2) { say("Too tired", "rest"); return yield* refusing(); }
     if (yield* chase()) {
-      const was = { ...s.v }, over = strain() > 10; add("fun", .5 + .4 * wits()); add("rest", -.3); add("clean", -.15); add("food", -.15); s.fat = Math.max(0, s.fat - .3); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
+      const was = { ...s.v }, over = strain() > 10; add("fun", .25 + .2 * wits()); add("rest", -.3); add("clean", -.15); add("food", -.15); s.fat = Math.max(0, s.fat - .3); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
       if (over) { say("Too much", "fun"); return yield* feelBad(); } say("Got it!", "fun"); play("happy");
       if (clever()) { ball.carried = true; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2, floorY(.82), true); ball.carried = false; Object.assign(ball, { y: me.y + 2, z: 4, vx: (me.flip ? 1 : -1) * 5, vy: 3, vz: 8 }); } face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("star"); yield* hops(2); }
   })());
