@@ -282,7 +282,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 50;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 51;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -947,14 +947,9 @@ const LOVE = { red: heartOf("#E8405E", "#FFB0BE", "#B5264A"), pink: heartOf("#FF
   box: sprite(["..RRR...RRR..", ".RHHHR.RHHHR.", "RHFHHHRHHHFHR", "RHHHFHHHFHHHR", "RHFHHHWHHHFHR", ".RHHHFHHFHHR.", "..RHHHHHHHR..", "...RHHFHHR...", "....RHHHR....", ".....RRR....."], { R: "#C92A48", H: "#FFD9E2", F: "#7A4A30", W: "#F7D9A8" }) };
 const balloons = [{ x: 70.5, top: -33, k: .95, art: "red" }, { x: 64.5, top: -26, k: .8, art: "pink" }], balloonAt = q => [q.x + Math.sin(T * .8 + q.x) * .9 + tug * Math.sin(T * 9) * 1.2, horizon + q.top + Math.sin(T * 1.1 + q.x) * .7 - tug * 3]; let tug = 0;
 const fine = (img, kind = "speck") => { img.fine = true; img.kind ||= kind; return img; };
-for (const k of ["ball", "bone", "shoe", "honey", "carrot", "bell", "santa", "witch", "party", "bunnyEars", "blossoms", "pumpkin", "pumpkinN", "spider", "bat0", "bat1"]) fine(ART[k]); for (const q of [...Object.values(LOVE), ...GIFTS]) fine(q); for (const q of DUST) fine(q, "fluff");
+for (const k of ["ball", "bone", "shoe", "honey", "carrot", "bell", "santa", "witch", "party", "bunnyEars", "blossoms", "pumpkin", "pumpkinN", "spider", "bat0", "bat1"]) fine(ART[k]); for (const q of Object.values(LOVE)) fine(q);
 for (const k of ["spider", "bat0", "bat1"]) { ART[k].kind = "flat"; ART[k].sharp = 4; } LOVE.box.sharp = 5;
 const HEARTY = bake(5.4, 5, dot => { for (let y = 0; y < 5; y += FP) for (let x = 0; x < 5.4; x += FP) { const u = (x + FP / 2 - 2.7) / 2.25, v = -(y + FP / 2 - 2.15) / 2.1, q = (u * u + v * v - .9) ** 3 - u * u * v ** 3; if (q > 0) continue; dot(u < -.3 && v > .3 && u > -.8 ? "#FFC2C9" : grain(x, y) > .93 ? "#F2909C" : u - v * 1.1 > .62 ? "#C24A62" : "#E4687A", x, y); } });
-// a round ball of fluff with the same ears and eyes
-DUST.forEach((img, i) => { img.redo = bake(9, 8, dot => { const G = "#BDB6CB", L = "#E3DFEC", D = "#8F87A3";
-  for (const [cx, s] of [[2.6, -1], [5.9, 1]]) for (let y = 0; y < 3; y += FP) for (let x = cx - 1.1; x < cx + 1.1; x += FP) { const u = Math.abs(x + FP / 2 - cx - s * (1.4 - y) * .22); if (u < .78 * Math.sqrt(Math.max(0, 1 - ((y - 2.3) / 2.3) ** 2))) dot(u < .3 && y > .7 ? "#E9BFD0" : s > 0 ? G : L, x, y); }
-  for (let y = 1.5; y < 8; y += FP) for (let x = 0; x < 9; x += FP) { const u = x + FP / 2 - 4.45, v = (y + FP / 2 - 4.95) * 1.28, a = Math.atan2(v, u), q = Math.hypot(u, v), edge = 4 + (grain(Math.floor(a * 7), 3) - .5) * .85; if (q > edge) continue; const tuft = grain(Math.floor(a * 6 + q * 1.4), Math.floor(q * 2.2), 5), l = (-u * .5 - v * .8) / 4 + (tuft - .5) * .75; dot(l > .42 ? "#F2EFF7" : l > .16 ? L : l < -.62 ? "#776F8D" : l < -.34 ? D : l < -.12 ? "#A9A1BA" : G, x, y); }
-  for (const x of [2.25, 5.35]) if (i) dot("#14213D", x, 5.1, 1, FP); else { dot("#14213D", x, 4, 1, 1.4); dot("#FFFFFF", x + 1 - FP, 4); } }); });
 const GRIN = ["#FFB42E", "#FFF0A0"].map(c => { const rows = Array.from({ length: 12 }, () => Array(14).fill(".")); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) for (let i = 0; i < w; i++) rows[b][a + i] = "x"; return fine(sprite(rows.map(r => r.join("")), { x: c }), "flat"); });
 function drawLove() {
   tug = Math.max(0, tug - dt * .7); const ax = 68, ay = horizon + 7; shade(ax, ay, 8);
@@ -1113,8 +1108,8 @@ function drawHearth(dark) {
   if (f > .02) for (let q = 0; q < 4; q++) for (let i = q * 1.1; i < 12 - q * 1.1; i += FP) { const mid = Math.max(0, 1 - Math.abs(i - 6) / 6.6), at = i * .8 + q * 3, k = Math.floor(at), e = at - k, s1 = e * e * (3 - 2 * e), sway = n2(k, beat) * (1 - s1) + n2(k + 1, beat) * s1, h = (12 * mid ** .9 + 1) * (1 - q * .23) * (.56 + .44 * sway) * f + Math.sin(i * 2.6 + T * 8 + q) * .55 * mid; if (h > .6) rect(FLAME[q], x + 9 + i, y + 27 - h, FP, h); }
   if (f > .5 && Math.random() < dt * 3) bits.push({ art: "spark", x: fire.x + rnd(-4, 4), y: horizon - 8, vx: rnd(-2, 2), vy: -9, g: 0, life: .8, age: 0 });
   // on the mantel: a clock with the real time, a plant and a candle
-  const cx = fire.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
-  for (let i = 0; i < 12; i += DK > 2 ? 1 : 3) rect(i % 3 ? "#B9A088" : "#6B4130", cx - FP / 2 + Math.sin(i / 6 * Math.PI) * 3.2, cy - FP / 2 - Math.cos(i / 6 * Math.PI) * 3.2, FP, FP); g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
+  const cx = fire.x, cy = y - 2.3, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 3, cy + 2.6, 6, 1.1); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 3.4 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 2.7 * unit, 0, 7); g.fill();
+  for (let i = 0; i < 12; i += 3) rect("#6B4130", cx - FP / 2 + Math.sin(i / 6 * Math.PI) * 2.3, cy - FP / 2 - Math.cos(i / 6 * Math.PI) * 2.3, FP, FP); g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.25, .6], [m, 2, .4]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
   if (holiday(Date.now()) === "love") draw(LOVE.roses, x - .2, y - 11.6, .97); else draw(PLANT, x + 2, y - 7);
   rect("#FFF4E3", x + 24, y - 4, 2, 5); rect("#E8D3BC", x + 26 - FP, y - 4 + FP, FP, 5 - FP); rect("#FFFFFF", x + 24, y - 4, FP * 2, FP * 4); rect("#5A4038", x + 25 - FP / 2, y - 4.6, FP, .6); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); { const u = y - 5.2 + n2(1, beat) * .2; disc("#FFB43A", x + 25, u, .62, 1.25); rect("#FFB43A", x + 25 - FP / 2, u - 1.2, FP, .7); disc("#FFF0B0", x + 25, u + .2, .33); } }
 }
@@ -1124,32 +1119,21 @@ const SPOTS = {
   window: { key: "window", name: "Under the window", x: 66, dy: 7, k: .66 }, corner: { key: "corner", name: "Right corner", x: 61.5, dy: 7, k: .92, win: 33.5, lamp: null },
   mantel: { key: "mantel", name: "On the mantel", x: 7, dy: -26.6, k: .36, small: true }, front: { key: "front", name: "Front left", x: 14.5, dy: null, k: .96 },
 };
-const STAR = bake(8, 8, dot => { for (let y = 0; y < 8; y += FP) for (let x = 0; x < 8; x += FP) { const u = x + FP / 2 - 4, v = y + FP / 2 - 4.2, a = Math.atan2(u, -v), m = ((a / (Math.PI * 2 / 5) % 1) + 1) % 1, q = Math.abs(m - .5) * 2, far = Math.hypot(u, v); if (far < 1.75 + 2.1 * q ** 1.7) dot(far < 1 ? "#FFF3B8" : u + v < 0 ? "#FFE07A" : "#F5B93C", x, y); } });
-// The Christmas tree, 30 x 40, drawn in small pixels. tiers: [top, foot, half width], from the top down
-const GREEN = ["#0E3B30", "#15523B", "#1F6E48", "#2F8C57", "#52AD69", "#86D08A"], FIR = { tiers: [[3, 10.5, 5], [6.5, 16, 7.8], [11, 22, 10.2], [16.5, 28.2, 12.3], [22.5, 34, 14]], lobes: 1.15, dip: 1.5, sag: 1.5, ball: 1.05 };
-// the foot of a tier at u, -1 to 1 from its middle: it hangs at the sides and ends in little boughs
-const footOf = (q, [top, foot, half], a) => { const u = a / half; return foot - q.sag * (1 - u * u) * .2 + q.sag * Math.abs(u) ** 2 * .55 - q.dip * (1 - Math.abs(Math.sin((a * q.lobes / 2 + .25 * (foot % 3)) * Math.PI / 1.6)) ** .7) * .9; };
-const widthAt = (q, [top, foot, half], y) => { const f = clamp((y - top) / (foot - top), 0, 1); return half * (f ** .86 * .97 + .03); };
-const treePic = q => bake(30, 40, dot => {
-  const inTier = (n, a, y) => { const h = q.tiers[n]; return y >= h[0] && Math.abs(a) <= widthAt(q, h, y) && y <= footOf(q, h, a); }, N = q.tiers.length;
-  // trunk and pot
-  const C = 15, mixes = (c, f, to = "#3A1230") => mix(c, to, f); for (let y = 33; y < 36; y += FP) for (let x = C - 1.4; x < C + 1.4; x += FP) dot(x < C - .5 ? "#9A6541" : x > C + .7 ? "#5E3822" : "#7C4B2E", x, y);
-  const POT = ["#D93A4A", 5.2, 4];
-  for (let y = 35; y < 40; y += FP) { const f = (y - 35) / 5, rim = y < 36.3, w = rim ? POT[1] + .5 : POT[1] + (POT[2] - POT[1]) * f; for (let x = C - w; x < C + w - FP / 2; x += FP) { const u = (x - C) / w; let c = u < -.55 ? mix(POT[0], "#FFF0D8", .26) : u > .62 ? mixes(POT[0], .34) : u > .25 ? mixes(POT[0], .16) : POT[0];
-    if (rim) c = y < 35 + FP ? mix(c, "#FFF0D8", .35) : y > 36.3 - FP * 1.5 ? mixes(c, .35) : c; else if (y < 36.3 + FP * 2) c = mixes(c, .3); if (!rim && y > 37.4 && y < 38.1) c = u > .5 ? "#D99E36" : "#FFD46A"; dot(c, x, y); } }
-  for (let y = 2; y < 37; y += FP) for (let x = 0; x < 30; x += FP) {
-    const a = x + FP / 2 - C, v = y + FP / 2; let n = 0; while (n < N && !inTier(n, a, v)) n++; if (n === N) continue;
-    const h = q.tiers[n], foot = footOf(q, h, a), low = foot - v, u = a / h[2], side = a < 0 ? -1 : 1; let l = .46 - u * .2;
-    l += low < .55 ? .2 : low < 1.3 ? .12 : 0; if (n) { const over = v - footOf(q, q.tiers[n - 1], a); if (Math.abs(a) < q.tiers[n - 1][2] + .6 && over < 2.6) l -= .36 * (1 - Math.max(0, over) / 2.6); }
-    const X = Math.round(x * DK), Y = Math.round(y * DK); { const s = (X * side + Y * .6) / 2.2, w = grain(Math.floor(s), Math.floor((Y - X * side * .4) / 5), n); l += w > .78 ? .15 : w < .24 ? -.14 : 0; }
-    if (low < FP && Math.abs(u) > .1) l -= .22; let c = GREEN[clamp(Math.floor(l * 6), 0, 5)];
-    dot(c, x, y);
-  }
-  const chain = (n, paint) => { const h = q.tiers[n], b = q.tiers[n][2] * .86; for (let a = -b; a <= b; a += FP) { const y = h[1] - (h[1] - h[0]) * .4 + (1 - (a / b) ** 2) * 1.9; if (inTier(n, a, y)) paint(C + a, y, a, n); } };
-  for (let n = 1; n < N; n++) chain(n, (x, y, a) => { const at = ((a * 1.05) % 1 + 1) % 1; if (at < .62) { dot("#F2C14E", x, y, FP, FP * 2); if (at < .34) dot("#FFE9A8", x, y); } });
-});
+// The Christmas tree, 31 x 41, in the same big pixels as the animals. tiers: [top, foot, half width], from the top down
+const FIR = [[5, 11, 4], [9, 17, 7], [14, 23, 9], [19, 29, 12], [25, 34, 14]], STAR = sprite(["...y...", "...Y...", "yYYwYYo", ".YwwYo.", "..YYo..", ".Yo.oo.", ".o...o."], { Y: "#FFD35C", y: "#FFE48F", w: "#FFF3B8", o: "#F0B23C" });
+const TREE = (() => {
+  const c = document.createElement("canvas"); c.width = 31; c.height = 41; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
+  dot("#8C5738", 14, 34, 3, 3); dot("#A82E56", 9, 36, 13, 1); dot("#D93A4A", 10, 37, 11, 4); dot("#F0646A", 10, 37, 2, 4); dot("#A82E56", 19, 37, 2, 4); dot("#FFD46A", 10, 38, 11, 1); dot("#A82E56", 11, 40, 9, 1);
+  for (let n = FIR.length - 1; n >= 0; n--) { const [top, foot, half] = FIR[n], rows = foot - top, above = FIR[n - 1];
+    for (let i = 0; i <= rows; i++) { const w = i === rows ? half : Math.round((n ? 1.5 : 0) + (half - (n ? 1.5 : 0)) * i / (rows - 1));
+      for (let q = -w; q <= w; q++) { const d = Math.abs(q), tip = (d + n) % 4, y = top + i; if (i === rows && (tip === 0 || d === w && tip === 1)) continue;   // the foot ends in little boughs
+        const edge = d === w || i === rows || i === rows - 1 && tip === 0 && d > w * .3, under = above && d <= above[2] && y > above[1] && y <= above[1] + 1 + (tip === 1);
+        dot(edge ? "#14532D" : under ? "#1B6337" : (i + d * 2 + n) % 7 === 0 && q < w * .3 ? "#4BAA69" : q < -w * .25 ? "#37965A" : q > w * .45 ? "#1F6B3C" : "#27804A", 15 + q, y); } } }
+  for (const [, foot, half] of FIR.slice(1)) for (let q = 4 - half, k = half - 4; q <= k; q++) if ((q + k) % 2 === 0) dot("#FFD978", 15 + q, foot - 5 + Math.round((1 - (q / k) ** 2) * 1.4));   // strings of gold beads
+  return c;
+})();
 // where the balls hang: [x, y, which color]
-const BALLS = FIR.tiers.flatMap((tier, n) => Array.from({ length: Math.max(1, Math.round(tier[2] / 3.1)) }, (_, i, all) => { const k = Math.max(1, Math.round(tier[2] / 3.1)), a = (k === 1 ? (n % 2 ? .3 : -.25) : -1 + 2 * (i + .5) / k) * tier[2] * .9; return [15 + a, footOf(FIR, tier, a) - 1.7 - (i % 2) * .7, n + i * 2]; }));
+const BALLS = FIR.flatMap(([, foot, half], n) => { const k = [1, 2, 3, 4, 5][n]; return Array.from({ length: k }, (_, i) => [Math.round(14.5 + (k === 1 ? -1.5 : (-1 + 2 * (i + .5) / k) * (half - .5))), foot - 3 + i % 2, n + i * 2]); });
 const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
 // Christmas at the fireplace: a thin fir garland along the mantel only, with a few warm lights, and two stockings
@@ -1161,10 +1145,10 @@ function trimHearth() {
 }
 function drawTree(dark) {
   const q = spotOf(), k = tree.k, breathe = 1 + Math.sin(T * 1.3) * .03; tree.jig = Math.max(0, tree.jig - dt * 1.3); const tx = tree.x - 15.5 * k + Math.sin(T * 38) * tree.jig * .8, ty = tree.y - 42 * k; if (!q.small) shade(tree.x, tree.y, 26 * k);
-  const x0 = tree.x - 15 + Math.sin(T * 38) * tree.jig * .8, y0 = tree.y - 40; light(tree.x, y0 + 22, 25, "255,200,120", dim * .3); draw(FIR.art ||= treePic(FIR), x0, y0);
-  BALLS.forEach(([a, b, i]) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9), u = x0 + a, v = y0 + b, z = FIR.ball; light(u, v, 4.2 + z, rgb(hue).join(), (.14 + .48 * dim) * tw); light(u, v, 8, rgb(hue).join(), (.05 + .2 * dim) * tw);
-    disc(mix(hue, "#4A1240", .42), u + FP * .5, v + FP * .5, z + .05); disc(hue, u, v, z - .1); disc(mix(hue, "#FFFFFF", .35 + tw * .25), u - z * .25, v - z * .3, z * .5); rect("#FFFFFF", u - z * .45, v - z * .5, FP, FP); });
-  draw(STAR, x0 + 11, y0 - .6); light(x0 + 15, y0 + 3.4, 9, "255,221,120", .14 + .34 * dim * breathe);
+  const x0 = tree.x - 15.5 + Math.sin(T * 38) * tree.jig * .8, y0 = tree.y - 41; light(tree.x, y0 + 23, 25, "255,200,120", dim * .3); draw(TREE, x0, y0);
+  BALLS.forEach(([a, b, i]) => { const hue = HOLIDAYS.xmas.hues[i % 5], tw = .5 + .5 * Math.sin(T * 2.4 + i * 1.9), u = x0 + a, v = y0 + b; light(u + 1, v + 1, 5, rgb(hue).join(), (.14 + .48 * dim) * tw); light(u + 1, v + 1, 8, rgb(hue).join(), (.05 + .2 * dim) * tw);
+    rect(hue, u, v, 2, 2); rect(mix(hue, "#4A1240", .22), u, v + 1, 2, 1); rect(mix(hue, "#FFFFFF", .45 + tw * .3), u, v, 1, 1); });
+  draw(STAR, x0 + 12, y0); light(x0 + 15.5, y0 + 3.5, 9, "255,221,120", .14 + .34 * dim * breathe);
   if (q.small) {   // no room for presents: stockings under the mantel, and two presents by the hearth
     [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 3.5, .9); draw(GIFTS[1], 27, horizon + 5);
   } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 13.5, tree.y - 5); draw(GIFTS[2], tree.x + 4.6, tree.y - 3.6); draw(GIFTS[1], tree.x - 7.4, tree.y - 3.6); }

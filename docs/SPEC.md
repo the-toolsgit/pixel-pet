@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 50)
+# Pixel Pet: the full specification (version 51)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -87,8 +87,8 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 - Art is strings of letters turned into canvases by `sprite(rows, colors)`; `twin` mirrors half a picture. `petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack)` builds an animal from head, body, tail and face, with a cache. Poses: `sit`, `loaf`, `walk0/1` (on two feet), `eat0/1`, `wave0/1`, `back`. Eyes: open, side, down, blink, joy, shut, sad, cry. Mouths: smile, calm, sad, open. Arms for lifting and dancing are separate tiny stubs (`armPic`): down, to the side, up.
 - **Animals** (`PETS`): cat (ball, 9 lb), dog (bone, 18), horse (horseshoe, 60), bear (honey pot, 45), bunny (carrot, 4), cow (bell, 80). Each has its own colors, voice and toy.
-- **Room:** brick fireplace left with clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
-- **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys, the dust bunnies and all holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
+- **Room:** brick fireplace left with a small clock (real time), plant and candle on the mantel; floor lamp; window; string lights over the top; oval rug; bed at x 51, floor 0.28; bowl at x 66, floor 0.62.
+- **Finer pixels** (`dense`, `bake`, `fine`, `DK` = 3): only the fireplace and what stands on the mantel, the toys and the holiday decorations (string lights only on holidays) are drawn in pixels of a third of the size, with texture. The animals, dust bunnies, Christmas tree with its presents, bed, bowl, lamp, window and buttons keep the big pixels. `fine(sprite)` marks a sprite for it; `img.redo` replaces one by a picture drawn with `bake`.
 - **Soft light** (`stage`, `shade`, end of `paint`): soft shadows that lean away from the fire at night, light from the window on the floor, darker corners, glowing tree balls, floating specks of dust.
 - **House colors** (`HOMES`): Blush (standard), Mint, Log cabin, Beach house, Lavender, Sherbet. Each is a set of [day, night] pairs.
 - **Day and night** follow the real sun: its height is worked out for the main city of the phone's time zone (`ZONES`), or the real place if "Use my location" is on (2 decimals, kept on the phone). Dark is below -3 degrees. In the dark lamp, candle, fire and string lights glow, and everything takes its night colors over 2 s.
@@ -108,7 +108,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 | Holiday | When | What |
 | --- | --- | --- |
-| Christmas | Dec 1 to Jan 6 | the full fir (`FIR`, `treePic`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
+| Christmas | Dec 1 to Jan 6 | the full fir in big pixels (`FIR`, `TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
 | New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
 | Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
 | Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
