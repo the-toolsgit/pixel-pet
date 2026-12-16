@@ -23,7 +23,9 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps and his needs barely fall. While the app is closed by day they fall at half speed.
 
-The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6.
+The room follows the real sky: the app works out the height of the sun for the main city of the phone's time zone, with no location permission and no network. With "Use my location" on in Settings it uses the real place, rounded to 2 decimals and kept on the device. When it is dark the floor lamp and the string lights go on. Tap the lamp to switch it by hand. The Christmas tree stands there from December 1 to January 6; at other times, or with Holiday decorations off in Settings, there is a fireplace. It burns in the dark and when it is below 12 °C outside. Tap it to light it or put it out.
+
+The window shows the real weather, from [Open-Meteo](https://open-meteo.com/) (no key; it gets the coordinates). With no network it shows a fair sky. Tap the window to read it.
 
 The cat is saved in the browser's own storage on the device. Deleting the app deletes the cat.
 

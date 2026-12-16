@@ -27,15 +27,30 @@
   header { position: absolute; top: calc(env(safe-area-inset-top) + var(--top, 44px)); left: 20px; right: 20px; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; pointer-events: none; }
   #word { font-size: 34px; line-height: 1.1; font-weight: 700; margin: 0; }
   #age { font-size: 15px; font-weight: 600; align-self: center; font-variant-numeric: tabular-nums; }
+  .night #gear canvas { filter: invert(1) hue-rotate(180deg) brightness(1.4); }
   #strip { height: 20px; display: block; image-rendering: pixelated; }
   #next { font-size: 14px; color: var(--soft); align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
-  #sound { position: absolute; right: 12px; bottom: 8px; min-width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font: 600 13px/1 inherit; font-family: inherit; padding: 0 8px; }
+  #gear { position: absolute; right: 10px; bottom: 4px; width: 48px; height: 48px; border: 0; background: none; display: grid; place-items: center; }
+  #gear canvas { width: 28px; image-rendering: pixelated; }
+  dialog { width: min(100%, 520px); max-width: none; margin: auto auto 0; border: 0; padding: 22px 20px calc(env(safe-area-inset-bottom) + 20px); border-radius: 22px 22px 0 0; background: var(--disc); color: var(--ink); touch-action: pan-y; }
+  dialog::backdrop { background: rgba(11, 18, 38, .45); }
+  dialog[open] { animation: sheet .28s ease-out; }
+  @keyframes sheet { from { transform: translateY(100%); } }
+  dialog h2 { font-size: 22px; margin-bottom: 6px; }
+  .row { display: flex; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid var(--track); font-size: 17px; font-weight: 600; }
+  .row > span { flex: 1; } .row small, #info { display: block; font-size: 14px; line-height: 1.4; font-weight: 400; color: var(--soft); }
+  .row input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--track); position: relative; transition: background .2s; }
+  .row input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s; }
+  .row input:checked { background: #1F7A4A; } .row input:checked::after { transform: translateX(20px); }
+  #info { border-top: 1px solid var(--track); padding: 13px 0 16px; } #info a { color: inherit; }
+  #done { width: 100%; height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: var(--disc); font: inherit; font-size: 17px; font-weight: 700; }
+  .row input:focus-visible, #done:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   nav { display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); background: var(--floor); position: relative; }
   nav::before { content: ""; position: absolute; inset: 0; background: #0B1226; opacity: 0; pointer-events: none; }
   .asleep nav::before { opacity: .34; }
   nav button { position: relative; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; touch-action: manipulation; }
   nav button:active .face { transform: scale(.9); }
-  nav button:focus-visible .face, #sound:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
+  nav button:focus-visible .face, #gear:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
   .face { position: relative; width: min(52px, 14.4vw); height: min(52px, 14.4vw); transition: transform .12s; }
   .face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .face canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; }
@@ -57,10 +72,18 @@
   <div id="stage">
     <canvas id="room" role="img" aria-label="Your cat in its room. Tap it to pet it, throw the ball, tap a poop to clean it up."></canvas>
     <header><h1 id="word" aria-live="polite"></h1><div id="age"></div><canvas id="strip"></canvas><div id="next"></div></header>
-    <button id="sound" aria-pressed="true"></button>
+    <button id="gear" type="button" aria-label="Settings"></button>
   </div>
   <nav id="keys"></nav>
 </div>
+<dialog id="panel" aria-labelledby="panel-title">
+  <h2 id="panel-title">Settings</h2>
+  <label class="row"><span>Holiday decorations<small>Christmas tree and colored lights, December 1 to January 6. When they are off, he has a fireplace.</small></span><input type="checkbox" role="switch" id="set-holidays"></label>
+  <label class="row"><span>Sound</span><input type="checkbox" role="switch" id="set-sound"></label>
+  <label class="row"><span>Use my location<small id="where"></small></span><input type="checkbox" role="switch" id="set-place"></label>
+  <p id="info"><span id="now"></span><br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
+  <button id="done" type="button">Done</button>
+</dialog>
 <script>
 "use strict";
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -112,7 +135,7 @@ const ART = Object.fromEntries(Object.entries({
   poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
   book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
   heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
-  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
+  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], spark: ["G"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
   moon: ["..VVV...", ".VVV....", "VVV.....", "VVV.....", "VVV.....", "VVVV...V", ".VVVVVVV", "..VVVVV."], sun: ["...G....", ".G.G.G..", "..GGG...", "GGGGGGG.", "..GGG...", ".G.G.G..", "...G...."],
   wash: ["...T....", "..TTT...", "..TTT...", ".TTTTT..", ".TATTT..", ".TTTTT..", "..TTT..."], kit: ["..XXXX..", "..X..X..", "XXXXXXXX", "XXXSSXXX", "XXSSSSXX", "XXXSSXXX", "XXXXXXXX"],
   read: [".BBB.BBB.", "BASABASAB", "BSSSBSSSB", "BASABASAB", "BSSSBSSSB", "BBBBBBBBB", "....B...."],
@@ -129,6 +152,13 @@ const TREE = (() => {
   }
   for (const [a, b, n] of [[9, 13, 12], [6, 23, 18], [3, 32, 24]]) for (let i = 0; i <= n; i++) dot("#F6DFA0", a + i, b + Math.round(Math.sin(i / n * Math.PI) * 2.4));   // garlands
   dot("#FFD35C", 15, 0, 1, 6); dot("#FFD35C", 13, 2, 5, 2); dot("#FFD35C", 14, 1, 3, 4);
+  return c;
+})();
+const HEARTH = (() => {   // 30 x 33: a mantel, bricks and the dark opening
+  const c = document.createElement("canvas"); c.width = 30; c.height = 33; const x = c.getContext("2d"), dot = (k, a, b, w = 1, h = 1) => { x.fillStyle = k; x.fillRect(a, b, w, h); };
+  dot("#D8AE98", 2, 3, 26, 27); for (let j = 0; j < 9; j++) for (let i = -1; i < 6; i++) { const a = Math.max(2, 2 + i * 5 + (j % 2) * 2), b = Math.min(28, 2 + i * 5 + (j % 2) * 2 + 4); if (b > a) dot(["#B5634A", "#A85641", "#C07055"][(i * 2 + j * 5 + 9) % 3], a, 4 + j * 3, b - a, 2); }
+  dot("#8A5638", 0, 1, 30, 3); dot("#A86C49", 0, 1, 30, 1); dot("#6B4130", 1, 4, 28, 1);
+  dot("#7C4030", 6, 13, 18, 17); dot("#1C1216", 8, 15, 14, 15); dot("#1C1216", 9, 14, 12, 1); dot("#5B5660", 0, 30, 30, 3); dot("#77727E", 0, 30, 30, 1);
   return c;
 })();
 const BULBS = [[12, 10], [18, 9], [15, 18], [10, 19], [21, 19], [8, 27], [14, 28], [20, 27], [24, 30], [5, 33], [11, 33], [18, 34], [25, 33]], HUES = ["#FF5A5F", "#FFD35C", "#5FB2EE", "#FF9DBB", "#8FE3A5"];
@@ -151,17 +181,34 @@ try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 // Is it dark outside? Worked out from the height of the sun at the main city of the phone's time zone: no permission, no network
 const ZONES = {Africa:"Abidjan 5.3 -4,Accra 5.5 -0.2,Addis_Ababa 9 38.7,Algiers 36.8 3,Asmara 15.3 38.9,Asmera 15.3 38.9,Bamako 12.7 -8,Bangui 4.4 18.6,Banjul 13.5 -16.6,Bissau 11.8 -15.6,Blantyre -15.8 35,Brazzaville -4.3 15.3,Bujumbura -3.4 29.4,Cairo 30.1 31.2,Casablanca 33.6 -7.6,Ceuta 35.9 -5.3,Conakry 9.5 -13.7,Dakar 14.7 -17.4,Dar_es_Salaam -6.8 39.3,Djibouti 11.6 43.1,Douala 4 9.7,El_Aaiun 27.1 -13.2,Freetown 8.5 -13.2,Gaborone -24.6 25.9,Harare -17.8 31.1,Johannesburg -26.2 28,Juba 4.8 31.6,Kampala 0.3 32.4,Khartoum 15.6 32.5,Kigali -1.9 30.1,Kinshasa -4.3 15.3,Lagos 6.5 3.4,Libreville 0.4 9.4,Lome 6.1 1.2,Luanda -8.8 13.2,Lubumbashi -11.7 27.5,Lusaka -15.4 28.3,Malabo 3.8 8.8,Maputo -26 32.6,Maseru -29.5 27.5,Mbabane -26.3 31.1,Mogadishu 2.1 45.4,Monrovia 6.3 -10.8,Nairobi -1.3 36.8,Ndjamena 12.1 15.1,Niamey 13.5 2.1,Nouakchott 18.1 -15.9,Ouagadougou 12.4 -1.5,Porto-Novo 6.5 2.6,Sao_Tome 0.3 6.7,Timbuktu 12.7 -8,Tripoli 32.9 13.2,Tunis 36.8 10.2,Windhoek -22.6 17.1",America:"Adak 51.9 -176.7,Anchorage 61.2 -149.9,Anguilla 18.2 -63.1,Antigua 17.1 -61.8,Araguaina -7.2 -48.2,Argentina/Buenos_Aires -34.6 -58.5,Argentina/Catamarca -28.5 -65.8,Argentina/ComodRivadavia -28.5 -65.8,Argentina/Cordoba -31.4 -64.2,Argentina/Jujuy -24.2 -65.3,Argentina/La_Rioja -29.4 -66.8,Argentina/Mendoza -32.9 -68.8,Argentina/Rio_Gallegos -51.6 -69.2,Argentina/Salta -24.8 -65.4,Argentina/San_Juan -31.5 -68.5,Argentina/San_Luis -33.3 -66.3,Argentina/Tucuman -26.8 -65.2,Argentina/Ushuaia -54.8 -68.3,Aruba 12.5 -70,Asuncion -25.3 -57.7,Atikokan 48.8 -91.6,Atka 51.9 -176.7,Bahia -13 -38.5,Bahia_Banderas 20.8 -105.2,Barbados 13.1 -59.6,Belem -1.4 -48.5,Belize 17.5 -88.2,Blanc-Sablon 51.4 -57.1,Boa_Vista 2.8 -60.7,Bogota 4.6 -74.1,Boise 43.6 -116.2,Buenos_Aires -34.6 -58.5,Cambridge_Bay 69.1 -105,Campo_Grande -20.4 -54.6,Cancun 21.1 -86.8,Caracas 10.5 -66.9,Catamarca -28.5 -65.8,Cayenne 4.9 -52.3,Cayman 19.3 -81.4,Chicago 41.9 -87.7,Chihuahua 28.6 -106.1,Ciudad_Juarez 31.7 -106.5,Coral_Harbour 48.8 -91.6,Cordoba -31.4 -64.2,Costa_Rica 9.9 -84.1,Coyhaique -45.6 -72.1,Creston 49.1 -116.5,Cuiaba -15.6 -56.1,Curacao 12.2 -69,Danmarkshavn 76.8 -18.7,Dawson 64.1 -139.4,Dawson_Creek 55.8 -120.2,Denver 39.7 -105,Detroit 42.3 -83,Dominica 15.3 -61.4,Edmonton 53.5 -113.5,Eirunepe -6.7 -69.9,El_Salvador 13.7 -89.2,Ensenada 32.5 -117,Fort_Nelson 58.8 -122.7,Fort_Wayne 39.8 -86.2,Fortaleza -3.7 -38.5,Glace_Bay 46.2 -60,Godthab 64.2 -51.7,Goose_Bay 53.3 -60.4,Grand_Turk 21.5 -71.1,Grenada 12.1 -61.8,Guadeloupe 16.2 -61.5,Guatemala 14.6 -90.5,Guayaquil -2.2 -79.8,Guyana 6.8 -58.2,Halifax 44.6 -63.6,Havana 23.1 -82.4,Hermosillo 29.1 -111,Indiana/Indianapolis 39.8 -86.2,Indiana/Knox 41.3 -86.6,Indiana/Marengo 38.4 -86.3,Indiana/Petersburg 38.5 -87.3,Indiana/Tell_City 38 -86.8,Indiana/Vevay 38.7 -85.1,Indiana/Vincennes 38.7 -87.5,Indiana/Winamac 41 -86.6,Indianapolis 39.8 -86.2,Inuvik 68.3 -133.7,Iqaluit 63.7 -68.5,Jamaica 18 -76.8,Jujuy -24.2 -65.3,Juneau 58.3 -134.4,Kentucky/Louisville 38.2 -85.8,Kentucky/Monticello 36.8 -84.8,Knox_IN 41.3 -86.6,Kralendijk 12.2 -68.3,La_Paz -16.5 -68.2,Lima -12.1 -77,Los_Angeles 34 -118.2,Louisville 38.2 -85.8,Lower_Princes 18.1 -63,Maceio -9.7 -35.7,Managua 12.2 -86.3,Manaus -3.1 -60,Marigot 18.1 -63.1,Martinique 14.6 -61.1,Matamoros 25.8 -97.5,Mazatlan 23.2 -106.4,Mendoza -32.9 -68.8,Menominee 45.1 -87.6,Merida 21 -89.6,Metlakatla 55.1 -131.6,Mexico_City 19.4 -99.2,Miquelon 47 -56.3,Moncton 46.1 -64.8,Monterrey 25.7 -100.3,Montevideo -34.9 -56.2,Montreal 43.6 -79.4,Montserrat 16.7 -62.2,Nassau 25.1 -77.3,New_York 40.7 -74,Nipigon 43.6 -79.4,Nome 64.5 -165.4,Noronha -3.9 -32.4,North_Dakota/Beulah 47.2 -101.8,North_Dakota/Center 47.1 -101.3,North_Dakota/New_Salem 46.8 -101.4,Nuuk 64.2 -51.7,Ojinaga 29.6 -104.4,Panama 9 -79.5,Pangnirtung 63.7 -68.5,Paramaribo 5.8 -55.2,Phoenix 33.4 -112.1,Port-au-Prince 18.5 -72.3,Port_of_Spain 10.7 -61.5,Porto_Acre -10 -67.8,Porto_Velho -8.8 -63.9,Puerto_Rico 18.5 -66.1,Punta_Arenas -53.1 -70.9,Rainy_River 49.9 -97.2,Rankin_Inlet 62.8 -92.1,Recife -8.1 -34.9,Regina 50.4 -104.7,Resolute 74.7 -94.8,Rio_Branco -10 -67.8,Rosario -31.4 -64.2,Santa_Isabel 32.5 -117,Santarem -2.4 -54.9,Santiago -33.5 -70.7,Santo_Domingo 18.5 -69.9,Sao_Paulo -23.5 -46.6,Scoresbysund 70.5 -22,Shiprock 39.7 -105,Sitka 57.2 -135.3,St_Barthelemy 17.9 -62.9,St_Johns 47.6 -52.7,St_Kitts 17.3 -62.7,St_Lucia 14 -61,St_Thomas 18.4 -64.9,St_Vincent 13.2 -61.2,Swift_Current 50.3 -107.8,Tegucigalpa 14.1 -87.2,Thule 76.6 -68.8,Thunder_Bay 43.6 -79.4,Tijuana 32.5 -117,Toronto 43.6 -79.4,Tortola 18.4 -64.6,Vancouver 49.3 -123.1,Virgin 18.4 -64.9,Whitehorse 60.7 -135.1,Winnipeg 49.9 -97.2,Yakutat 59.5 -139.7,Yellowknife 53.5 -113.5",Antarctica:"Casey -66.3 110.5,Davis -68.6 78,DumontDUrville -66.7 140,Macquarie -54.5 158.9,Mawson -67.6 62.9,McMurdo -77.8 166.6,Palmer -64.8 -64.1,Rothera -67.6 -68.1,South_Pole -77.8 166.6,Syowa -69 39.6,Troll -72 2.5,Vostok -78.4 106.9",Arctic:"Longyearbyen 78 16",Asia:"Aden 12.8 45.2,Almaty 43.2 77,Amman 31.9 35.9,Anadyr 64.8 177.5,Aqtau 44.5 50.3,Aqtobe 50.3 57.2,Ashgabat 38 58.4,Ashkhabad 38 58.4,Atyrau 47.1 51.9,Baghdad 33.4 44.4,Bahrain 26.4 50.6,Baku 40.4 49.9,Bangkok 13.8 100.5,Barnaul 53.4 83.8,Beirut 33.9 35.5,Bishkek 42.9 74.6,Brunei 4.9 114.9,Calcutta 22.5 88.4,Chita 52 113.5,Choibalsan 47.9 106.9,Chongqing 31.2 121.5,Chungking 31.2 121.5,Colombo 6.9 79.8,Dacca 23.7 90.4,Damascus 33.5 36.3,Dhaka 23.7 90.4,Dili -8.6 125.6,Dubai 25.3 55.3,Dushanbe 38.6 68.8,Famagusta 35.1 34,Gaza 31.5 34.5,Harbin 31.2 121.5,Hebron 31.5 35.1,Ho_Chi_Minh 10.8 106.7,Hong_Kong 22.3 114.2,Hovd 48 91.7,Irkutsk 52.3 104.3,Istanbul 41 29,Jakarta -6.2 106.8,Jayapura -2.5 140.7,Jerusalem 31.8 35.2,Kabul 34.5 69.2,Kamchatka 53 158.7,Karachi 24.9 67,Kashgar 43.8 87.6,Kathmandu 27.7 85.3,Katmandu 27.7 85.3,Khandyga 62.6 135.6,Kolkata 22.5 88.4,Krasnoyarsk 56 92.8,Kuala_Lumpur 3.2 101.7,Kuching 1.6 110.3,Kuwait 29.3 48,Macao 22.2 113.5,Macau 22.2 113.5,Magadan 59.6 150.8,Makassar -5.1 119.4,Manila 14.6 121,Muscat 23.6 58.6,Nicosia 35.2 33.4,Novokuznetsk 53.8 87.1,Novosibirsk 55 82.9,Omsk 55 73.4,Oral 51.2 51.4,Phnom_Penh 11.6 104.9,Pontianak -0 109.3,Pyongyang 39 125.8,Qatar 25.3 51.5,Qostanay 53.2 63.6,Qyzylorda 44.8 65.5,Rangoon 16.8 96.2,Riyadh 24.6 46.7,Saigon 10.8 106.7,Sakhalin 47 142.7,Samarkand 39.7 66.8,Seoul 37.5 127,Shanghai 31.2 121.5,Singapore 1.3 103.8,Srednekolymsk 67.5 153.7,Taipei 25.1 121.5,Tashkent 41.3 69.3,Tbilisi 41.7 44.8,Tehran 35.7 51.4,Tel_Aviv 31.8 35.2,Thimbu 27.5 89.7,Thimphu 27.5 89.7,Tokyo 35.6 139.7,Tomsk 56.5 85,Ujung_Pandang -5.1 119.4,Ulaanbaatar 47.9 106.9,Ulan_Bator 47.9 106.9,Urumqi 43.8 87.6,Ust-Nera 64.5 143.2,Vientiane 18 102.6,Vladivostok 43.2 131.9,Yakutsk 62 129.7,Yangon 16.8 96.2,Yekaterinburg 56.9 60.6,Yerevan 40.2 44.5",Atlantic:"Azores 37.7 -25.7,Bermuda 32.3 -64.8,Canary 28.1 -15.4,Cape_Verde 14.9 -23.5,Faeroe 62 -6.8,Faroe 62 -6.8,Jan_Mayen 59.9 10.8,Madeira 32.6 -16.9,Reykjavik 64.2 -21.9,South_Georgia -54.3 -36.5,St_Helena -15.9 -5.7,Stanley -51.7 -57.9",Australia:"ACT -33.9 151.2,Adelaide -34.9 138.6,Brisbane -27.5 153,Broken_Hill -31.9 141.4,Canberra -33.9 151.2,Currie -42.9 147.3,Darwin -12.5 130.8,Eucla -31.7 128.9,Hobart -42.9 147.3,LHI -31.6 159.1,Lindeman -20.3 149,Lord_Howe -31.6 159.1,Melbourne -37.8 145,NSW -33.9 151.2,North -12.5 130.8,Perth -31.9 115.8,Queensland -27.5 153,South -34.9 138.6,Sydney -33.9 151.2,Tasmania -42.9 147.3,Victoria -37.8 145,West -31.9 115.8,Yancowinna -31.9 141.4",Brazil:"Acre -10 -67.8,DeNoronha -3.9 -32.4,East -23.5 -46.6,West -3.1 -60",Canada:"Atlantic 44.6 -63.6,Central 49.9 -97.2,Eastern 43.6 -79.4,Mountain 53.5 -113.5,Newfoundland 47.6 -52.7,Pacific 49.3 -123.1,Saskatchewan 50.4 -104.7,Yukon 60.7 -135.1",Chile:"Continental -33.5 -70.7,EasterIsland -27.1 -109.4",Europe:"Amsterdam 52.4 4.9,Andorra 42.5 1.5,Astrakhan 46.4 48,Athens 38 23.7,Belfast 51.5 -0.1,Belgrade 44.8 20.5,Berlin 52.5 13.4,Bratislava 48.1 17.1,Brussels 50.8 4.3,Bucharest 44.4 26.1,Budapest 47.5 19.1,Busingen 47.7 8.7,Chisinau 47 28.8,Copenhagen 55.7 12.6,Dublin 53.3 -6.2,Gibraltar 36.1 -5.3,Guernsey 49.5 -2.5,Helsinki 60.2 25,Isle_of_Man 54.1 -4.5,Istanbul 41 29,Jersey 49.2 -2.1,Kaliningrad 54.7 20.5,Kiev 50.4 30.5,Kirov 58.6 49.6,Kyiv 50.4 30.5,Lisbon 38.7 -9.1,Ljubljana 46 14.5,London 51.5 -0.1,Luxembourg 49.6 6.2,Madrid 40.4 -3.7,Malta 35.9 14.5,Mariehamn 60.1 19.9,Minsk 53.9 27.6,Monaco 43.7 7.4,Moscow 55.8 37.6,Nicosia 35.2 33.4,Oslo 59.9 10.8,Paris 48.9 2.3,Podgorica 42.4 19.3,Prague 50.1 14.4,Riga 57 24.1,Rome 41.9 12.5,Samara 53.2 50.1,San_Marino 43.9 12.5,Sarajevo 43.9 18.4,Saratov 51.6 46,Simferopol 45 34.1,Skopje 42 21.4,Sofia 42.7 23.3,Stockholm 59.3 18.1,Tallinn 59.4 24.8,Tirane 41.3 19.8,Tiraspol 47 28.8,Ulyanovsk 54.3 48.4,Uzhgorod 50.4 30.5,Vaduz 47.1 9.5,Vatican 41.9 12.4,Vienna 48.2 16.3,Vilnius 54.7 25.3,Volgograd 48.7 44.4,Warsaw 52.2 21,Zagreb 45.8 16,Zaporozhye 50.4 30.5,Zurich 47.4 8.5",Indian:"Antananarivo -18.9 47.5,Chagos -7.3 72.4,Christmas -10.4 105.7,Cocos -12.2 96.9,Comoro -11.7 43.3,Kerguelen -49.4 70.2,Mahe -4.7 55.5,Maldives 4.2 73.5,Mauritius -20.2 57.5,Mayotte -12.8 45.2,Reunion -20.9 55.5",Mexico:"BajaNorte 32.5 -117,BajaSur 23.2 -106.4,General 19.4 -99.2",Pacific:"Apia -13.8 -171.7,Auckland -36.9 174.8,Bougainville -6.2 155.6,Chatham -44 -176.6,Chuuk 7.4 151.8,Easter -27.1 -109.4,Efate -17.7 168.4,Enderbury -2.8 -171.7,Fakaofo -9.4 -171.2,Fiji -18.1 178.4,Funafuti -8.5 179.2,Galapagos -0.9 -89.6,Gambier -23.1 -134.9,Guadalcanal -9.5 160.2,Guam 13.5 144.8,Honolulu 21.3 -157.8,Johnston 21.3 -157.8,Kanton -2.8 -171.7,Kiritimati 1.9 -157.3,Kosrae 5.3 163,Kwajalein 9.1 167.3,Majuro 7.2 171.2,Marquesas -9 -139.5,Midway 28.2 -177.4,Nauru -0.5 166.9,Niue -19 -169.9,Norfolk -29.1 168,Noumea -22.3 166.4,Pago_Pago -14.3 -170.7,Palau 7.3 134.5,Pitcairn -25.1 -130.1,Pohnpei 7 158.2,Ponape 7 158.2,Port_Moresby -9.5 147.2,Rarotonga -21.2 -159.8,Saipan 15.2 145.8,Samoa -14.3 -170.7,Tahiti -17.5 -149.6,Tarawa 1.4 173,Tongatapu -21.1 -175.2,Truk 7.4 151.8,Wake 19.3 166.6,Wallis -13.3 -176.2,Yap 7.4 151.8",US:"Alaska 61.2 -149.9,Aleutian 51.9 -176.7,Arizona 33.4 -112.1,Central 41.9 -87.7,East-Indiana 39.8 -86.2,Eastern 40.7 -74,Hawaii 21.3 -157.8,Indiana-Starke 41.3 -86.6,Michigan 42.3 -83,Mountain 39.7 -105,Pacific 34 -118.2,Samoa -14.3 -170.7"};
-const PLACE = (() => {
+const CITY = (Intl.DateTimeFormat().resolvedOptions().timeZone || "your region").split("/").pop().replace(/_/g, " ");
+const HOME = (() => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "", i = zone.indexOf("/"), hit = (ZONES[zone.slice(0, i)] || "").split(",").find(c => c.startsWith(zone.slice(i + 1) + " "));
   if (hit) return hit.split(" ").slice(1).map(Number);
   return [40, -new Date(new Date().getFullYear(), 0, 1).getTimezoneOffset() / 4];
 })();
-function sun(t) {   // height in degrees, and the angle from noon: -180 to 180
+function sun(t) { const PLACE = s.place || HOME;   // height in degrees, and the angle from noon: -180 to 180
   const R = Math.PI / 180, d = t / 864e5 - 10957.5, a = (357.528 + .9856003 * d) * R, l = (280.46 + .9856474 * d + 1.915 * Math.sin(a) + .02 * Math.sin(2 * a)) * R, e = 23.439 * R;
   const ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l)), ha = (((18.697374558 + 24.06570982441908 * d) * 15 + PLACE[1]) * R - ra);
   return { up: Math.asin(Math.sin(PLACE[0] * R) * Math.sin(dec) + Math.cos(PLACE[0] * R) * Math.cos(dec) * Math.cos(ha)) / R, noon: ((ha / R + 180) % 360 + 360) % 360 - 180 };
 }
-const isXmas = t => { const d = new Date(t), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };   // December 1 to January 6
+// The weather outside, from Open-Meteo (no key). Asked at most every 20 minutes; an answer older than 3 hours no longer counts
+let asking = null;
+const askWeather = () => asking ||= (async () => {
+  try {
+    const [a, o] = s.place || HOME, res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m`), c = (await res.json()).current;
+    if (res.ok && Number.isFinite(c?.temperature_2m)) { s.sky = { at: Date.now(), t: c.temperature_2m, code: c.weather_code, cover: c.cloud_cover / 100, wind: c.wind_speed_10m }; save(); }
+  } catch {} finally { triedAt = Date.now(); asking = null; }
+})();
+let triedAt = 0;
+const keepWeather = () => { const now = Date.now(); if ((!s.sky || now - s.sky.at > 20 * 6e4) && now - triedAt > 3 * 6e4) askWeather(); };
+function outside() {
+  const w = s.sky && Date.now() - s.sky.at < 3 * HOUR ? s.sky : null; if (!w) return { known: false, cover: .25, wind: 6, rain: 0, snow: 0, fog: false, storm: false, t: 15, word: "", temp: "" };
+  const c = w.code, rain = { 51: .25, 53: .3, 55: .4, 56: .3, 57: .4, 61: .45, 63: .7, 65: 1, 66: .5, 67: .8, 80: .5, 81: .75, 82: 1, 95: .9, 96: 1, 99: 1 }[c] || 0, snow = { 71: .4, 73: .7, 75: 1, 77: .4, 85: .5, 86: 1 }[c] || 0, fog = c === 45 || c === 48, storm = c >= 95;
+  const cover = Math.max(w.cover, rain || snow ? .85 : 0), word = storm ? "Stormy" : snow ? "Snowy" : rain ? "Rainy" : fog ? "Foggy" : w.wind >= 30 ? "Windy" : cover > .65 ? "Cloudy" : isDark(Date.now()) ? "Clear" : cover > .3 ? "Some sun" : "Sunny";
+  return { known: true, cover, wind: w.wind, rain, snow, fog, storm, t: w.t, word, temp: /-(US|LR|BS|BZ|KY|PW)\b/.test(navigator.language || "") ? Math.round(w.t * 1.8 + 32) + "°F" : Math.round(w.t) + "°C" };
+}
+const isXmas = t => { const d = new Date(t), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); }, festive = t => s.holidays !== false && isXmas(t);   // December 1 to January 6
 const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => sun(t).up < -3;   // isNight: his bedtime. isDark: the sky
 const n = k => Math.ceil(s.v[k] - .02);
 const add = (k, by) => { s.v[k] = clamp(s.v[k] + by, 0, MAX); };
@@ -225,7 +272,7 @@ const floorY = f => horizon + 8 + (H - horizon - 12) * f, spot = () => [rnd(16, 
 const cat = { x: 34, y: 80, z: 0, flip: false, pose: "sit", eyes: "open", mouth: "calm", tail: "up", shake: 0 };
 const ball = { x: 12, y: 80, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, held: false };
 const bowl = { x: 66, y: 72, fill: 0 }, bed = { x: 57, y: 70 }, lamp = { x: 37 }, tree = { x: 16, k: 1, jig: 0 };
-let dim = null, glow = 0;   // 0 day to 1 night, and how bright the lamp is
+let dim = null, glow = 0, heat = 0;   // 0 day to 1 night, and how bright the lamp is
 let bits = [], book = false, shower = 0, T = 0, dt = 0;
 function resize() {
   const r = $("stage").getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), old = [H, horizon];
@@ -323,8 +370,9 @@ function* idle() {
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.5); face({ mouth: "sad" }); yield* wait(.7); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(.8); face({ mouth: "calm" }); return yield* wait(rnd(1, 2)); }
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...(isXmas(Date.now()) ? ["tree", "tree"] : [])])) {
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...(festive(Date.now()) ? ["tree", "tree"] : fireOn() ? ["hearth", "hearth"] : [])])) {
     case "tree": yield* swat(); break;
+    case "hearth": yield* go(tree.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* wait(rnd(4, 8)); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 2) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
     case "ball": if (s.v.rest > 1.5) { yield* go(ball.x + (cat.x > ball.x ? 12 : -12), ball.y, true); ball.vx = (ball.x > cat.x ? 1 : -1) * rnd(14, 30); ball.vz = rnd(10, 26); play("bounce"); face({ pose: "sit" }); cat.mouth = "open"; yield* wait(.7); } break;
@@ -359,11 +407,34 @@ for (const k of KINDS) {
     for (const q of KINDS) { const d = s.v[q] - was[q]; if (Math.abs(d) > .05) { const e = keys[q].delta; e.textContent = d > 0 ? "▲" : "▼"; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go"); } }
   });
 }
-$("sound").addEventListener("click", () => { s.sound = !s.sound; save(); ui(); play("pet"); });
+$("gear").append(sprite(["....III....", ".II.III.II.", ".IIIIIIIII.", "..III.III..", "III.....III", "III.....III", "III.....III", "..III.III..", ".IIIIIIIII.", ".II.III.II.", "....III...."]));
+const panel = $("panel"), timeOf = t => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
+function showPanel() {
+  $("set-holidays").checked = s.holidays !== false; $("set-sound").checked = s.sound; $("set-place").checked = !!s.place;
+  $("where").textContent = s.place ? "Weather and sunset for where you turned this on." : `Off: weather and sunset for ${CITY}, from your time zone.`;
+  const day = new Date(); day.setHours(0, 0, 0, 0); const turn = []; let was = null;
+  for (let m = 0; m < 1440; m += 1) { const t = day.getTime() + m * 6e4, is = sun(t).up > -.833; if (was !== null && is !== was) turn.push(`${is ? "Sunrise" : "Sunset"} ${timeOf(t)}`); was = is; }
+  const w = outside(); $("now").textContent = `${w.known ? w.word + ", " + w.temp + ". " : "Weather not available right now. "}${turn.join(", ")}${turn.length ? "." : ""}`;
+}
+$("gear").addEventListener("click", () => { showPanel(); panel.showModal(); play("click"); });
+$("done").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
+$("set-holidays").addEventListener("change", e => { s.holidays = e.target.checked; save(); play(s.holidays && isXmas(Date.now()) ? "bells" : "click"); });
+$("set-sound").addEventListener("change", e => { s.sound = e.target.checked; save(); play("pet"); });
+$("set-place").addEventListener("change", e => {
+  const put = place => { s.place = place; s.sky = null; save(); showPanel(); askWeather().then(showPanel); };
+  if (!e.target.checked) return put(null);
+  $("where").textContent = "Finding you...";
+  const failed = () => { e.target.checked = false; $("where").textContent = `Location is not available. Using ${CITY}.`; };
+  if (!navigator.geolocation) return failed();
+  navigator.geolocation.getCurrentPosition(q => put([+q.coords.latitude.toFixed(2), +q.coords.longitude.toFixed(2)]), failed, { timeout: 15000, maximumAge: 600000 });
+});
 
 /* ---------- Touch the room ---------- */
 const poopY = p => floorY(0) + (floorY(1) - floorY(0)) * p[1];
 // The lamp follows the sky. A tap switches it by hand until the sky changes
+// The fire burns in the dark and when it is cold outside. A tap lights it or puts it out
+const fireOn = () => { const dark = isDark(Date.now()); return s.fire && s.fire.dark === dark ? s.fire.on : dark || outside().t < 12; };
+const winY = () => Math.max(horizon - 40, 27);
 const lampOn = dark => s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 let hold = null;
 const at = e => { const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
@@ -374,7 +445,9 @@ room.addEventListener("pointerdown", e => {
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
   if (Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
-  if (isXmas(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
+  if (x > 45 && x < 71 && y > winY() && y < winY() + 25) { const w = outside(); say(w.known ? w.word + " " + w.temp : isDark(Date.now()) ? "Night" : "Daytime", mood()[1]); play("click"); keepWeather(); return; }
+  if (!festive(Date.now()) && Math.abs(x - tree.x) < 15 && y > horizon - 28 && y < horizon + 7) { s.fire = { on: !fireOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
+  if (festive(Date.now()) && Math.abs(x - tree.x) < 14 && y > horizon + 6 - 42 * tree.k && y < horizon + 7) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
 });
 room.addEventListener("pointermove", e => {
@@ -396,7 +469,7 @@ room.addEventListener("pointerup", letGo); room.addEventListener("pointercancel"
 const px = v => Math.round(v * unit), rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y)); };
 const draw = (c, x, y, k = 1, flip) => { const w = px(c.width * k), h = px(c.height * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
 const shade = (x, y, w) => { g.fillStyle = "rgba(20,33,61,.16)"; g.beginPath(); g.ellipse(px(x), px(y), w / 2 * unit, w / 9 * unit, 0, 0, 7); g.fill(); };
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), MIXED = new Map();
+const rgb = h => h[0] !== "#" ? h.match(/\d+/g).map(Number) : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), MIXED = new Map();
 const mix = (a, b, f) => { f = Math.round(clamp(f, 0, 1) * 64); if (!f) return a; if (f === 64) return b; const k = a + b + f; if (!MIXED.has(k)) { const p = rgb(a), q = rgb(b); MIXED.set(k, `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f / 64))})`); } return MIXED.get(k); };
 // Each color of light is drawn once, small, and then only stretched: cheap enough for 60 frames a second
 const GLOWS = new Map(), glowOf = color => {
@@ -404,23 +477,61 @@ const GLOWS = new Map(), glowOf = color => {
   return GLOWS.get(color);
 };
 const light = (x, y, size, color, power, flat = 1) => { if (power < .01) return; g.globalAlpha = Math.min(1, power); g.imageSmoothingEnabled = true; g.drawImage(glowOf(color), px(x - size), px(y - size * flat), px(size * 2), px(size * 2 * flat)); g.imageSmoothingEnabled = false; g.globalAlpha = 1; };
-let sky = null, skyAt = -9;
+let sky = null, skyAt = -9, weather = null, boltAt = 4;
+const ramp = (v, stops) => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops.at(-1)[1]; };
+// What is behind the glass: the real sky, clouds, wind, rain and snow. x, y, wide and high are the pane
+function drawOutside(x, y, wide, high, up, w) {
+  const am = sky.noon < 0, grey = clamp((w.cover - .3) / .7, 0, 1) * .85, day = clamp((up + 6) / 12, 0, 1), dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
+  const high1 = dull(ramp(up, [[-90, "#0B1226"], [-9, "#0B1226"], [-4, am ? "#3B3F78" : "#3A2F66"], [0, am ? "#8C8FD0" : "#8A6BB0"], [8, "#7DBDF3"], [90, "#6FB6F2"]])), low = dull(ramp(up, [[-90, "#111A33"], [-9, "#16203D"], [-4, am ? "#C77F9E" : "#D8663F"], [0, am ? "#FFB7A0" : "#FF9A4D"], [4, am ? "#FFD3B5" : "#FFC27A"], [10, "#B9DEFA"], [90, "#B4DCFA"]]), .8);
+  for (let i = 0; i < 8; i++) rect(mix(high1, low, i / 7), x, y + i * high / 8, wide, high / 8 + .2);
+  const clear = 1 - clamp((w.cover - .4) / .5, 0, 1), blow = w.wind / 10;
+  if (up < -3) { g.globalAlpha = clamp((-3 - up) / 5, .2, 1) * clear; [[3, 4], [8, 10], [15, 3], [20, 12], [11, 6], [5, 13]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", x + a, y + b, 1, 1); }); rect("#F6E7B0", x + 15, y + 4, 5, 5); rect(high1, x + 14, y + 3, 3.6, 4); g.globalAlpha = 1; }
+  else { const sx = x + 9 + clamp(sky.noon / 80, -1, 1) * 7.5, sy = y + 15 - clamp(up / 35, -.2, 1) * 12.5; g.globalAlpha = .25 + .75 * clear; light(sx + 2.5, sy + 2.5, 11, up < 8 ? "255,170,80" : "255,236,160", .7 * clear); g.globalAlpha = .2 + .8 * clear; rect(up < 8 ? "#FFB347" : "#FFD84A", sx, sy, 5, 5); g.globalAlpha = 1; }
+  const cloud = mix(dull(up < 8 && up > -4 ? (am ? "#FFD6D6" : "#FFC9A3") : "#FFFFFF", .55), "#2A3450", 1 - day), many = Math.round(w.cover * 8);
+  for (let i = 0; i < many; i++) { const c = x - 13 + (T * (.5 + blow * .9) * (1 + i % 3 * .25) + i * 11.3) % (wide + 14), b = y + 1 + (i * 5.3) % (w.cover > .8 ? 11 : 9); rect(cloud, c, b + 1.5, 10, 2.4); rect(cloud, c + 2, b, 6, 2); }
+  // a garden: ground, a bush and a tree that bends in the wind
+  const ground = w.snow ? mix("#7583A8", "#F4F9FF", day) : mix("#14281F", "#6DB37E", day * (1 - grey * .35)), leaf = w.snow ? mix("#67759A", "#E4EEF8", day) : mix("#0F2119", "#3F8F5A", day * (1 - grey * .35)), bend = clamp(w.wind / 45, 0, 1) * (1.4 + Math.sin(T * 3.1)) + Math.sin(T * 1.1) * .25;
+  rect(ground, x, y + high - 3, wide, 3); rect(leaf, x, y + high - 5, 5, 3); rect(mix("#1A1414", "#7A5238", day), x + 5.6, y + high - 8, 1.3, 6);
+  [[3.6, 3, 5.6], [3, 2.8, 6.8], [2, 2.4, 8]].forEach(([a, , b], i) => rect(leaf, x + 6.2 - a + bend * (.5 + i * .5), y + high - 5.6 - b + 4.4 - i * 1.5, a * 2, 2.2));
+  if (w.rain) for (let i = 0, k = Math.round(8 + w.rain * 26), lean = Math.min(1.1, blow * .25); i < k; i++) { const b = (T * (46 + i % 5 * 5) + i * 7.7) % (high + 4) - 3; rect(mix("#6F86B5", "#D8ECFF", day * .8), x + ((i * 5.17 + b * lean) % wide + wide) % wide, y + b, .45, 1.6 + w.rain); }
+  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + T * blow * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? .9 : 1.3, i % 3 ? .9 : 1.3); }
+  if (w.wind >= 22 && !w.snow) for (let i = 0; i < 4; i++) { const a = (T * (10 + w.wind * .45) + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
+  if (w.fog) { g.globalAlpha = .62; rect(mix("#39435C", "#DCE4EA", day), x, y, wide, high); g.globalAlpha = .4; for (let i = 0; i < 3; i++) rect("#FFFFFF", x + Math.sin(T * .3 + i * 2) * 5 - 4, y + 6 + i * 5, wide + 8, 1.6); g.globalAlpha = 1; }
+  if (w.storm) { if (T > boltAt + .35) boltAt = T + rnd(4, 10); if (T > boltAt && Math.sin(T * 50) > -.4) { g.globalAlpha = .7; rect("#FFFFFF", x, y, wide, high); g.globalAlpha = 1; rect("#FFE27A", x + 14, y + 3, 1.4, 5); rect("#FFE27A", x + 12.6, y + 7, 1.4, 5); rect("#FFE27A", x + 13.8, y + 11, 1.4, 5); } }
+}
+const FLAME = ["#E2502B", "#F58A2C", "#FFC94A", "#FFF0B0"];
+function drawHearth(dark) {
+  const x = tree.x - 15, y = horizon - 27, f = heat, beat = Math.floor(T * 11), n2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  shade(tree.x, horizon + 6, 34); draw(HEARTH, x, y); if (dim) { g.globalAlpha = dim * (.42 - .2 * f); rect("#0B1226", x, y + 1, 30, 32); g.globalAlpha = 1; }
+  if (f > .02) { light(tree.x, horizon - 1, 12, "255,120,40", f * .8); rect("#4A1B14", x + 8, y + 15, 14, 15 * f); }
+  rect("#6B4130", x + 9, y + 27, 12, 2); rect("#8A5638", x + 10, y + 25.4, 10, 1.8); rect("#C98B5E", x + 9, y + 27.3, 1.4, 1.4); rect("#C98B5E", x + 19, y + 25.6, 1.4, 1.4);
+  if (f > .02) for (let q = 0; q < 4; q++) for (let i = q; i < 12 - q; i++) { const mid = 1 - Math.abs(i - 5.5) / 6.5, h = (12 * mid + 1) * (1 - q * .23) * (.6 + .4 * n2(i + q * 3, beat)) * f; if (h > 1) rect(FLAME[q], x + 9 + i, y + 27 - Math.round(h), 1, Math.round(h)); }
+  if (f > .5 && Math.random() < dt * 3) bits.push({ art: "spark", x: tree.x + rnd(-4, 4), y: horizon - 8, vx: rnd(-2, 2), vy: -9, g: 0, life: .8, age: 0 });
+  // on the mantel: a clock with the real time, a plant and a candle
+  const cx = tree.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
+  g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
+  rect("#C0563F", x + 3, y - 2.5, 4, 3.5); rect("#3B8A3F", x + 2, y - 5, 2, 2.6); rect("#4FA557", x + 4, y - 7, 2, 4.6); rect("#3B8A3F", x + 6, y - 5.4, 2, 2.6);
+  rect("#FFF4E3", x + 24, y - 4, 2, 5); if (dark && !s.asleep) { light(x + 25, y - 5.5, 7, "255,200,110", .6); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
+}
 function paint() {
-  if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); }
-  const now = Date.now(), dark = sky.up < -3, xmas = isXmas(now), want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
+  if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); weather = outside(); if (Math.floor(T) % 15 === 0) keepWeather(); }
+  const now = Date.now(), dark = sky.up < -3, xmas = festive(now), want = dark ? 1 : 0, on = lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
+  const burn = !xmas && fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
   const tone = (a, b) => mix(a, b, dim); g.imageSmoothingEnabled = false;
   rect(tone("#CBE4FB", "#16233F"), 0, 0, W, horizon); rect(tone("#93D3BC", "#245650"), 0, horizon, W, H - horizon + 1); rect(tone("#B4E3D1", "#2F6A62"), 0, horizon, W, 1);
   // the window, with the sky as it is outside: the sun crosses it by day and goes down orange
-  const wy = Math.max(horizon - 37, 28), wx = 46, frameC = tone("#FFFFFF", "#3A4A70"), up = sky.up, air = up > 8 ? "#8CC6F5" : up > 0 ? mix("#F7A765", "#8CC6F5", up / 8) : up > -8 ? mix("#0B1226", "#E0705A", (up + 8) / 8) : "#0B1226";
-  rect(frameC, wx, wy, 24, 22); rect(air, wx + 1.5, wy + 1.5, 21, 19);
-  g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(21), px(19)); g.clip();
-  if (up < -3) { g.globalAlpha = clamp((-3 - up) / 5, .25, 1); [[4, 5], [9, 12], [16, 4], [19, 14], [12, 7]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", wx + a, wy + b, 1, 1); }); rect("#F6E7B0", wx + 14, wy + 8, 5, 5); rect(air, wx + 13, wy + 7, 3.4, 4); g.globalAlpha = 1; }
-  else { rect(up < 8 ? "#FFC04D" : "#FFD35C", wx + 9.5 + clamp(sky.noon / 80, -1, 1) * 7, wy + 16 - clamp(up / 35, -.15, 1) * 12.5, 5, 5); for (const [o, y] of [[0, 9], [17, 14]]) { const c = wx - 8 + (T * 1.1 + o) % 34, cloud = up < 8 ? "#FFD9C2" : "#FFFFFF"; rect(cloud, c, wy + y, 8, 2); rect(cloud, c + 2, wy + y - 1.5, 4, 2); } }
-  g.restore(); rect(frameC, wx + 11.4, wy, 1.2, 22); rect(frameC, wx, wy + 10.4, 24, 1.2); rect(tone("#E6F2FC", "#4A5B84"), wx - 1.5, wy + 22, 27, 2);
   // warm light on the wall and the floor, behind everything that stands there
   const lx = lamp.x, ly = horizon - 28, breathe = 1 + Math.sin(T * 1.3) * .03; light(lx, ly + 3, 46, "255,176,84", glow * (.18 + .42 * dim) * breathe);
   light(lx, horizon + 12, 40, "255,190,104", glow * .5 * dim, .38);
+  const flick = heat * (.86 + .1 * Math.sin(T * 9) + .06 * Math.sin(T * 23)); light(tree.x, horizon - 4, 44, "255,128,52", flick * (.12 + .42 * dim)); light(tree.x, horizon + 12, 36, "255,140,60", flick * (.15 + .45 * dim), .36);
+  const wy = winY(), wx = 45, frameC = tone("#FFFFFF", "#3A4A70"), up = sky.up, w = weather;
+  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w); g.restore();
+  rect(frameC, wx + 12.4, wy, 1.2, 25); rect(frameC, wx, wy + 11.9, 26, 1.2); rect(tone("#E6F2FC", "#4A5B84"), wx - 1.5, wy + 25, 29, 2);
+  if (w.snow) { rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); }
+  // sun through the window: a patch on the floor, and a warm glow when it is low
+  const shine = clamp(1 - w.cover * 1.2, 0, 1); if (up > 4 && shine) { const z = clamp(-sky.noon / 80, -1, 1) * -9; g.globalAlpha = .28 * shine * clamp((up - 4) / 10, 0, 1); g.fillStyle = "#FFF6D0"; for (const q of [0, 12]) { g.beginPath(); [[wx + 2 + q, 4], [wx + 12 + q, 4], [wx + 10 + q - z, 17], [wx - 1 + q - z, 17]].forEach(([a, b]) => g.lineTo(px(a), px(horizon + b))); g.fill(); } g.globalAlpha = 1; }
+  if (up > -4 && up < 8) light(wx + 13, wy + 13, 34, sky.noon < 0 ? "255,170,160" : "255,150,70", .5 * shine * (1 - Math.abs(up - 2) / 6));
   // string lights over the top: warm white, and in color at Christmas
   const wire = x => 1.5 + Math.abs(Math.sin((x + 3) / 82 * Math.PI * 3)) * 4.2; g.strokeStyle = tone("#5B7A9C", "#0A1122"); g.lineWidth = Math.max(1, unit * .35); g.beginPath(); for (let x = -1; x <= W + 1; x++) g.lineTo(px(x), px(wire(x))); g.stroke();
   for (let i = 0; i < 13; i++) { const x = 2 + i * 6, y = wire(x), hue = xmas ? HUES[i % 5] : "#FFD98A", tw = .72 + .28 * Math.sin(T * 1.7 + i * 2.1); light(x, y + 1.8, 7, rgb(hue).join(), dim * .5 * tw); rect(tone("#5B7A9C", "#0A1122"), x - .5, y - .3, 1, 1); rect(mix(mix(hue, "#FFFFFF", .35), hue, dim), x - 1, y + .7, 2, 2.4); if (dim > .3) rect("#FFFFFF", x - .5, y + 1.2, .9, .9); }
@@ -432,6 +543,7 @@ function paint() {
     light(tx + 15.5 * k, ty + 3 * k, 9, "255,221,120", .2 + .5 * dim * breathe);
     draw(GIFTS[0], tree.x - 15, horizon + 1); draw(GIFTS[2], tree.x + 5, horizon + 3.5); draw(GIFTS[1], tree.x - 8, horizon + 3);
   }
+  else drawHearth(dark);
   // the floor lamp
   shade(lx, horizon + 4, 11); rect(tone("#6B4A34", "#3A2A22"), lx - .6, ly + 5, 1.2, 26); rect(tone("#6B4A34", "#3A2A22"), lx - 4, horizon + 2.4, 8, 1.6); const lit = (a, b, c) => mix(tone(a, b), c, glow);
   for (let i = 0; i < 9; i++) { const w = 3 + i * .38; rect(i === 8 ? lit("#D9B98C", "#57483F", "#FFB65C") : lit("#F3DDB8", "#6E5C50", "#FFE3A3"), lx - w, ly - 3 + i, w * 2, 1.05); }
@@ -448,7 +560,7 @@ function paint() {
   things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
-  g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); g.globalCompositeOperation = "source-over";
+  g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(tree.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z") draw(ART.z, b.x - 2, b.y - 2); }
 }
 let blinkAt = 2;
@@ -479,7 +591,6 @@ function ui() {
   const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || "");
   set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(9 + 2 * s.fat) + " lb" : (4 + s.fat * .9).toFixed(1) + " kg"}`);
   set($("next"), s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
-  set($("sound"), s.sound ? "Sound on" : "Sound off"); $("sound").setAttribute("aria-pressed", s.sound);
   const look = [kind, n(kind), dark].join();
   if (look !== shown) {
     shown = look; const c = $("strip"), x = c.getContext("2d"), K = 4; c.width = 40 * K; c.height = 5 * K; c.style.width = "160px";
@@ -506,9 +617,9 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 addEventListener("resize", resize); new ResizeObserver(resize).observe($("stage"));
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { catchUp(); last = performance.now(); ui(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { keepWeather(); catchUp(); last = performance.now(); ui(); } });
 addEventListener("pagehide", save);
-resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
+resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

@@ -1,5 +1,5 @@
 // Works offline. The newest version is taken from the network when there is one.
-const CACHE = "pixel-pet-3";
+const CACHE = "pixel-pet-4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
