@@ -249,13 +249,13 @@ const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX"
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
-  fun: { name: "Fun", h: .25, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
+  fun: { name: "Fun", h: .15, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
   study: { name: "Smarts", h: .1, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 36;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 37;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -339,7 +339,7 @@ function pass(ms, now, away) {
   if (night && !s.asleep && !s.school && now - s.touch > 10 * 60000) s.asleep = true;
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
-  for (const k of ["food", "fun", "clean"]) add(k, -h * pace * (away && k === "fun" ? .15 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
+  for (const k of ["food", "fun", "clean"]) add(k, -h * pace * (away && k === "fun" ? .1 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
   if (!s.school) add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   const rested = v.rest; add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h); if (s.asleep) add("fun", (rested - v.rest) * .3);   // sleep is no play: each mark of Energy costs .3 of Fun
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
