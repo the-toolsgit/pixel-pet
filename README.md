@@ -16,7 +16,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | --- | --- | --- | --- |
 | Feed | Food, weight | Clean, Energy | Tummy ache, loses health |
 | Throw the toy | Fun | Clean, Energy, Food, weight | Worn out, loses health |
-| Friend | Friends, some Fun, a little Smarts | Energy, Food and Clean, slowly | |
+| Friend | Fun, a little Smarts | Energy, Food and Clean, slowly | |
 | Study | Smarts | Fun, Energy, Food | Not when he is worn out |
 | Wash | Clean, clears poop | Fun | |
 | Sleep | Energy | The rest, at half speed | |
@@ -44,11 +44,11 @@ Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `
 
 ## House colors
 
-`HOMES` in `index.html` holds the looks of the house. They are picked in Settings; the standard is mint.
+`HOMES` in `index.html` holds the looks of the house. They are picked in Settings; the standard is blush.
 
 ## Smarts
 
-Study sends him to school: he puts on his backpack, leaves by the left and is back after 80 seconds (`SCHOOL`) with 0.9 of a mark (`LESSON`). Home calls him back early with a part of it. Smarts fade by a mark in 12 minutes while the app is open, and much more slowly while it is closed. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
+Study sends him to school: he puts on his backpack, leaves by the left and stays until his Smarts are full, a mark a minute (`SCHOOL`), or until you tap Home. Smarts fade by a mark in 6 minutes while the app is open, and much more slowly while it is closed. It shows: a smart pet runs to where the toy lands and brings it back, leaves no crumbs, poops far from his bed, waves before he goes, and looks out of the window and at the things in his room more often. Below 1.8 he is slow: he misses throws, makes a mess, gives no warning and may go next to his bed.
 
 ## Friends
 

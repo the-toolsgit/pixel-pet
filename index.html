@@ -6,7 +6,7 @@
 <title>Pixel Pet</title>
 <meta name="claude:search" content="A virtual pet game with an animated pixel-art cat, in the style of a classic pocket pet. Feed, play, study, sleep, wash and heal him, throw his ball, pet him and clean up after him. Sky blue room with a mint floor that turns navy at night.">
 <meta name="description" content="A little pixel cat that eats, plays, studies, sleeps and poops.">
-<meta name="theme-color" content="#CBE4FB">
+<meta name="theme-color" content="#FADCE0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pixel Pet">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-  :root { --wall: #CBE4FB; --floor: #93D3BC; --ink: #14213D; --soft: #14213DC4; --disc: #F3FBFF; --track: #14213D2E; }
+  :root { --wall: #FADCE0; --floor: #DDA5A0; --ink: #14213D; --soft: #14213DC4; --disc: #FFF8F8; --track: #14213D2E; }
   :root.night { --wall: #16233F; --floor: #245650; --ink: #EEF4FF; --soft: #EEF4FFC0; --disc: #123A36; --track: #EEF4FF33; }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
   .ready body, .ready #app, .ready nav, .ready .disc { transition: background-color 2s linear, fill 2s linear; }
@@ -155,14 +155,14 @@ let pal = null;   // the visitor, or null
 /* ---------- The house: one set of colors for each look ---------- */
 // Pairs are [day, night]. wall, floor, line (the edge of the floor), rug, frame and sill of the window, disc (behind the buttons), pole and shade of the lamp. bed: [cushion, middle, edge], brick: [joints, 3 bricks], wood: [mantel, light, dark], stone: [hearth, light], bowl
 const HOMES = {
+  blush: { name: "Blush", wall: ["#FADCE0", "#33203A"], floor: ["#DDA5A0", "#5C3850"], line: ["#EDC1BC", "#774A66"], rug: ["#F7E6E4", "#7A5470"], frame: ["#FFFFFF", "#5B4066"], sill: ["#FFF1F1", "#70507C"], disc: ["#FFF8F8", "#3E2542"], pole: ["#A9785A", "#4B3036"], shade: ["#FFF0DC", "#75606B"], trim: ["#E2A7A0", "#5E4552"], bed: ["#8E7CC3", "#CFC4F0", "#5F4F92"], brick: ["#F4E4DE", "#E6C9C0", "#DDBBB1", "#EED5CD"], wood: ["#C08A72", "#D9A68E", "#936553"], stone: ["#A68C96", "#BFA6AF"], bowl: "#7A67B5" },
   mint: { name: "Mint", wall: ["#CBE4FB", "#16233F"], floor: ["#93D3BC", "#245650"], line: ["#B4E3D1", "#2F6A62"], rug: ["#A9DFCB", "#2E6C64"], frame: ["#FFFFFF", "#3A4A70"], sill: ["#E6F2FC", "#4A5B84"], disc: ["#F3FBFF", "#123A36"], pole: ["#6B4A34", "#3A2A22"], shade: ["#F3DDB8", "#6E5C50"], trim: ["#D9B98C", "#57483F"], bed: ["#E0527C", "#FFB7CB", "#A82E56"], brick: ["#D8AE98", "#B5634A", "#A85641", "#C07055"], wood: ["#8A5638", "#A86C49", "#6B4130"], stone: ["#5B5660", "#77727E"], bowl: "#3C63CF" },
   cabin: { name: "Log cabin", wall: ["#F0DDBD", "#2E2019"], floor: ["#CFA073", "#5B3B28"], line: ["#E3BD94", "#74503A"], rug: ["#C9604A", "#7A352B"], frame: ["#8A5A3A", "#4A3024"], sill: ["#A87350", "#5E3F2F"], disc: ["#FFF6E6", "#3A2519"], pole: ["#4F3526", "#2E1F18"], shade: ["#E9C98F", "#6B553F"], trim: ["#B98A4E", "#4E3C2C"], bed: ["#4F7D5A", "#9CC49A", "#33563E"], brick: ["#B9B2A6", "#8E877C", "#7C756B", "#9C958A"], wood: ["#7A4A2B", "#99633D", "#55321D"], stone: ["#5C574F", "#79736A"], bowl: "#B5452F" },
-  blush: { name: "Blush", wall: ["#FADCE0", "#33203A"], floor: ["#DDA5A0", "#5C3850"], line: ["#EDC1BC", "#774A66"], rug: ["#F7E6E4", "#7A5470"], frame: ["#FFFFFF", "#5B4066"], sill: ["#FFF1F1", "#70507C"], disc: ["#FFF8F8", "#3E2542"], pole: ["#A9785A", "#4B3036"], shade: ["#FFF0DC", "#75606B"], trim: ["#E2A7A0", "#5E4552"], bed: ["#8E7CC3", "#CFC4F0", "#5F4F92"], brick: ["#F4E4DE", "#E6C9C0", "#DDBBB1", "#EED5CD"], wood: ["#C08A72", "#D9A68E", "#936553"], stone: ["#A68C96", "#BFA6AF"], bowl: "#7A67B5" },
   ocean: { name: "Beach house", wall: ["#BFE6EC", "#0D2A3D"], floor: ["#EBD6A8", "#54493A"], line: ["#F7E8C6", "#6E614D"], rug: ["#5FB0BF", "#235664"], frame: ["#FFFFFF", "#2E5870"], sill: ["#F2FBFC", "#3C6B85"], disc: ["#FFFFFF", "#153446"], pole: ["#C9A36A", "#4D4030"], shade: ["#FFFFFF", "#5F7480"], trim: ["#7CC3CF", "#3F5A66"], bed: ["#F0785A", "#FFC2AE", "#BC4D33"], brick: ["#D5E4E8", "#F4FAFB", "#E6F1F3", "#FFFFFF"], wood: ["#D2B283", "#E6CB9F", "#A58658"], stone: ["#8FB2BC", "#A9C7CF"], bowl: "#E8604A" },
   lavender: { name: "Lavender", wall: ["#DDD5F8", "#1F193C"], floor: ["#B3A7E0", "#3B3368"], line: ["#CBC1EF", "#4F4585"], rug: ["#F2ECFF", "#564B8C"], frame: ["#FFFFFF", "#463C78"], sill: ["#F3EFFF", "#584D90"], disc: ["#FBF9FF", "#2A2350"], pole: ["#5B4D8C", "#2A2348"], shade: ["#FFEFC0", "#6B6084"], trim: ["#F1C84F", "#564C6C"], bed: ["#F0BD3E", "#FFE6A0", "#B98713"], brick: ["#BCAEDD", "#8673B8", "#7664A8", "#9683C6"], wood: ["#5A4A8A", "#7361A8", "#3F3368"], stone: ["#4C4272", "#675B93"], bowl: "#E8709A" },
   sherbet: { name: "Sherbet", wall: ["#FFF0A6", "#34223F"], floor: ["#FFB59E", "#6B3A4E"], line: ["#FFD0BF", "#874E63"], rug: ["#FFF8E1", "#8C5568"], frame: ["#FFFFFF", "#5E4370"], sill: ["#FFF9DD", "#735586"], disc: ["#FFFDF4", "#472A45"], pole: ["#2FA39A", "#23484C"], shade: ["#FFFFFF", "#75647C"], trim: ["#2FA39A", "#3E6468"], bed: ["#2FA39A", "#A6E3DA", "#1C736C"], brick: ["#FFE9DC", "#F58E79", "#EB7D69", "#FB9F8A"], wood: ["#FFFFFF", "#FFFFFF", "#E5CFC4"], stone: ["#E9B9A8", "#F6CFC1"], bowl: "#2FA39A" },
 };
-const home = () => HOMES[s.home] || HOMES.mint;
+const home = () => HOMES[s.home] || HOMES.blush;
 const kindOf = () => pal && cat === pal ? pal.kind : PETS[s.pet] ? s.pet : "cat";
 const CACHE = new Map(), UP = 11, TALL = 31;   // UP: rows above the head, for ears on two feet
 // One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
@@ -249,17 +249,17 @@ const GIFTS = [["..G.G..", "...G...", "XXXGXXX", "XXXGXXX", "GGGGGGG", "XXXGXXX"
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
-  fun: { name: "Fun", h: .6, color: ["#8A4B00", "#FFC58A"], mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // no button: you play with him in the room
-  pals: { name: "Friends", h: 1.5, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", art: "ball", mark: ["#.#.#..", "#.#.#..", ".###...", "#####..", "##.##.."] },   // only time with a friend fills it
+  fun: { name: "Fun", h: .25, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
   study: { name: "Smarts", h: .1, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 31;
-const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 32;
+const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
+delete s.v.pals;
 if (!s.rested9) { s.rested9 = true; s.v.rest = MAX; }   // version 9 made energy last longer: everyone starts it fresh
 s.beeps ??= s.sound === false ? 0 : .5; s.air ??= s.sound === false ? 0 : .5; s.sound = true;
 const loudness = v => (v / .5) ** 1.5;   // 0 is off, .5 the standard, 1 nearly three times as loud
@@ -337,12 +337,12 @@ function pass(ms, now, away) {
   if (night && !s.asleep && !s.school && now - s.touch > 10 * 60000) s.asleep = true;
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
-  for (const k of ["food", "fun", "clean", "pals"]) add(k, -h * pace / NEED[k].h);
-  add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
+  for (const k of ["food", "fun", "clean"]) add(k, -h * pace * (away && k === "fun" ? .15 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
+  if (!s.school) add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h);
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
-  if (s.school) {   // a day at school is SCHOOL seconds and worth LESSON marks. If he has to go there, he goes there
-    if (now >= s.school.from && now < s.school.until) { add("study", ms / 1000 / SCHOOL * LESSON); add("rest", -ms / 1000 / SCHOOL * .3); add("food", -ms / 1000 / SCHOOL * .2); add("fun", -ms / 1000 / SCHOOL * .1); }
+  if (s.school) {   // he stays until his Smarts are full or you call him home: a mark takes SCHOOL seconds. until: OUT while he is there, then the time he starts back
+    if (now >= s.school.from && now < s.school.until) { const q = ms / 1000 / SCHOOL; add("study", q); add("rest", -q * .2); add("food", -q * .12); add("fun", -q * .08); if (v.study >= MAX) s.school.until = now; }
     s.due = s.due.filter(at => at > now); if (away && now >= s.school.until) s.school = null;
   }
   const bad = v.food <= 0 || v.clean <= 0;
@@ -350,7 +350,7 @@ function pass(ms, now, away) {
   if (s.fat >= 4) add("health", -h * pace);
   // health goes down slowly all the time, and much faster while he is hungry, dirty or sleepy: each takes a mark in 20 minutes. Only Heal brings it back
   const ails = (v.food <= 2) + (v.clean <= 2 || s.poops.length > 0) + (v.rest <= 2 && !s.asleep); add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3));
-  if (pal && pal.phase !== "leaving" && !away && !s.asleep) { add("pals", h * (unhappy() ? 18 : 40)); add("fun", h * (unhappy() ? 8 : 22)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of Friends in under 2 minutes, some fun, and it makes him a little tired, hungry and dirty
+  if (pal && pal.phase !== "leaving" && !away && !s.asleep) { add("fun", h * (unhappy() ? 18 : 40)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in under 2 minutes, and it makes him a little tired, hungry and dirty
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }
 let wantsPoop = false;
@@ -372,7 +372,6 @@ function mood() {
   if (n("clean") <= 1) return ["Dirty", "clean"];
   if (n("fun") <= 2) return ["Bored", "fun"];
   if (n("study") <= 1) return ["Puzzled", "study"];
-  if (n("pals") <= 1 && !pal) return ["Lonely", "pals"];
   if (s.fat >= 3) return ["Chubby", "fun"];
   const low = ["fun", "study", "food", "clean", "rest"].reduce((a, k) => s.v[k] < s.v[a] ? k : a);
   const main = ["fun", "food", "clean", "rest"].map(k => s.v[k]); return [Math.min(...main) > 2.2 && main.reduce((a, b) => a + b) / 4 > 3 && s.v.health > 3 ? "Happy" : "Fine", low];
@@ -631,11 +630,11 @@ function* schooling(start) {
   if (start) {
     face({ eyes: "open", mouth: "smile" }); yield* go(W / 2, home); cat.flip = false; face({ pose: "sit", tail: "up" }); tell(cat, "pack", 1.8); yield* wait(1.5); me.pack = true; play("think"); bit("puff", cat.x, cat.y - 10, { life: .5 }); yield* hops(2, 4); yield* wait(.7);
     tell(cat, "Bye!", 1.8); play("pet"); for (let i = 0; i < 8; i++) { cat.pose = "wave" + i % 2; yield* wait(.27); }
-    face({ eyes: "open", mouth: "smile" }); yield* go(-18, home, false, true); if (s.school) { s.school.from = Date.now(); s.school.until = Date.now() + SCHOOL * 1000; save(); }
+    face({ eyes: "open", mouth: "smile" }); yield* go(-18, home, false, true); if (s.school) { s.school.from = Date.now(); s.school.until = OUT; save(); }
   } else { me.pack = true; me.x = -18; me.y = home; }
   while (s.school && Date.now() < s.school.until) yield;
   me.x = -18; me.y = home; me.pack = true; face({ eyes: "open", mouth: "smile" }); play("knock"); yield* wait(.5); yield* go(30, home, false, true); cat.flip = true; face({ pose: "sit", eyes: "joy", tail: "up" });
-  tell(cat, "Hi!", 1.8); play("happy"); above("star"); above("star"); yield* hops(2, 4); yield* wait(1.4); me.pack = false; bit("puff", cat.x, cat.y - 10, { life: .5 }); say("Learned a lot", "study"); s.school = null; s.touch = Date.now(); save();
+  tell(cat, "Hi!", 1.8); play("happy"); above("star"); above("star"); yield* hops(2, 4); yield* wait(1.4); me.pack = false; bit("puff", cat.x, cat.y - 10, { life: .5 }); say(s.v.study > MAX - .1 ? "Learned it all" : "Home again", "study"); s.school = null; s.touch = Date.now(); save();
   tell(cat, pick(["bulb", "read", "star"]), 2.4); face({ eyes: "open" }); yield* wait(3);
 }
 function* idle() {
@@ -755,13 +754,13 @@ const goSchool = () => { s.school = { from: 9e15, until: 9e15 }; say("Off to sch
 const act = {
   feed() { const over = s.v.food > MAX - .6; s.asleep = false; add("food", 1); add("clean", -.3); add("rest", -.1); s.fat = Math.min(MAX, s.fat + (over ? 1 : .4)); if (s.due.length < 3) s.due.push(Date.now() + POOP_MS); if (over) { add("health", -1); s.ill = "food"; } say(over ? "Too full" : "Yum!", "food"); run(eating(over)); },
   friend() {   // a visit is fun for as long as it lasts (see pass). The first joy counts once in 10 minutes
-    if (pal) { if (pal.phase === "leaving") return; pal.phase = "leaving"; pal.brain = leaving(); say("Bye!", "pals"); return; }
-    const kind = nextFriend(); s.friend = { kind }; s.lastPal = kind; s.nextPal = ""; welcome(kind, true); if (!s.asleep) { if (Date.now() - (s.lastVisit || 0) > 10 * 60000) add("pals", .5); say(`${PETS[kind].name} is here!`, "pals"); }
+    if (pal) { if (pal.phase === "leaving") return; pal.phase = "leaving"; pal.brain = leaving(); say("Bye!", "fun"); return; }
+    const kind = nextFriend(); s.friend = { kind }; s.lastPal = kind; s.nextPal = ""; welcome(kind, true); if (!s.asleep) { if (Date.now() - (s.lastVisit || 0) > 10 * 60000) add("fun", .5); say(`${PETS[kind].name} is here!`, "fun"); }
   },
   study() {   // he puts on his backpack and leaves for a while. Pressed again, he comes home early with what he has learned so far
-    if (s.school) { if (s.school.until < 9e15) s.school.until = Date.now(); return; }
-    s.asleep = false; if (isSick()) return no(); if (s.v.rest < .4) { say("Too tired", "rest"); run(refusing()); return; }
-    if (pal && pal.phase !== "leaving") { pal.phase = "leaving"; pal.brain = leaving(); pal.then = goSchool; say("Bye!", "pals"); return; }   // first the friend goes home
+    if (s.school) { if (s.school.until === OUT) { s.school.until = Date.now(); save(); } return; }
+    s.asleep = false; if (isSick()) return no(); if (s.v.rest < .4) { say("Too tired", "rest"); run(refusing()); return; } if (s.v.study > MAX - .1) { say("Knows it all", "study"); run(petted()); return; }
+    if (pal && pal.phase !== "leaving") { pal.phase = "leaving"; pal.brain = leaving(); pal.then = goSchool; say("Bye!", "fun"); return; }   // first the friend goes home
     goSchool();
   },
   sleep() { if (s.asleep) { s.asleep = false; say("Hello!", "rest"); return; } if (s.v.rest > MAX - .2 && !isNight(Date.now())) { say("Not tired", "rest"); run(petted()); return; } s.asleep = true; run(sleeping()); },
@@ -1089,18 +1088,18 @@ function ui() {
   set($("word"), f ? flash.word : word);
   const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);
   set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(heft) + " lb" : (heft * .4536).toFixed(heft < 30 ? 1 : 0) + " kg"}`);
-  const left = s.school ? Math.max(0, Math.ceil((s.school.until - Date.now()) / 1000)) : 0;
-  set($("next"), s.school ? left > 9999 ? "On his way" : left ? `Home in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Coming home" : s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
+  const left = !s.school ? 0 : s.school.until > 8e15 ? 99999 : s.school.until === OUT ? Math.max(1, Math.ceil((MAX - s.v.study) * SCHOOL)) : 0;
+  set($("next"), s.school ? left > 9999 ? "On his way" : left ? `Full in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Coming home" : s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
   const look = [kind, n(kind), dark, toyOf()].join();
   if (look !== shown) {
     shown = look; const c = $("strip"), x = c.getContext("2d"), K = 4; c.width = 40 * K; c.height = 5 * K; c.style.width = "160px";
     (kind === "fun" && TOY_MARKS[toyOf()] || NEED[kind].mark).forEach((r, j) => { for (let i = 0; i < 5; i++) [...r].forEach((m, q) => { if (m === "#") { x.fillStyle = i < n(kind) ? NEED[kind].color[+dark] : dark ? "#EEF4FF2E" : "#14213D2E"; x.fillRect((i * 8 + q) * K, j * K, K, K); } }); });
   }
   for (const k of ORDER) {
-    const b = keys[k], wake = k === "rest" && s.asleep, out = k === "study" && s.school, who = k === "pals" ? pal?.kind || nextFriend() : "", art = wake ? "sun" : out ? "home" : who || NEED[k].art;
+    const b = keys[k], wake = k === "rest" && s.asleep, out = k === "study" && s.school, who = k === "fun" ? pal?.kind || nextFriend() : "", art = wake ? "sun" : out ? "home" : who || NEED[k].art;
     b.arc.style.stroke = NEED[k].color[+dark]; b.arc.style.strokeDashoffset = b.L * (1 - s.v[k] / MAX); b.arc.style.opacity = s.v[k] < .06 ? 0 : 1;
-    const verb = wake ? "Wake" : out ? "Home" : k === "pals" && pal ? "Bye" : NEED[k].verb; set(b.lab, verb); b.b.setAttribute("aria-label", `${k === "pals" ? (pal ? `Say goodbye to the ${PETS[who].name}` : `Invite a friend: ${PETS[who].name}`) : verb}. ${NEED[k].name} ${n(k)} of 5`);
-    b.b.classList.toggle("need", !s.school && k === need && !s.asleep && n(k) <= 3 && !(k === "pals" && pal) || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", s.school ? k !== "study" || s.school.until > 8e15 : k === "health" && s.v.health >= MAX - .05);
+    const verb = wake ? "Wake" : out ? "Home" : k === "fun" && pal ? "Bye" : NEED[k].verb; set(b.lab, verb); b.b.setAttribute("aria-label", `${k === "fun" ? (pal ? `Say goodbye to the ${PETS[who].name}` : `Invite a friend: ${PETS[who].name}`) : verb}. ${NEED[k].name} ${n(k)} of 5`);
+    b.b.classList.toggle("need", !s.school && k === need && !s.asleep && n(k) <= 3 && !(k === "fun" && pal) || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", s.school ? k !== "study" || s.school.until > 8e15 : k === "health" && s.v.health >= MAX - .05);
     if (b.art !== art + dark) { b.art = art + dark; const a = who ? headOf(who) : ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = a.width * (who ? 1.9 : 3) + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
   }
 }
