@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 38;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 39;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -885,7 +885,7 @@ room.addEventListener("pointerdown", e => {
     if (Math.abs(x - basket.x) < 8 && y > horizon + 2 && y < horizon + 17) { chickAt = T; play("pet"); say("Peep!", mood()[1]); return; }
   }
   if (holiday(Date.now()) === "love") for (const q of balloons) { const [a, b] = balloonAt(q); if (Math.abs(x - a) < 6 && y > b - 2 && y < b + 12) { tug = 1; play("love"); for (let i = 0; i < 4; i++) bit("heart", a + rnd(-4, 4), b + rnd(-1, 3), { vx: rnd(-3, 3), vy: rnd(-10, -6), life: 1.6 }); return; } }
-  if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .04); run(petted()); } save(); return; }
+  if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .02); run(petted()); } save(); return; }
   if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 14 * tree.k && y > tree.y - 42 * tree.k && y < tree.y + 1) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
@@ -907,7 +907,7 @@ const letGo = () => {
   if (!s.asleep && !isSick()) run((function* () {
     if (s.v.rest < .2) { say("Too tired", "rest"); return yield* refusing(); }
     if (yield* chase()) {
-      const was = { ...s.v }, over = strain() > 10; add("fun", .25 + .2 * wits()); add("rest", -.3); add("clean", -.15); add("food", -.15); s.fat = Math.max(0, s.fat - .3); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
+      const was = { ...s.v }, over = strain() > 16; add("fun", .12 + .08 * wits()); add("rest", -.16); add("clean", -.08); add("food", -.08); s.fat = Math.max(0, s.fat - .15); if (over) { add("health", -1); s.ill = "fun"; } save(); arrows(was);
       if (over) { say("Too much", "fun"); return yield* feelBad(); } say("Got it!", "fun"); play("happy");
       if (clever()) { ball.carried = true; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2, floorY(.82), true); ball.carried = false; Object.assign(ball, { y: me.y + 2, z: 4, vx: (me.flip ? 1 : -1) * 5, vy: 3, vz: 8 }); } face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("star"); yield* hops(2); }
   })());
