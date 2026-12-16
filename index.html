@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 40;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 41;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -347,8 +347,8 @@ function pass(ms, now, away) {
     if (now >= s.school.from && now < s.school.until) { const q = ms / 1000 / SCHOOL; add("study", q); add("rest", -q * .2); add("food", -q * .12); add("fun", -q * .35); if (v.study >= MAX) s.school.until = now; }
     s.due = s.due.filter(at => at > now); if (away && now >= s.school.until) s.school = null;
   }
-  if (!away) s.dustAt = Math.min(s.dustAt || now + rnd(2, 4) * 60000, now + 12 * 60000); else s.dustAt ||= now + HOUR;   // dust bunnies: one in 6 to 12 minutes, one in an hour or two while the app is closed, none at night, 5 at most
-  if (now >= s.dustAt) { s.dustAt = now + (away ? rnd(60, 120) : rnd(6, 12)) * 60000; if (!s.asleep) newDust(); }
+  if (!away) s.dustAt = Math.min(s.dustAt || now + rnd(2, 4) * 60000, now + 12 * messy() * 60000); else s.dustAt ||= now + HOUR;   // dust bunnies: one in 6 to 12 minutes in a smart pet's home, see messy(). Ten times slower while the app is closed, none while he sleeps
+  if (now >= s.dustAt) { s.dustAt = now + (away ? rnd(60, 120) : rnd(6, 12)) * messy() * 60000; if (!s.asleep) newDust(); }
   if (s.dust?.length) add("clean", -h * pace * .2 * s.dust.length);
   const bad = v.food <= 0 || v.clean <= 0;
   if (bad) add("health", -h * pace * (away ? .45 : 1) / NEED.health.h);
@@ -360,8 +360,9 @@ function pass(ms, now, away) {
 }
 let wantsPoop = false;
 // Anywhere on the floor, but not on the bed, at the bowl, under the gear button or next to another one
+const messy = () => clever() ? 1 : slow() ? .3 : .55, mostDust = () => clever() ? 5 : slow() ? 9 : 7;   // the less he knows, the sooner the next one comes and the more there can be
 function newDust() {
-  const all = s.dust || []; if (all.length >= 5) return;
+  const all = s.dust || []; if (all.length >= mostDust()) return;
   for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
 }
 const dropPoop = (fx, fy) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -1); };
@@ -626,7 +627,7 @@ const DUST = [["..g...g..", "..gl.lg..", ".gllggggd", "glggggggd", "gg1gg1ggd", 
 const dustAt = d => [d[0], floorY(d[1])];
 function poof(d) { const [x, y] = dustAt(d); s.dust = s.dust.filter(q => q !== d); for (let i = 0; i < 5; i++) bit("puff", x + rnd(-4, 4), y - rnd(1, 6), { vx: rnd(-9, 9), vy: rnd(-11, -3), life: .7 }); add("clean", .12); save(); }
 function* dusting() {   // he takes the broom to one dust bunny after the other
-  for (let k = 0; k < 5 && s.dust?.length && !wantsPoop && !s.asleep; k++) {
+  for (let k = 0, most = clever() ? 9 : 1; k < most && s.dust?.length && !wantsPoop && !s.asleep; k++) {
     const d = [...s.dust].sort((a, b) => Math.hypot(a[0] - cat.x, floorY(a[1]) - cat.y) - Math.hypot(b[0] - cat.x, floorY(b[1]) - cat.y))[0], [x, y] = dustAt(d), side = x < W / 2 ? -1 : 1, near = clamp(x - side * 13, 14, W - 14), far = clamp(near - side * 7, 14, W - 14);
     cat.broom = false; face({ eyes: "open", mouth: "calm", tail: "up" }); yield* go(far, clamp(y + .5, floorY(.02), floorY(.93))); cat.flip = side < 0; cat.sweep = 0; cat.broom = true; face({ pose: "wave1", eyes: "down", mouth: "calm" });
     for (let i = 0; i < 3 && s.dust.includes(d); i++) { const a = cat.x, b = far + (near - far) * (i + 1) / 3; yield* wait(.95, t => { const u = Math.min(1, t / .95); cat.sweep = .3 * Math.sin(u * Math.PI * 2); cat.x = a + (b - a) * u; }); if (i < 2) bit("puff", cat.x + side * 13, cat.y - 1, { vx: side * 6, vy: -4, life: .5 }); }
@@ -680,7 +681,7 @@ function* idle() {
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(s.dust?.length ? Array(1 + s.dust.length).fill("sweep") : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || k === "sweep" && s.dust?.length || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(s.dust?.length ? Array(1 + s.dust.length).fill("sweep") : [])] : []), ...(!clever() && !slow() && s.v.rest > 1 && s.dust?.length ? ["sweep"] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || k === "sweep" && s.dust?.length || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
     case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* (s.dust?.length ? dusting() : sweeping()); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
     case "walk": yield* go(...spot()); break;
