@@ -125,7 +125,7 @@ const ROUND = twin([".KKOOOOWWWW", "KOOOOOWWWWW", "KOOOOWWWWWW", "KOOOOWWWWWW", 
 const TAIL = { up: [17, 10, [".KKK.", "KOOOK", "KKKOK", "..KOK", ".KDDK", ".KOOK", "KOOK.", "OOK.."]], down: [17, 15, ["....KK.", "KKKKOOK", "DOODOOK", "KKKKKK."]] };
 const SIDE = ["KKKKKKKKKKK..", "OODDOODDOOOOK", "OODDOODDOOOOK", "OOODOOODOOOOK", "OOOOOOOOOOOOK", "OWWWWWWWOOOOK", "KKKKKKKKOOOOK"];
 const LONG = ["KOOK", "KOOK", "KWWK", "KKKK"], SHORT = ["KDDK", "KWWK", "KKKK"];
-const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"], love: ["l.l", "lll", ".l."], cry: ["KK", "EE", "AA"] };
+const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"], cry: ["KK", "EE", "AA"] };
 const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["WWKKWW", "WKWWKW"], open: ["WKKKKW", "WKNNKW", "OWKKWO"] };
 // The animals share their poses. Each has its own head (half of it, mirrored), ears above it, eyes (how far from the edge), tails, colors, weight in pounds and voice
 // d: shade, h: mane, m: muzzle, n: horn, f: paw or hoof. tail: [x, y, rows] for sitting, back: the same for standing
@@ -266,7 +266,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 25;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 26;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -550,11 +550,11 @@ function* petted() {
   if (unhappy()) {   // a stroke comforts him a little
     face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: "cry", mouth: "sad" }); play("cry"); above("broken"); for (let i = 0; i < 3; i++) { if (cat.pose === "sit") weep(); yield* wait(.5); } face({ eyes: "shut", mouth: "calm" }); above("heart"); play("pet"); return yield* wait(2.4);
   }
-  face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : mood()[0] === "Happy" ? "love" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(2.6); }
+  face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(2.6); }
 function* refusing() { face({ pose: "sit", eyes: "sad", mouth: "sad" }); play("sad"); yield* wait(.5, t => { cat.shake = Math.sin(t * 30) * 1.2; }); cat.shake = 0; yield* feelBad(); }
 let lovedAt = -20;
-function* loving() {   // he comes to the front, looks at you with hearts in his eyes, and hearts rise from his head
-  lovedAt = T; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2 + rnd(-8, 8), floorY(.78)); cat.flip = false; face({ pose: "sit", eyes: "joy", tail: "up" }); yield* wait(.4); cat.eyes = "love"; play("love");
+function* loving() {   // he comes to the front, looks at you with happy eyes, and hearts rise from his head
+  lovedAt = T; face({ eyes: "open", mouth: "smile" }); yield* go(W / 2 + rnd(-8, 8), floorY(.78)); cat.flip = false; face({ pose: "sit", eyes: "joy", tail: "up" }); yield* wait(.4); play("love");
   for (let i = 0; i < 15; i++) { cat.tail = i % 2 ? "up" : "down"; bit("heart", cat.x + rnd(-7, 7), cat.y - cat.z - rnd(19, 23), { vx: rnd(-2.5, 2.5), vy: rnd(-13, -9), life: 1.9 }); if (i === 4 || i === 10) yield* hops(1, 3); else yield* wait(.48); }
   face({ eyes: "joy" }); yield* wait(.6);
 }
