@@ -22,7 +22,7 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Sleep | Energy | The rest, at half speed | |
 | Heal | Health | Fun | |
 
-Energy lasts about 13 throws of the toy or study sessions, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Health drops by a mark an hour while the app is open, faster when he is short of something, and only Heal brings it back. Play and study are too much only after about 10 times in a row.
+Energy lasts about 13 throws of the toy or study sessions, half an hour with a friend, or 10 hours of doing nothing. A full nap takes about 8 minutes. Smarts drop by a mark in 6 minutes while the app is open. Health drops slowly all the time, and by a mark in 20 minutes for each of hungry, dirty and sleepy. Only Heal brings it back. Play and study are too much only after about 10 times in a row.
 
 He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps, his needs barely fall, and he holds it until the morning. While the app is closed by day they fall at half speed.
 

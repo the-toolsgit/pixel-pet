@@ -261,12 +261,12 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
   fun: { name: "Fun", h: .6, color: ["#8A4B00", "#FFC58A"], mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // no button: you play with him in the room
   pals: { name: "Friends", h: 1.5, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", art: "ball", mark: ["#.#.#..", "#.#.#..", ".###...", "#####..", "##.##.."] },   // only time with a friend fills it
-  study: { name: "Smarts", h: .2, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
+  study: { name: "Smarts", h: .1, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 21;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 22;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -348,7 +348,7 @@ function pass(ms, now, away) {
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
   for (const k of ["food", "fun", "clean", "pals"]) add(k, -h * pace / NEED[k].h);
-  add("study", -h * pace * (away ? .12 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
+  add("study", -h * pace * (away ? .08 : 1) / NEED.study.h);   // forgets quickly while you play, slowly while you are away
   add("rest", s.asleep ? h * 36 : -h * pace / NEED.rest.h);
   s.fat = Math.max(0, s.fat - h * pace / 1.5);
   if (s.school) {   // a day at school is SCHOOL seconds and worth LESSON marks. If he has to go there, he goes there
@@ -358,8 +358,8 @@ function pass(ms, now, away) {
   const bad = v.food <= 0 || v.clean <= 0;
   if (bad) add("health", -h * pace * (away ? .45 : 1) / NEED.health.h);
   if (s.fat >= 4) add("health", -h * pace);
-  // health goes down all the time, and faster for each thing that he is short of. Only Heal brings it back
-  const short = ["food", "fun", "clean", "rest"].filter(k => v[k] < 2).length; add("health", -h * pace * (away ? .25 : 1) * (1 + short * .7));
+  // health goes down slowly all the time, and much faster while he is hungry, dirty or sleepy: each takes a mark in 20 minutes. Only Heal brings it back
+  const ails = (v.food <= 2) + (v.clean <= 2 || s.poops.length > 0) + (v.rest <= 2 && !s.asleep); add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3));
   if (pal && pal.phase !== "leaving" && !away && !s.asleep) { add("pals", h * (unhappy() ? 18 : 40)); add("fun", h * (unhappy() ? 8 : 22)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of Friends in under 2 minutes, some fun, and it makes him a little tired, hungry and dirty
   while (s.due.length && s.due[0] <= now && !s.asleep) { s.due.shift(); if (away) clever() ? dropPoop(rnd(.1, .34), rnd(.75, .97)) : dropPoop(rnd(.1, .9), rnd(.15, .9)); else wantsPoop = true; }
 }
