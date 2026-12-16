@@ -57,7 +57,7 @@ The Friend button invites another animal, which comes in from the left. They tal
 
 ## Holidays
 
-By date, or picked in Settings: Christmas (December 1 to January 6), New Year's (December 31 and January 1, fireworks in the dark), Valentine's Day (February 10 to 14), Fourth of July (US only, fireworks), Halloween (October 15 to 31). They are in `HOLIDAYS` in `index.html`.
+By date, or picked in Settings: Christmas (December 1 to January 6), New Year's (December 31 and January 1, fireworks in the dark), Valentine's Day (February 10 to 14, with roses, balloons and chocolates), Easter (9 days before Easter Sunday to the Monday after, with an egg hunt), Fourth of July (US only, fireworks), Halloween (October 15 to 31). They are in `HOLIDAYS` in `index.html`.
 
 ## Release
 

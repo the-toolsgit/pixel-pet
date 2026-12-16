@@ -216,7 +216,7 @@ const ART = Object.fromEntries(Object.entries({
   pumpkin: ["......JJ......", ".....JJ.......", "..OOOOOOOOOO..", ".ODOOODDOOODO.", "ODOOOODDOOOODO", "ODOIIODDOIIODO", "ODIIIODDOIIIDO", "ODOOOODDOOOODO", "ODIOIOIIOIOIDO", "ODOIIIIIIIIODO", ".ODOOIOOIOODO.", "..DDDDDDDDDD.."],
   pumpkinN: ["......JJ......", ".....JJ.......", "..qqqqqqqqqq..", ".qwqqqwwqqqwq.", "qwqqqqwwqqqqwq", "qwqIIqwwqIIqwq", "qwIIIqwwqIIIwq", "qwqqqqwwqqqqwq", "qwIqIqIIqIqIwq", "qwqIIIIIIIIqwq", ".qwqqIqqIqqwq.", "..wwwwwwwwww.."],
   bat0: ["I.......I", "II..I..II", ".IIIIIII.", "...III..."], bat1: ["...I.I...", "..IIIII..", "IIIIIIIII", "I..I.I..I"], spider: ["I.I.I.I", ".IIIII.", "IIXIXII", ".IIIII.", "I.I.I.I"],
-  santa: ["......XXX..", "....XXXXXX.", "...XXXXXXXS", "..XXXXXXX..", ".XXXXXXXXX.", "SSSSSSSSSSS", "SSSSSSSSSSS"], witch: [".......VV..", "......VVV..", ".....VVVV..", "....VVVVV..", "....VVVVVV.", "...OOOGGOO.", "IIIIIIIIIIIII".slice(0, 11)], party: ["...G...", "..GGG..", "...U...", "..UUU..", "..YYY..", ".UUUUU.", ".YYYYY."], spark: ["G"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
+  bunnyEars: [".SSS...SSS.", ".SPS...SPS.", ".SPS...SPS.", ".SPS...SPS.", ".SPS...SPS.", ".SSS...SSS.", "..LLLLLLL..", "LLLLLLLLLLL"], blossoms: [".L...G...A.", "LGL.GSG.AGA", "JLJJJGJJJAJ", ".J.J.J.J.J."], santa: ["......XXX..", "....XXXXXX.", "...XXXXXXXS", "..XXXXXXX..", ".XXXXXXXXX.", "SSSSSSSSSSS", "SSSSSSSSSSS"], witch: [".......VV..", "......VVV..", ".....VVVV..", "....VVVVV..", "....VVVVVV.", "...OOOGGOO.", "IIIIIIIIIIIII".slice(0, 11)], party: ["...G...", "..GGG..", "...U...", "..UUU..", "..YYY..", ".UUUUU.", ".YYYYY."], spark: ["G"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
   moon: ["..VVV...", ".VVV....", "VVV.....", "VVV.....", "VVV.....", "VVVV...V", ".VVVVVVV", "..VVVVV."], sun: ["...G....", ".G.G.G..", "..GGG...", "GGGGGGG.", "..GGG...", ".G.G.G..", "...G...."],
   wash: ["...T....", "..TTT...", "..TTT...", ".TTTTT..", ".TATTT..", ".TTTTT..", "..TTT..."], kit: ["..XXXX..", "..X..X..", "XXXXXXXX", "XXXSSXXX", "XXSSSSXX", "XXXSSXXX", "XXXXXXXX"],
   read: [".BBB.BBB.", "BASABASAB", "BSSSBSSSB", "BASABASAB", "BSSSBSSSB", "BBBBBBBBB", "....B...."],
@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 34;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 35;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -312,17 +312,19 @@ function outside() {
   const k = SKIES[pick]; return { storm: false, ...k, word: k.word, known: true, temp: "", t: k.t ?? real.t };
 }
 // Holidays by date, or the one picked in Settings. "" is an ordinary day: the fireplace and warm white lights
+const easterDay = y => { const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b / 4 | 0) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c / 4 | 0) - h - c % 4) % 7, q = h + l - 7 * ((a + 11 * h + 22 * l) / 451 | 0) + 114; return Date.UTC(y, (q / 31 | 0) - 1, q % 31 + 1); };   // Easter Sunday of that year
 const HOLIDAYS = {
   xmas: { name: "Christmas", hues: ["#FF5A5F", "#FFD35C", "#5FB2EE", "#FF9DBB", "#8FE3A5"], tree: true, hat: "santa", on: (m, d) => m === 12 || (m === 1 && d <= 6) },
   newyear: { name: "New Year's", hues: ["#FFE08A", "#FFF6DC", "#FFC94A", "#DCE8FF"], tree: true, hat: "party", works: ["#FFD35C", "#FF6B8A", "#7FD4FF", "#B79BFF", "#8FE3A5"], on: (m, d) => (m === 12 && d === 31) || (m === 1 && d === 1) },
   love: { name: "Valentine's Day", hues: ["#FF5A7A", "#FFB7CB", "#FF8AA5"], on: (m, d) => m === 2 && d >= 10 && d <= 14 },
+  easter: { name: "Easter", hues: ["#FFC6DC", "#FFF0A8", "#BFE8FF", "#D9C8FF", "#C4F0CC"], hat: "bunnyEars", on: (m, d, y) => { const days = (Date.UTC(y, m - 1, d) - easterDay(y)) / 864e5; return days >= -9 && days <= 1; } },
   july: { name: "Fourth of July", hues: ["#FF5A5F", "#FFFFFF", "#5F9BFF"], works: ["#FF5A5F", "#FFFFFF", "#6FA8FF"], on: (m, d) => m === 7 && d === 4 && /-US\b/.test(navigator.language || "") },
   halloween: { name: "Halloween", hues: ["#FF9A3D", "#B57BFF", "#FF9A3D", "#8FE36B"], hat: "witch", on: (m, d) => m === 10 && d >= 15 },
 };
 const deco = () => s.deco || (s.holidays === false ? "off" : "auto");
 const holiday = t => {
   const pick = deco(); if (pick === "off") return ""; if (HOLIDAYS[pick]) return pick;
-  const d = new Date(t), m = d.getMonth() + 1; return ["newyear", "xmas", "love", "july", "halloween"].find(k => HOLIDAYS[k].on(m, d.getDate())) || "";
+  const d = new Date(t), m = d.getMonth() + 1; return ["newyear", "xmas", "love", "easter", "july", "halloween"].find(k => HOLIDAYS[k].on(m, d.getDate(), d.getFullYear())) || "";
 };
 const festive = t => !!HOLIDAYS[holiday(t)]?.tree;   // is the tree up?
 const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => sun(t).up < -3;   // isNight: his bedtime. isDark: the sky
@@ -650,8 +652,8 @@ function* idle() {
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])])) {
-    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "read": yield* reading(); break;
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", "sweep", "sweep", ...(s.crumbs?.length ? ["sweep", "sweep"] : [])] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])])) {
+    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 1) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
@@ -827,6 +829,29 @@ $("set-place").addEventListener("change", e => {
 
 /* ---------- Touch the room ---------- */
 const poopY = p => floorY(0) + (floorY(1) - floorY(0)) * p[1];
+// Valentine's Day: roses in place of the plant, two balloons that sway on their strings, a heart in the window and a box of chocolates by the hearth
+const heartOf = (a, b, c) => sprite(["..aa...aa..", ".abba.aaaa.", "abbaaaaaaaa", "abaaaaaaaaa", "aaaaaaaaaac", "aaaaaaaaacc", ".aaaaaaacc.", "..aaaaacc..", "...aaacc...", "....acc....", ".....c....."], { a, b, c });
+const LOVE = { red: heartOf("#E8405E", "#FFB0BE", "#B5264A"), pink: heartOf("#FF9DBB", "#FFE3EC", "#E0708F"), roses: sprite(["..RR...RR..", ".RXXR.RXXR.", ".RXRR.RRXR.", "..RRRXXRR..", "...JRXXRJ..", "..J.JRRJ.J.", "...JJ.JJ...", "....JJJ....", "...AAAAA...", "...AWAAA...", "....AAA....", "....AAA....", "...AAAAA..."], { R: "#C92A48", X: "#F0607A", J: "#3B8A3F", A: "#BFE1F2", W: "#FFFFFF" }),
+  box: sprite(["..RRR...RRR..", ".RHHHR.RHHHR.", "RHFHHHRHHHFHR", "RHHHFHHHFHHHR", "RHFHHHWHHHFHR", ".RHHHFHHFHHR.", "..RHHHHHHHR..", "...RHHFHHR...", "....RHHHR....", ".....RRR....."], { R: "#C92A48", H: "#FFD9E2", F: "#7A4A30", W: "#F7D9A8" }) };
+const balloons = [{ x: 70.5, top: -33, k: .95, art: "red" }, { x: 64.5, top: -26, k: .8, art: "pink" }], balloonAt = q => [q.x + Math.sin(T * .8 + q.x) * .9 + tug * Math.sin(T * 9) * 1.2, horizon + q.top + Math.sin(T * 1.1 + q.x) * .7 - tug * 3]; let tug = 0;
+function drawLove() {
+  tug = Math.max(0, tug - dt * .7); const ax = 68, ay = horizon + 7; shade(ax, ay, 8);
+  for (const q of balloons) { const [x, y] = balloonAt(q), h = 10.5 * q.k; g.strokeStyle = mix("#B58A94", "#8C7A96", dim); g.lineWidth = Math.max(1, unit * .25); g.beginPath(); g.moveTo(px(x), px(y + h)); g.quadraticCurveTo(px(x + 1.5), px((y + h + ay) / 2), px(ax), px(ay - 2)); g.stroke(); draw(LOVE[q.art], x - 5.5 * q.k, y, q.k); }
+  rect("#B5264A", ax - 2, ay - 2.4, 4, 2.4); rect("#E8405E", ax - 2, ay - 2.4, 4, .9);   // the weight that holds them
+}
+// Easter: a basket by the hearth and 6 painted eggs in the room. A tap finds one, and he looks for them too. When all are found a chick comes out, and later they are hidden again
+const EGG = [["..1..", ".111.", "22222", "11111", "33333", ".111."], ["..1..", ".121.", "11111", "21212", "11111", ".111."], ["..1..", ".111.", "12121", "21212", "11111", ".111."]], EGG_HUES = [["#FF9DBB", "#FFFFFF", "#FFE08A"], ["#8FD3FF", "#FFFFFF", "#FFC6DC"], ["#FFD968", "#FF9DBB", "#FFFFFF"], ["#B79BFF", "#FFF0A8", "#FFFFFF"], ["#8FE3A5", "#FFFFFF", "#FFC94A"], ["#FFB08A", "#FFF6DC", "#B79BFF"]];
+const EGGS = EGG_HUES.map(([a, b, c], i) => ({ art: sprite(EGG[i % 3], { 1: a, 2: b, 3: c }), got: false })), BASKET = sprite(["....HHHHHHH....", "...H.......H...", "..H.........H..", "..H.........H..", "JJJJJJJJJJJJJJJ", "HFHFHFHFHFHFHFH", "FHFHFHFHFHFHFHF", "HFHFHFHFHFHFHFH", ".HFHFHFHFHFHFH.", ".FHFHFHFHFHFHF.", "..HHHHHHHHHHH.."], { ...COLORS, H: "#D9A06F", F: "#B37A4A", J: "#7CC66A" }), CHICK = sprite(["..GGG..", ".GGGGG.", "GIGGGIG", "GGGOGGG", "GGGGGGG", ".GGGGG."], { G: "#FFD84A", I: "#14213D", O: "#F58A2C" });
+const basket = { x: 7.5 }, eggAt = i => [[winX() + 5, winY() + 25.4], [34.5, horizon + 9], [71, floorY(.34)], [6, floorY(.6)], [57, floorY(.94)], [25, floorY(.97)]][i]; let chickAt = -9, hideAt = 0;
+function findEgg(i) {
+  const q = EGGS[i], [x, y] = eggAt(i); q.got = true; bit("star", x, y - 6, { vy: -9, life: 1.1 }); bit("puff", x, y - 3, { life: .5 }); play("pet"); if (s.v.fun < 4) add("fun", .1);
+  if (EGGS.every(e => e.got)) { chickAt = T; hideAt = T + 45; say("All found!", mood()[1]); play("love"); } else say(`${EGGS.filter(e => e.got).length} of ${EGGS.length} eggs`, mood()[1]);
+}
+function* eggHunt() {
+  const left = EGGS.map((e, i) => i).filter(i => !EGGS[i].got); if (!left.length) return; const i = pick(left), [x, y] = eggAt(i), side = x > W / 2 ? -1 : 1;
+  face({ eyes: "open", mouth: "calm" }); tell(cat, "?", 1.6); yield* go(clamp(x + side * 13, 14, W - 14), clamp(y + 1, floorY(.02), floorY(.9))); cat.flip = side < 0; face({ pose: "sit", eyes: i ? "down" : "side" }); yield* wait(1.4);
+  if (EGGS[i].got) return; findEgg(i); face({ eyes: "joy", mouth: "smile" }); yield* wait(2.6);
+}
 // The lamp follows the sky. A tap switches it by hand until the sky changes
 // The fire burns in the dark and when it is cold outside. A tap lights it or puts it out
 // While he is at school the fire and the candle are out, so nobody leaves a flame alone. A tap then lights one until he is back, and after that everything is as it was before
@@ -847,6 +872,11 @@ room.addEventListener("pointerdown", e => {
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   if (s.crumbs?.length && Math.abs(x - bowl.x) < 12 && y > bowl.y - 6 && y < bowl.y + 8 && !(Math.abs(x - me.x) < 12 && y < me.y)) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-10, 10), vy: rnd(-12, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; say("Swept up", "clean"); play("splash"); save(); return; }
   if (pal && Math.abs(x - pal.x) < 13 && y < pal.y + 2 && y > pal.y - pal.z - 23 && !(Math.abs(x - me.x) < 12 && me.y > pal.y)) { tell(pal, pick(["heart", "star", "note", PETS[pal.kind].toy]), 1.3); as(pal, () => { play("pet"); above("heart"); }); return; }
+  if (holiday(Date.now()) === "easter") {
+    const i = EGGS.findIndex((e, i) => { const [a, b] = eggAt(i); return !e.got && Math.abs(x - a) < 5 && y > b - 9 && y < b + 3; }); if (i >= 0) { findEgg(i); save(); return; }
+    if (Math.abs(x - basket.x) < 8 && y > horizon + 2 && y < horizon + 17) { chickAt = T; play("pet"); say("Peep!", mood()[1]); return; }
+  }
+  if (holiday(Date.now()) === "love") for (const q of balloons) { const [a, b] = balloonAt(q); if (Math.abs(x - a) < 6 && y > b - 2 && y < b + 12) { tug = 1; play("love"); for (let i = 0; i < 4; i++) bit("heart", a + rnd(-4, 4), b + rnd(-1, 3), { vx: rnd(-3, 3), vy: rnd(-10, -6), life: 1.6 }); return; } }
   if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
   if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
@@ -946,7 +976,7 @@ function drawHearth(dark) {
   // on the mantel: a clock with the real time, a plant and a candle
   const cx = fire.x, cy = y - 3.6, t = new Date(), m = t.getMinutes() / 60, h = (t.getHours() % 12 + m) / 12; rect("#8A5638", cx - 4.5, cy + 3.6, 9, 1.4); g.fillStyle = "#6B4130"; g.beginPath(); g.arc(px(cx), px(cy), 4.8 * unit, 0, 7); g.fill(); g.fillStyle = mix("#FFF8E8", "#C9C2BC", dim * (1 - Math.max(glow, heat) * .8)); g.beginPath(); g.arc(px(cx), px(cy), 3.9 * unit, 0, 7); g.fill();
   g.strokeStyle = "#14213D"; g.lineCap = "round"; for (const [a, l, wd] of [[h, 1.9, .8], [m, 3, .5]]) { g.lineWidth = wd * unit; g.beginPath(); g.moveTo(px(cx), px(cy)); g.lineTo(px(cx) + Math.sin(a * 2 * Math.PI) * l * unit, px(cy) - Math.cos(a * 2 * Math.PI) * l * unit); g.stroke(); }
-  rect("#C0563F", x + 3, y - 2.5, 4, 3.5); rect("#3B8A3F", x + 2, y - 5, 2, 2.6); rect("#4FA557", x + 4, y - 7, 2, 4.6); rect("#3B8A3F", x + 6, y - 5.4, 2, 2.6);
+  if (holiday(Date.now()) === "love") draw(LOVE.roses, x - .2, y - 11.6, .97); else { rect("#C0563F", x + 3, y - 2.5, 4, 3.5); rect("#3B8A3F", x + 2, y - 5, 2, 2.6); rect("#4FA557", x + 4, y - 7, 2, 4.6); rect("#3B8A3F", x + 6, y - 5.4, 2, 2.6); }
   rect("#FFF4E3", x + 24, y - 4, 2, 5); if (candleOn()) { light(x + 25, y - 5.5, 7, "255,200,110", .25 + .35 * dim); rect("#FFC94A", x + 24.5, y - 6.2 + n2(1, beat) * .4, 1, 1.8); }
 }
 // Where the tree stands. k: its size, dy: how far its foot is below the edge of the wall. win and lamp move the window and the lamp
@@ -1003,6 +1033,14 @@ function paint() {
   drawHearth(dark); if (xmas) trimHearth();
   if (xmas && spotOf().key !== "front") drawTree(dark);
   if (hol === HOLIDAYS.love) { g.strokeStyle = "#FFB7CB"; g.lineWidth = unit * .4; g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(px(fire.x - 12 + i), px(horizon - 22.5 + Math.abs(Math.sin(i / 24 * Math.PI * 4)) * 2)); g.stroke(); [-12, -6, 0, 6, 12].forEach((x, i) => draw(ART.heart, fire.x + x - 2.5 + Math.sin(T * 1.2 + i) * .25, horizon - 22.5)); }
+  if (hol === HOLIDAYS.love) {   // a paper heart on a thread in the window
+    const sway = Math.sin(T * .9) * .5; rect(tone("#B58A94", "#8C7A96"), wx + 6.9 + sway / 2, wy + 1.5, .3, 5); draw(LOVE.red, wx + 4 + sway, wy + 5.5, .55); drawLove();
+  }
+  const easter = hol === HOLIDAYS.easter; if (easter) {   // eggs on a ribbon along the mantel, one on the window sill
+    if (hideAt && T > hideAt) { hideAt = 0; for (const e of EGGS) e.got = false; }
+    g.strokeStyle = "#8FD08C"; g.lineWidth = unit * .5; g.beginPath(); for (let i = 0; i <= 26; i++) g.lineTo(px(fire.x - 13 + i), px(horizon - 24.2 + Math.abs(Math.sin(i / 26 * Math.PI * 5)) * 1.6)); g.stroke(); [-10.4, -5.2, 0, 5.2, 10.4].forEach((x, i) => draw(EGGS[i].art, fire.x + x - 2 + Math.sin(T * 1.1 + i) * .2, horizon - 23, .8));
+    if (!EGGS[0].got) { const [x, y] = eggAt(0); draw(EGGS[0].art, x - 2.5, y - 6); }
+  }
   if (spooky) {
     const sy = 15 + Math.sin(T * .7) * 4 + Math.sin(T * 2.3) * .6; rect(tone("#5B7A9C", "#7C86A8"), 41.8, wire(42), .35, sy - wire(42)); draw(ART.spider, 38.5, sy);
     if (dark && !s.asleep) for (let i = 0; i < 3; i++) { const a = T * (.35 + i * .07) + i * 2.1; draw(ART["bat" + Math.floor(T * 9 + i) % 2], W / 2 + Math.sin(a) * 36 - 4.5, 25 + i * 6 + Math.sin(a * 2.3) * 5); }
@@ -1020,6 +1058,11 @@ function paint() {
     [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); const toy = ART[toyOf()], w = toy.width, h = toy.height; g.save(); g.translate(px(ball.x), px(ball.y - ball.z - h / 2)); g.rotate(toyOf() === "ball" || ball.z > .4 || Math.abs(ball.vx) > 5 ? ball.spin : Math.round(ball.spin / Math.PI) * Math.PI * (toyOf() === "bone" || toyOf() === "carrot" ? 1 : 2)); g.drawImage(toy, -px(w / 2), -px(h / 2), px(w), px(h)); g.restore(); }],
     ...s.poops.map(p => [poopY(p), () => { const x = p[0] * W, y = poopY(p); shade(x, y, 9); draw(ART.poop, x - 4, y - 6); for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3 + x; rect("#14213D", x + Math.cos(a) * 6, y - 9 + Math.sin(a * 1.7) * 2.5, 1, 1); } }]),
     [me.y, drawCat], ...(pal ? [[pal.y - .01, () => as(pal, drawCat)]] : []),
+    ...(hol === HOLIDAYS.love ? [[horizon + 14, () => { shade(8, horizon + 14, 14); draw(LOVE.box, 1.5, horizon + 4.6); }]] : []),
+    ...(easter ? [[horizon + 15, () => {   // the basket: found eggs lie in it, and the chick looks out for a moment
+      const x = basket.x, y = horizon + 15, up = clamp(Math.min((T - chickAt) * 4, (4 - T + chickAt) * 4), 0, 1); shade(x, y, 17); if (up > 0) draw(CHICK, x - 3.5, y - 7 - up * 8 + Math.abs(Math.sin(T * 9)) * .4);
+      EGGS.forEach((e, i) => { if (e.got) draw(e.art, x - 7 + i * 2, y - 10.4 + (i % 2) * .8, .8); }); draw(BASKET, x - 7.5, y - 11);
+    }], ...EGGS.map((e, i) => [i ? eggAt(i)[1] : 0, () => { if (!i || e.got) return; const [x, y] = eggAt(i); shade(x, y, 6); draw(e.art, x - 2.5, y - 6); }])] : []),
     ...(spooky ? [[7.5, horizon + 14, 1], [36, horizon + 10, .7]].map(([x, y, k], i) => [y, () => {
       const c = dark ? ART.pumpkinN : ART.pumpkin, f = dark ? .75 + .2 * Math.sin(T * 8 + i * 3) + .05 * Math.sin(T * 21) : 0; shade(x, y, 15 * k); light(x, y - 4 * k, 15 * k, "255,150,40", f * .6); draw(c, x - 7 * k, y - 12 * k, k);
       if (dark) { const glowy = mix("#FFB42E", "#FFF0A0", f); for (const [a, b, w, h] of [[3, 5, 2, 1], [2, 6, 3, 1], [9, 5, 2, 1], [9, 6, 3, 1], [2, 8, 1, 1], [4, 8, 1, 1], [6, 8, 2, 1], [9, 8, 1, 1], [11, 8, 1, 1], [3, 9, 8, 1], [5, 10, 1, 1], [8, 10, 1, 1]]) rect(glowy, x + (a - 7) * k, y + (b - 12) * k, w * k, h * k); }
@@ -1042,7 +1085,8 @@ function drawCat() {
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
-  const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  const worn = HOLIDAYS[holiday(Date.now())]?.hat, hat = ART[worn === "bunnyEars" && kindOf() === "bunny" ? "blossoms" : worn];   // the bunny has ears of its own: flowers for it
+  if (hat && !(mine && shower)) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   if (cat.specs && cat.pose === "sit") {   // reading glasses: two round frames over the eyes, a bridge and a shine
     const e = PETS[kindOf()].eye, kx = w / 28, ky = h / TALL, bar = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(px((x - 14) * kx), px((y - 20) * ky), px(a * kx), px(b * ky)); };
     for (const m of [4 + e, 20 - e]) { bar("rgba(214,236,255,.16)", m - 2, 5.4, 4, 4.4); bar("#14213D", m - 1.8, 4.6, 3.6, .8); bar("#14213D", m - 1.8, 9.6, 3.6, .8); bar("#14213D", m - 2.7, 5.4, .8, 4.2); bar("#14213D", m + 1.9, 5.4, .8, 4.2); bar("#FFFFFF", m - 1.6, 5.8, .8, .8); } bar("#14213D", 6.5 + e, 6.6, 11 - e * 2, .8);
