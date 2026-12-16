@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 45;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 46;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -624,6 +624,19 @@ function* reading() {   // a smart animal puts on his reading glasses and sits d
   }
   book = false; cat.eyes = "open"; tell(cat, "bulb", 2); yield* wait(1.2); cat.specs = false; add("study", .25); save(); face({ eyes: "joy", mouth: "smile", tail: "up" }); yield* wait(2.2);
 }
+let pokedAt = -20;
+function* poking() {   // bored, and nobody plays: he sits down by a dust bunny, looks at it and pushes it with his paw. It passes the time, but it is no fun: the bar does not move
+  pokedAt = T; const d = [...s.dust].sort((a, b) => Math.hypot(a[0] - cat.x, floorY(a[1]) - cat.y) - Math.hypot(b[0] - cat.x, floorY(b[1]) - cat.y))[0], there = () => s.dust?.includes(d);
+  const glum = () => ({ eyes: s.v.fun < .6 ? "sad" : "down", mouth: s.v.fun < .6 ? "sad" : "calm" }), dir = d[0] > W - 24 ? 1 : d[0] < 24 ? -1 : cat.x < d[0] ? 1 : -1;
+  face({ ...glum(), tail: "down" }); yield* go(clamp(d[0] - dir * 15, 14, W - 14), clamp(floorY(d[1]) - .6, floorY(.02), floorY(.94))); cat.flip = dir < 0; face({ pose: "sit", ...glum() }); yield* wait(1.6);
+  for (let i = 0, k = pick([4, 5, 6]); i < k && there() && !wantsPoop && !s.asleep; i++) {
+    cat.light = true; cat.arms = [null, 1]; yield* wait(.4); if (!there()) break; cat.arms = [null, 0]; cat.lean = dir * .05; const x = d[0], to = clamp(x + dir * rnd(2, 4), 5, W - 5), back = i % 2 ? rnd(1.5, 3) : rnd(0, 1.5);
+    bit("puff", x - dir * 3, floorY(d[1]) - 2, { vx: -dir * 3, vy: -3, life: .4 }); yield* wait(.45, t => { d[0] = x + (to - x) * Math.min(1, t / .4); }); cat.arms = null; cat.lean = 0;
+    yield* wait(.7, t => { d[0] = to - dir * back * Math.min(1, t / .6); }); Object.assign(cat, glum()); cat.tail = i % 2 ? "down" : "up"; yield* wait(rnd(.9, 1.9)); if (i % 3 === 1) { cat.eyes = "blink"; yield* wait(.2); Object.assign(cat, glum()); }
+    const near = clamp(d[0] - dir * 15, 14, W - 14); if (Math.abs(near - cat.x) > 3 && there()) { yield* go(near, cat.y); cat.flip = dir < 0; face({ pose: "sit", ...glum() }); yield* wait(.5); }
+  }
+  cat.arms = null; cat.light = false; cat.lean = 0; d[0] = +d[0].toFixed(1); save(); face({ pose: "sit", ...glum(), tail: "down" }); if (!there()) tell(cat, "?", 1.6); yield* wait(2.2);
+}
 let askedAt = -20;
 function* inviting() {   // he wants to play: he fetches his toy, puts it down in front of you and asks. A throw frees him at once
   askedAt = T; const eager = s.v.fun <= 2; face({ eyes: "open", mouth: "open" }); yield* go(clamp(ball.x + (cat.x > ball.x ? 11 : -11), 14, W - 14), ball.y, true); cat.flip = ball.x > cat.x; yield* wait(.3);
@@ -688,6 +701,7 @@ function* idle() {
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.9); face({ mouth: "sad" }); yield* wait(1.6); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
+  if (n("fun") <= 2 && s.dust?.length && !pal && T - pokedAt > 24 && Math.random() < .9) return yield* poking();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
   switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", ...(s.dust?.length ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(!clever() && willDust() ? ["dust"] : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
@@ -1132,7 +1146,7 @@ function drawCat() {
     const e = PETS[kindOf()].eye, kx = w / 28, ky = h / TALL, bar = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(px((x - 14) * kx), px((y - 20) * ky), px(a * kx), px(b * ky)); };
     for (const m of [4 + e, 20 - e]) { bar("rgba(214,236,255,.16)", m - 2, 5.4, 4, 4.4); bar("#14213D", m - 1.8, 4.6, 3.6, .8); bar("#14213D", m - 1.8, 9.6, 3.6, .8); bar("#14213D", m - 2.7, 5.4, .8, 4.2); bar("#14213D", m + 1.9, 5.4, .8, 4.2); bar("#FFFFFF", m - 1.6, 5.8, .8, .8); } bar("#14213D", 6.5 + e, 6.6, 11 - e * 2, .8);
   }
-  if (cat.arms) cat.arms.forEach((level, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
+  if (cat.arms) cat.arms.forEach((level, i) => { if (level === null) return;   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
     const high = level === 2 && cat.light ? 3 : level, [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, 3, 4.5, 1], [8.5, 5.5, 3.5, 1.5]][high],   // without a dumbbell a raised paw only comes up beside the head
       arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
     g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
