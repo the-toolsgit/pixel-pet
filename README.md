@@ -15,7 +15,8 @@ Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
 | Action | Goes up | Goes down | Too much |
 | --- | --- | --- | --- |
 | Feed | Food, weight | Clean, Energy | Tummy ache, loses health |
-| Play | Fun | Clean, Energy, Food, weight | Worn out, loses health |
+| Throw the toy | Fun | Clean, Energy, Food, weight | Worn out, loses health |
+| Friend | Fun, a little Smarts | Energy, Food and Clean, slowly | |
 | Study | Smarts | Fun, Energy | Headache, loses health |
 | Wash | Clean, clears poop | Fun | |
 | Sleep | Energy | The rest, at half speed | |
@@ -40,6 +41,10 @@ The cat is saved in the browser's own storage on the device. Deleting the app de
 ## Animals
 
 Cat, dog, horse, bear, bunny or cow, picked in Settings. They are in `PETS` in `index.html` and share the poses, so a new one needs a head, tails and colors. Each has its own toy, and the bear walks on two feet. The stats stay when the animal changes.
+
+## Friends
+
+The Friend button invites another animal, which comes in from the left. They talk, toss the toy, play tag, sing and rest together by themselves. The button then says Bye: they say goodbye, or, if yours is asleep, the friend slips out. A friend goes home when the app has been closed for half an hour.
 
 ## Holidays
 
