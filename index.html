@@ -266,7 +266,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 26;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => NEED[k].act && k !== "pals"), "pals"], SCHOOL = 80, LESSON = .9, VERSION = 27;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, pals: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -477,7 +477,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; };
+const run = (script, really) => { if (s.school && !really) return; if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -582,18 +582,24 @@ function* training() {   // a smart animal keeps fit: he lifts a pair of dumbbel
   }
   cat.arms = null; cat.squat = cat.shake = 0; add("rest", -.06); s.fat = Math.max(0, s.fat - .15); face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); tell(cat, "star", 2); yield* wait(2.6);
 }
-function* dancing() {   // four moves in a mixed order, with notes in the air
-  yield* go(W / 2 + rnd(-9, 9), floorY(rnd(.5, .75))); cat.flip = false; const stop = () => wantsPoop || s.asleep, note = () => bit(pick(["note", "noteN"]), cat.x + rnd(-13, 13), cat.y - rnd(20, 25), { vx: rnd(-3, 3), vy: rnd(-8, -5), life: 1.7 });
-  face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); play("tune"); const moves = ["sway", "twirl", "bop", "arms"].sort(() => Math.random() - .5);
-  for (const [i, move] of moves.entries()) {
-    if (stop()) break; if (i === 2) play("tune");
-    if (move === "sway") { const x = cat.x; yield* wait(4.4, t => { const a = Math.sin(t / 4.4 * Math.PI * 6); cat.lean = a * .16; cat.x = x + a * 3; cat.tail = a > 0 ? "up" : "down"; if (Math.random() < dt * 1.3) note(); }); cat.x = x; cat.lean = 0; }
-    if (move === "twirl") for (let k = 0; k < 8; k++) { cat.pose = k % 4 === 1 ? "back" : "sit"; cat.flip = k % 4 === 2; if (k % 2 === 0) note(); yield* wait(.36, t => { cat.z = Math.sin(Math.min(1, t / .36) * Math.PI) * 1.6; }); cat.z = 0; }
-    if (move === "bop") for (let k = 0; k < 8; k++) { cat.flip = k % 4 > 1; if (k % 2) note(); yield* wait(.46, t => { cat.squat = .6 * Math.sin(Math.min(1, t / .46) * Math.PI); }); cat.squat = 0; }
-    if (move === "arms") for (let k = 0; k < 8; k++) { cat.pose = k % 2 ? "wave1" : "wave0"; cat.flip = k % 4 > 1; if (k % 2) note(); yield* wait(.46, t => { cat.z = Math.sin(Math.min(1, t / .46) * Math.PI) * 2.2; }); cat.z = 0; }
-    cat.pose = "sit"; cat.flip = false;
+function* dancing() {   // smooth steps to one beat, feet on the floor: the body sways and the paws move with it. A note rises now and then
+  yield* go(W / 2 + rnd(-6, 6), floorY(rnd(.5, .75))); cat.flip = false; const BEAT = .62, home = cat.x, stop = () => wantsPoop || s.asleep;
+  face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); cat.light = true; cat.arms = [0, 0]; play("tune"); yield* wait(.5);
+  // each move gets the beats since its start (u) and sets where he is: x, lean and dip come and go softly, so nothing jumps
+  const swing = u => Math.sin(u * Math.PI / 2), MOVES = {
+    step: u => { const a = swing(u); cat.x = home + a * 7; cat.lean = a * .09; cat.squat = .16 * (1 - Math.abs(a)); cat.arms = Math.abs(a) < .35 ? [1, 1] : a > 0 ? [0, 2] : [2, 0]; },
+    sway: u => { const a = swing(u); cat.arms = [2, 2]; cat.lean = a * .17; cat.x = home + a * 2.5; },
+    hips: u => { const a = swing(u * 2); cat.arms = [0, 0]; cat.x = home + a * 2.2; cat.lean = -a * .1; cat.squat = .12 + .12 * Math.cos(u * Math.PI * 2); },
+    roll: u => { const a = swing(u); cat.arms = Math.floor(u) % 2 ? [1, 0] : [0, 1]; cat.lean = a * .08; cat.squat = .22 * Math.abs(Math.sin(u * Math.PI / 2)); cat.x = home + a * 3; },
+  };
+  const order = Object.keys(MOVES).sort(() => Math.random() - .5);
+  for (const [i, k] of order.entries()) {
+    if (stop()) break; let beat = -1;
+    yield* wait(BEAT * 8, t => { const u = Math.min(8, t / BEAT); MOVES[k](u); if (Math.floor(u) !== beat) { beat = Math.floor(u); cat.tail = beat % 2 ? "down" : "up"; cat.mouth = beat % 4 === 3 ? "open" : "smile"; if (beat % 3 === 0) bit(pick(["note", "noteN"]), cat.x + rnd(-14, 14), cat.y - rnd(25, 29), { vx: rnd(-3, 3), vy: rnd(-7, -4), life: 1.8 }); } });
+    cat.x = home; cat.lean = cat.squat = 0;
+    if (i === 1 && !stop()) { cat.arms = null; for (const pose of ["sit", "back", "back", "sit"]) { cat.pose = pose; cat.tail = cat.tail === "up" ? "down" : "up"; yield* wait(BEAT * .6); } cat.pose = "sit"; }   // one slow turn halfway
   }
-  cat.lean = cat.squat = cat.z = 0; if (s.v.fun < 4) add("fun", .1); face({ pose: "sit", eyes: "joy", mouth: "open" }); above("star"); yield* hops(1, 4); cat.mouth = "smile"; yield* wait(2);
+  cat.arms = [2, 2]; cat.mouth = "open"; above("star"); yield* wait(1.1); cat.arms = null; cat.light = false; if (s.v.fun < 4) add("fun", .1); face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* wait(2);
 }
 function* sweeping() {   // a smart animal keeps the floor tidy. Crumbs by the bowl go first
   const crumbs = s.crumbs?.length > 0, from = crumbs ? bowl.x - 30 : rnd(18, 26), to = crumbs ? bowl.x - 14 : from + rnd(18, 26), y = crumbs ? bowl.y + 3 : floorY(rnd(.4, .85));
@@ -697,7 +703,7 @@ const SCENES = {
     for (let i = 0; i < 12; i++) { const q = i % 2 ? me : pal; q.eyes = i < 3 ? "joy" : pick(["shut", "shut", "joy", "blink"]); as(q, () => above(pick(["heart", "note", "z"]), { vy: -6, life: 2 })); if (wantsPoop || s.asleep || !(yield* both(wait(2.6), wait(2.6)))) return; } add("rest", .12);
   },
   *sing() {
-    if (!(yield* meet(30))) return; for (let k = 0; k < 4; k++) { play("tune"); for (let i = 0; i < 5; i++) { const q = i % 2 ? me : pal; as(q, () => above("note", { vx: rnd(-5, 5), vy: -8, life: 1.7 })); q.eyes = "joy"; me.mouth = i % 2 ? "open" : "smile"; pal.mouth = i % 2 ? "smile" : "open"; me.tail = pal.tail = i % 2 ? "up" : "down"; if (!(yield* both(i % 2 ? hops(1, 3) : wait(.2), i % 2 ? wait(.2) : hops(1, 3)))) return; } yield* wait(.9); }
+    if (!(yield* meet(30))) return; play("tune"); for (let k = 0; k < 4; k++) { for (let i = 0; i < 5; i++) { const q = i % 2 ? me : pal; as(q, () => above("note", { vx: rnd(-5, 5), vy: -8, life: 1.7 })); q.eyes = "joy"; me.mouth = i % 2 ? "open" : "smile"; pal.mouth = i % 2 ? "smile" : "open"; me.tail = pal.tail = i % 2 ? "up" : "down"; if (!(yield* both(i % 2 ? hops(1, 3) : wait(.2), i % 2 ? wait(.2) : hops(1, 3)))) return; } yield* wait(.9); }
   },
 };
 function* stroll(x, y) { yield* go(clamp(x, 14, W - 14), y); }
@@ -1031,7 +1037,7 @@ function drawCat() {
   const hat = ART[HOLIDAYS[holiday(Date.now())]?.hat]; if (hat && !(mine && shower)) { const up = PETS[kindOf()].upright, [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : up && cat.pose.startsWith("walk") ? [12, -3] : up && cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? 4 : 3] : lie ? [9, 9] : cat.pose === "eat0" ? [9, 7] : cat.pose === "eat1" ? [9, 6] : cat.pose === "walk0" ? [9, 3] : [9, 2], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   if (cat.arms) cat.arms.forEach((high, i) => {   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
     const [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, -1, 2.5, 1.5]][high], arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
-    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
+    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
   });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
     g.save(); g.translate(px(10.5), px(-13 + cat.z)); g.rotate(-.12 + cat.sweep); const bar = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(w), px(h)); };
