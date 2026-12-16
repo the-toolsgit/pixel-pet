@@ -114,6 +114,10 @@ def test_friend(b):
         g = page(b); g.evaluate(GOOD + v + ";s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); f = g.evaluate("s.v.fun"); check(g.evaluate("!unhappy()") == plays, f"{name}: {'plays' if plays else 'does not play'} with a friend")
         g.wait_for_timeout(10000); check(g.evaluate("s.v.fun") > f, f"{name}: Fun rises while the friend is there"); g.evaluate("act.friend();0"); g.wait_for_function("!pal", timeout=30000); check(True, f"{name}: the friend goes home"); g.close()
 
+def test_story(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.study=3;s.wx='sun';SCENES.talk=SCENES.toss=SCENES.tag=SCENES.hangout=SCENES.sing=SCENES.story;act.friend();0"); g.wait_for_function("!!tale", timeout=40000); check(True, "friends open a book together"); g.wait_for_timeout(2500); shot(g, []); a = g.evaluate("s.v.study")
+    g.wait_for_function("!tale", timeout=60000); check(g.evaluate("s.v.study") > a, "a story makes him a little smarter"); g.wait_for_function("!!tale", timeout=60000); g.evaluate("act.feed();0"); g.wait_for_timeout(300); check(g.evaluate("brain !== mate"), "a button ends the story"); g.close()
+
 def test_school(b):
     g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;0"); g.wait_for_timeout(1200); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
     check(not g.evaluate("fireOn()") and not g.evaluate("candleOn()"), "fire and candle are out while he is at school"); a = g.evaluate("s.v.study"); g.evaluate("for(let i=0;i<60;i++)pass(1000,Date.now(),false)"); check(abs(g.evaluate("s.v.study") - a - 1) < .1, "a mark of Smarts a minute")

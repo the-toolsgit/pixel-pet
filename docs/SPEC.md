@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 63)
+# Pixel Pet: the full specification (version 64)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -101,7 +101,7 @@ Window kinds: Clear, Cloudy, Rainy (always with thunder now and then), Snowy, Wi
 
 ## 7. Friends (`visiting`, `SCENES`)
 
-Another animal, never the same kind, comes in from the left. They greet, then by themselves talk in picture bubbles, toss the toy, play tag, rest together or sing, with pauses. With Fun 2 or less toss and tag come more often. Fun rises a mark in 4 minutes while he is there (9 an hour instead of 15 if something is wrong); Energy, Food -8 and -4 an hour, Clean -4. If my pet is hungry, sleepy, dirty or sick they do not play: the friend sits by him, sad, with broken hearts. If mine sleeps, the friend rests too. Bye: both wave. He goes home by himself when the app was closed for 30 minutes.
+Another animal, never the same kind, comes in from the left. They greet, then by themselves talk in picture bubbles, toss the toy, play tag, rest together, sing or read a story, with pauses. **Story** (`story`, `TALES`, `drawTale`): side by side with one big picture book, they take turns to read a page aloud (five pages, the picture on the page is the one in the bubble) while the other listens; Smarts +0.12. With Fun 2 or less toss and tag come more often. Fun rises a mark in 4 minutes while he is there (9 an hour instead of 15 if something is wrong); Energy, Food -8 and -4 an hour, Clean -4. If my pet is hungry, sleepy, dirty or sick they do not play: the friend sits by him, sad, with broken hearts. If mine sleeps, the friend rests too. Bye: both wave. He goes home by himself when the app was closed for 30 minutes.
 
 ## 8. Holidays (`HOLIDAYS`)
 
@@ -109,7 +109,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 | Holiday | When | What |
 | --- | --- | --- |
-| Christmas | Dec 1 to Jan 6 | the puffy tree in big pixels: three round tiers with a dark outline, red pot, small star, 9 balls (`TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents, garland on the mantel, two red stockings, Santa hat |
+| Christmas | Dec 1 to Jan 6 | the puffy tree in big pixels: three round tiers with a dark outline, red pot, small star, 9 balls (`TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents with lids, bows and patterns (`GIFTS`), garland on the mantel, two red stockings, Santa hat |
 | New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
 | Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
 | Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
