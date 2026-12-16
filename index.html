@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 43;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 44;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -388,6 +388,7 @@ function mood() {
   if (n("rest") <= 1) return ["Sleepy", "rest"];
   if (s.poops.length) return ["Pooped", "clean"];
   if (n("clean") <= 1) return ["Dirty", "clean"];
+  if (n("fun") <= 2 && pal && pal.phase !== "leaving") return ["Playing", "fun"];
   if (n("fun") <= 2) return [s.v.fun < .6 ? "Bored" : "Let's play!", "fun"];   // first he asks, and only when nobody comes is he sad
   if (n("study") <= 1) return ["Puzzled", "study"];
   if (s.fat >= 3) return ["Chubby", "fun"];
@@ -568,7 +569,7 @@ function* loving() {   // he comes to the front, looks at you with happy eyes, a
   for (let i = 0; i < 15; i++) { cat.tail = i % 2 ? "up" : "down"; bit("heart", cat.x + rnd(-7, 7), cat.y - cat.z - rnd(19, 23), { vx: rnd(-2.5, 2.5), vy: rnd(-13, -9), life: 1.9 }); if (i === 4 || i === 10) yield* hops(1, 3); else yield* wait(.48); }
   face({ eyes: "joy" }); yield* wait(.6);
 }
-const WANTS = { food: "bowl2", clean: "wash", health: "kit" }, SAD = ["Bored", "Hungry", "Starving", "Dirty"], unhappy = () => isSick() || SAD.includes(mood()[0]);
+const WANTS = { food: "bowl2", clean: "wash", health: "kit" }, SAD = ["Bored", "Hungry", "Starving", "Dirty"], hosting = () => !!pal && pal.phase !== "leaving", unhappy = () => isSick() || SAD.includes(mood()[0]) || (hosting() && mood()[0] === "Sleepy");   // a friend is the cure for Bored, so then only real trouble keeps him from playing: sick, hungry, sleepy or dirty
 const weep = () => { const e = 11 - PETS[kindOf()].eye - .5; for (const k of [-1, 1]) bit("tear", cat.x + k * (e - 2.5) + (cat.flip ? 2 : -2), cat.y - cat.z - 10, { vx: k * rnd(.5, 2), vy: 1, g: 26, life: .85 }); };
 function* crying() {   // the other side of loving: tears, and broken hearts over his head. The bubble says what is missing
   lovedAt = T; const want = mood()[1]; face({ eyes: "sad", mouth: "sad" }); yield* go(W / 2 + rnd(-8, 8), floorY(.78)); cat.flip = false; face({ pose: "sit", eyes: "cry", mouth: "sad", tail: "down" }); play("cry");
@@ -767,7 +768,7 @@ function* visiting(arrive) {   // runs with cat = pal
       const side = me.x > W / 2 ? -1 : 1; face({ eyes: "sad", mouth: "sad" }); yield* stroll(me.x + side * 26, me.y + .5); cat.flip = side > 0 ? false : true; face({ pose: "sit", eyes: "sad", tail: "down" });
       for (let i = 0; i < 5 && unhappy() && !s.asleep; i++) { bit("broken", cat.x + rnd(-5, 5), cat.y - cat.z - rnd(20, 23), { vx: rnd(-2, 2), vy: rnd(-9, -6), life: 2.2 }); if (i === 1) tell(cat, WANTS[mood()[1]] || "?", 2.4); cat.eyes = i % 3 === 2 ? "blink" : "sad"; yield* wait(rnd(1, 1.6)); }
     }
-    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : tired ? pick(["hangout", "talk"]) : pick(["talk", "talk", "toss", "toss", "tag", "hangout", "sing"].filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = 0; pal.rested = T + rnd(5, 14); }
+    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : tired ? pick(["hangout", "talk"]) : pick(["talk", "talk", "toss", "toss", "tag", "hangout", "sing", ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])].filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = 0; pal.rested = T + rnd(5, 14); }
     else { const far = Math.abs(cat.x - me.x) < 24; if (far) yield* stroll(me.x > W / 2 ? rnd(14, me.x - 26) : rnd(me.x + 26, W - 14), floorY(rnd(.35, .8))); cat.flip = cat.x < me.x; face({ pose: "sit", eyes: pick(["open", "joy", "side"]), mouth: "smile" }); cat.tail = cat.tail === "up" ? "down" : "up"; if (Math.random() < .25) tell(cat, pick(["heart", "star", "note"]), 2); yield* wait(rnd(1.6, 3.2)); }
   }
 }
