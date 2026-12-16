@@ -73,11 +73,26 @@ def test_buttons(b):
 
 def test_activities(b):
     g = page(b)
-    for script, pre in (("dancing()", ""), ("training()", ""), ("reading()", ""), ("sweeping()", ""), ("dusting()", "s.dust=[[20,.5,1],[60,.6,2]];"), ("poking()", "s.v.fun=1;s.dust=[[50,.6,1]];"), ("inviting()", "s.v.fun=1.8;"), ("gazing()", ""), ("exploring()", ""), ("loving()", ""), ("crying()", "s.v.fun=.2;"), ("eating(false)", ""), ("washing()", ""), ("healing()", ""), ("petted()", ""), ("pooping()", ""), ("eggHunt()", "")):
+    for script, pre in (("dancing()", ""), ("training()", ""), ("reading()", ""), ("sweeping()", ""), ("dusting()", "s.dust=[[20,.5,1],[60,.6,2]];"), ("poking()", "s.v.fun=1;s.dust=[[50,.6,1]];"), ("inviting()", "s.v.fun=1.8;"), ("gazing()", ""), ("exploring()", ""), ("singed()", "s.v.study=1;s.fire={on:true,dark:isDark(Date.now())};"), ("loving()", ""), ("crying()", "s.v.fun=.2;"), ("eating(false)", ""), ("washing()", ""), ("healing()", ""), ("petted()", ""), ("pooping()", ""), ("eggHunt()", "")):
         g.evaluate(GOOD + pre); before = g.evaluate("s.v.fun"); ok = done(g, script); check(ok, script + " ends")
         if script == "dusting()": check(g.evaluate("s.dust.length") == 1, "he sweeps one dust bunny only")
+        if script == "singed()": check(4.4 < g.evaluate("s.v.health") < 4.75, "the fire hurts him a little")
         if script == "poking()": check(g.evaluate("s.v.fun") <= before, "pushing dust around gives no Fun")
     g.close()
+
+def test_dust(b):
+    g = page(b); count = "(([n,smart])=>{s.v.study=smart;s.v.rest=5;s.sweptAt=0;s.dust=Array.from({length:n},(_,i)=>[10+i*9,.5,1]);const R=Date.now;let k=0;for(let i=0;i<400;i++){Date.now=()=>R()+i*300000;k+=!!willDust()}Date.now=R;return k/400})"
+    check(g.evaluate(count, [3, 5]) == 0 and g.evaluate(count, [5, 3]) == 0, "he leaves 3 dust bunnies alone, and does not sweep when he is not smart"); r = g.evaluate(count, [4, 5]); check(.25 < r < .55, f"with 4 he sweeps sometimes ({r:.2f})")
+    fall = "(([p,d])=>{s.v={food:5,fun:5,study:5,rest:5,clean:5,health:5};s.asleep=false;s.poops=p?[[.3,.5]]:[];s.dust=Array.from({length:d},(_,i)=>[10+i*9,.5,1]);s.touch=Date.now();for(let i=0;i<10;i++)pass(60000,Date.now(),false);return 5-s.v.health})"
+    a, c = g.evaluate(fall, [1, 0]), g.evaluate(fall, [1, 3]); check(c > a + .2, f"poop with dust bunnies takes more health than poop alone (10 min: {a:.2f}, {c:.2f})"); g.close()
+
+def test_window(b):
+    shots = []
+    for when in ("2026-12-16T13:00", "2027-05-10T13:00", "2027-05-10T21:30"):
+        g = page(b, when); g.evaluate(HOLD % ""); sky = g.evaluate("skyMode()"); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+(winX()+13)/W*r.width,r.top+(winY()+18)/H*r.height]})()")
+        def swipe(dy): g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0], q[1] + dy, steps=5); g.mouse.up(); g.wait_for_timeout(2600)
+        swipe(-60); check(g.evaluate("s.ajar&&lift===1") and g.evaluate("skyMode()") == sky, "a swipe up opens the window and leaves the weather"); shot(g, shots); swipe(60); check(g.evaluate("!s.ajar&&lift===0"), "a swipe down shuts it"); shot(g, shots); swipe(0); check(g.evaluate("skyMode()") != sky, "a tap still changes the weather"); g.close()
+    sheet("window", shots, 6, (264, 571))
 
 def test_toy(b):
     g = page(b); g.evaluate(GOOD + "s.v.fun=1.5;run((function*(){yield* wait(999)})());ball.x=40;ball.y=floorY(.5);0"); g.wait_for_timeout(200)

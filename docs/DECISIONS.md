@@ -29,5 +29,6 @@
 - **Exercise must read at a glance:** dumbbells, nothing else. Earlier squats and push-ups "looked weird".
 - **Faces tell the truth:** happy eyes and hearts over the head when happy (no heart eyes), tears and broken hearts when not. A friend who visits looks sad when he is unwell.
 - Being bored does not stop him from playing with a friend; hunger, sleepiness, sickness and dirt do.
-- He cleans one dust bunny and leaves the rest for the owner.
+- He cleans one dust bunny, only when he is smart and there are at least 4, and not every time. The rest is for the owner.
+- Not smart, he sometimes burns his paw a little at the fire.
 - Holiday decoration: some, "nothing crazy".

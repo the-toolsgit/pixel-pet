@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 47)
+# Pixel Pet: the full specification (version 48)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -20,6 +20,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | `poops`, `due`, `poopAt` | `[x 0..1, y 0..1]` on the floor; times of those to come; next one without a meal |
 | `dust`, `dustAt`, `sweptAt` | `[x, floor 0..1, phase]`; time of the next; when he last swept one |
 | `crumbs`, `strain` | crumbs by the bowl; throws in a row |
+| `singedAt`, `ajar` | when he last burned his paw; is the window open |
 | `pet`, `home`, `spot`, `deco`, `wx`, `place`, `beeps`, `air` | settings (absent means the standard) |
 | `friend`, `nextPal`, `lastPal`, `lastVisit`, `lamp`, `fire`, `candle`, `sky` | visitor; lights switched by hand, each good until the next change of day and night; last weather answer |
 
@@ -45,7 +46,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | Health (Heal) | see below | x 0.1 |
 
 - **Night** is 22:00 to 7:00. He falls asleep by himself after 10 minutes without a touch, and needs run at x 0.12. A nap by day runs at x 0.5. Sleep gives 36 marks of Energy an hour (a full nap is 8 minutes) and costs 0.3 Fun a mark. By day he wakes when Energy is full.
-- **Health** falls by 0.8 a mark-hour always, plus 3 an hour for each of: Food 2 or less, Clean 2 or less or poop on the floor, Energy 2 or less while awake. (While closed, dirt does not count.) Plus 1/0.75 an hour when Food or Clean is 0, and 1 an hour when very fat (`fat` 4 or more). Only Heal raises it. Sick is 2 or less.
+- **Health** falls by 0.8 a mark-hour always, plus 3 an hour for each of: Food 2 or less, Clean 2 or less or poop on the floor, Energy 2 or less while awake. (While closed, dirt does not count.) Poop together with 2 or more dust bunnies takes 1.5 an hour more (half of that while closed). Plus 1/0.75 an hour when Food or Clean is 0, and 1 an hour when very fat (`fat` 4 or more). Only Heal raises it. Sick is 2 or less.
 - **Moods** in this order: At school, Asleep, sick (`Tummy ache`, `Worn out`, `Sick`), Starving or Hungry (Food 2 or less), Sleepy (Energy 1 or less), Pooped, Dirty (Clean 1 or less), `Playing` (Fun 2 or less with a friend), `Let's play!` (Fun 2 or less), Bored (Fun under 0.6), Puzzled (Smarts 1 or less), Chubby (`fat` 3 or more), Happy (no need under 2.2, average over 3, health over 3), Fine.
 - **Smart** (`clever()`) is Smarts 3.2 or more, **slow** (`slow()`) under 1.8.
 
@@ -68,7 +69,7 @@ Weight shown: the animal's own weight x (1 + 0.22 x fat). With fat 3 or more he 
 
 - **Poop:** 6 minutes after a meal, and without one every 14 to 22 minutes (open), 2 to 3.5 hours (closed), 3 to 4.5 hours (asleep at night). While nobody is there it stops at 3; 5 is the most. A smart pet goes to a far corner and waves "Gotta go!" first; a slow one gives no warning and may go by his bed. On the floor it has flies. Tap it: Clean +0.75.
 - **Dust bunnies:** small gray balls of fluff with ears and eyes that blink and hop, anywhere on the floor except the bed, the bowl, the gear and each other. One every 6 to 12 minutes open, 45 to 80 closed, 110 to 170 asleep; all times x 0.55 when half smart and x 0.3 when slow. At most 5, 7 or 9; unattended 3, 4 or 5. A meal brings the next 3 minutes nearer, a catch 1 minute, a visitor makes them come 3 times as fast. Each takes Clean -0.2 an hour. Tap: "Poof!", Clean +0.12.
-- A smart pet sweeps up **one**, then leaves it for 10 minutes; a half smart one 20; a slow one never.
+- Only a smart pet sweeps dust bunnies, only when there are **4 or more**, and then only **one**. He does it in about 2 of 5 spells of 5 minutes (`willDust`) and at most every 10 minutes, so sometimes more gather first.
 
 ## 4. What he does by himself (`idle`)
 
@@ -77,6 +78,8 @@ In this order: school, sleep, poop; crying when unhappy (tears, broken hearts, a
 Only when smart: **exercise** (a pair of blue dumbbells, 3 sets in a mixed order: press, curls, punch; each set costs Energy 0.12, Food 0.1, Clean 0.1, Health 0.06 and a little fat; not when one of them is 2.4 or less), **reading** (glasses, a book, pages turn, by the fire if it burns; Smarts +0.25), **sweeping** (crumbs first).
 
 Dance: 8 beats each of step, sway, hips and roll, in a mixed order, feet on the floor, one slow turn halfway, tune once.
+
+Only when not smart (Smarts under 3.2) and the fire burns: he **reaches for the fire** (`singed`), burns his paw, says "Ouch!" and cries: Health -0.25. At most every 10 minutes, and not with Health 2.6 or less. If the fire is put out in time nothing happens.
 
 Smart also shows in: running to where the toy will land and bringing it back, no crumbs, where he poops, curiosity. Slow: misses throws, "?" bubbles, crumbs.
 
@@ -91,7 +94,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 ## 6. Weather (`SKIES`, `outside`)
 
-Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
+Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
 
 ## 7. Friends (`visiting`, `SCENES`)
 
