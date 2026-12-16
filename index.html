@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 46;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 47;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -1131,8 +1131,9 @@ function paint() {
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z" || b.art === "zs") { const c = ART[b.art]; g.globalAlpha = clamp((b.life - b.age) * 2, 0, 1); draw(c, b.x - c.width / 2, b.y - c.height / 2); g.globalAlpha = 1; } }
 }
-const WEIGHT = sprite([".KKK...KKK.", "KLBK...KLBK", "KLBKKKKKLBK", "KBBWWWWWBBK", "KBBKKKKKBBK", "KBBK...KBBK", ".KKK...KKK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
-const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["KKK...", "OOOK..", "KOOOK.", ".KfffK", ".KfffK", "..KKK."], ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."], ["...KKK.", "..KfffK", "..KOOOK", "..KOOK.", ".KOOK..", ".KOOK..", "KOOK...", "KOOK...", "OOK....", "OK....."], ["..KKK.", ".KfffK", ".KOOOK", ".KOOK.", "KOOK..", "KOOK..", "OOK...", "OK...."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
+const WEIGHT = sprite([".KK...KK.", "KLBKKKLBK", "KBBWWWBBK", "KBBKKKBBK", ".KK...KK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
+// Short little arms, hardly more than a paw: down, to the side, up
+const armPic = (kind, high) => ARMS[kind + high] ||= sprite([["OOKK.", "OOOfK", "KOffK", ".KKK."], ["KKKK.", "OOOfK", "OOffK", "KKKK."], ["..KK.", ".KffK", "KOffK", "OOOK.", "OOK.."]][high], { ...COLORS, ...SHADE, ...PETS[kind].colors });
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
@@ -1147,9 +1148,9 @@ function drawCat() {
     for (const m of [4 + e, 20 - e]) { bar("rgba(214,236,255,.16)", m - 2, 5.4, 4, 4.4); bar("#14213D", m - 1.8, 4.6, 3.6, .8); bar("#14213D", m - 1.8, 9.6, 3.6, .8); bar("#14213D", m - 2.7, 5.4, .8, 4.2); bar("#14213D", m + 1.9, 5.4, .8, 4.2); bar("#FFFFFF", m - 1.6, 5.8, .8, .8); } bar("#14213D", 6.5 + e, 6.6, 11 - e * 2, .8);
   }
   if (cat.arms) cat.arms.forEach((level, i) => { if (level === null) return;   // both paws with a dumbbell, the left one mirrored. The middle of the body is 2 left of the picture's
-    const high = level === 2 && cat.light ? 3 : level, [x, y, gx, gy] = [[8, 14, 4, 4], [8.5, 7, 3.5, 1.5], [8.5, 3, 4.5, 1], [8.5, 5.5, 3.5, 1.5]][high],   // without a dumbbell a raised paw only comes up beside the head
+    const high = level, [x, y, gx, gy] = [[7, 14.5, 5.5, 2.2], [7.5, 11.5, 5.5, 2], [8, 8, 3.6, .8]][high],
       arm = armPic(kindOf(), high), out = load >= 3 ? 1 : 0;
-    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 5.5), px(y + gy - 3.5 - 22), px(11), px(7)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
+    g.save(); g.translate(px(-2), 0); if (!i) g.scale(-1, 1); if (!cat.light) g.drawImage(WEIGHT, px(x + out + gx - 4.5), px(y + gy - 2.5 - 22), px(9), px(5)); g.drawImage(arm, px(x + out), px(y - 22), px(arm.width), px(arm.height)); g.restore();
   });
   if (cat.broom) {   // held in the raised paw, the bristles on the floor
     g.save(); g.translate(px(10.5), px(-13 + cat.z)); g.rotate(-.12 + cat.sweep); const bar = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(w), px(h)); };
