@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pixel Pet</title>
+<meta name="claude:search" content="A virtual pet game with an animated pixel-art cat, in the style of a classic pocket pet. Feed, play, study, sleep, wash and heal him, throw his ball, pet him and clean up after him. Sky blue room with a mint floor that turns navy at night.">
+<meta name="description" content="A little pixel cat that eats, plays, studies, sleeps and poops.">
+<meta name="theme-color" content="#CBE4FB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pixel Pet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --wall: #CBE4FB; --floor: #93D3BC; --ink: #14213D; --soft: #14213DC4; --disc: #F3FBFF; --track: #14213D2E; }
+  :root.night { --wall: #16233F; --floor: #245650; --ink: #EEF4FF; --soft: #EEF4FFC0; --disc: #123A36; --track: #EEF4FF33; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--wall); }
+  body { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #app { position: relative; height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: var(--floor); overflow: hidden; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  canvas#room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  header { position: absolute; top: calc(env(safe-area-inset-top) + 16px); left: 20px; right: 20px; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; pointer-events: none; }
+  #word { font-size: 34px; line-height: 1.1; font-weight: 700; margin: 0; }
+  #age { font-size: 15px; font-weight: 600; align-self: center; font-variant-numeric: tabular-nums; }
+  #strip { height: 20px; display: block; image-rendering: pixelated; }
+  #next { font-size: 14px; color: var(--soft); align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+  #sound { position: absolute; right: 12px; bottom: 8px; min-width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font: 600 13px/1 inherit; font-family: inherit; padding: 0 8px; }
+  nav { display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); background: var(--floor); position: relative; }
+  nav::before { content: ""; position: absolute; inset: 0; background: #0B1226; opacity: 0; pointer-events: none; }
+  .asleep nav::before { opacity: .34; }
+  nav button { position: relative; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; touch-action: manipulation; }
+  nav button:active .face { transform: scale(.9); }
+  nav button:focus-visible .face, #sound:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
+  .face { position: relative; width: min(52px, 14.4vw); height: min(52px, 14.4vw); transition: transform .12s; }
+  .face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .face canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; }
+  .disc { fill: var(--disc); }
+  .track { fill: none; stroke: var(--track); stroke-width: 4; }
+  .arc { fill: none; stroke-width: 4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .5s; }
+  .need .lab { font-weight: 800; }
+  .need .face { animation: nudge 1.2s ease-in-out infinite; }
+  .off { opacity: .45; }
+  .delta { position: absolute; top: -10px; font-weight: 800; font-size: 14px; opacity: 0; pointer-events: none; padding: 1px 6px; border-radius: 9px; background: var(--ink); color: var(--wall); }
+  .delta.go { animation: rise 1.5s ease-out; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(8px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+  @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .need .face { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="room" role="img" aria-label="Your cat in its room. Tap it to pet it, throw the ball, tap a poop to clean it up."></canvas>
+    <header><h1 id="word" aria-live="polite"></h1><div id="age"></div><canvas id="strip"></canvas><div id="next"></div></header>
+    <button id="sound" aria-pressed="true"></button>
+  </div>
+  <nav id="keys"></nav>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- Pixel art ---------- */
+const COLORS = { K: "#5A2A17", O: "#F7A24F", D: "#DE7B30", R: "#A82E56", W: "#FFF4E3", P: "#FFB3B8", N: "#E4687A", E: "#2A1712", S: "#FFFFFF", C: "#FF9C86", M: "#8A7448", B: "#3C63CF", F: "#8C5738", H: "#D9A06F", Y: "#E0527C", L: "#FFB7CB", V: "#5443B0", U: "#2F86CC", A: "#9AD4FF", G: "#F2B632", J: "#3B8A3F", T: "#0B6170", X: "#D93A4A", Z: "#EEF4FF", I: "#14213D" };
+const sprite = rows => {
+  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
+  rows.forEach((r, y) => [...r].forEach((k, x) => { if (COLORS[k]) { g.fillStyle = COLORS[k]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+};
+const twin = rows => rows.map(r => r + [...r].reverse().join(""));
+const HEAD = twin(["..KK.....", ".KOOK....", ".KPOOKKKK", ".KPOOODOD", "KOOOOODOD", "KOOOOOOOO", "KOOOOOOOO", "KDOOOOOOO", "KOOOOOOWW", "KDCCOOWWN", "KOCCOOWWW", ".KOOOOWWW", "..KKKOOOO"]);
+const SIT = twin(["...KOOOWW", "..KOOOWWW", "..KOOOWWW", ".KOOOOWWW", ".KOODOOWW", ".KOOOKWWK", "..KKKKKKK"]);
+const ROUND = twin([".KKOOOOWWWW", "KOOOOOWWWWW", "KOOOOWWWWWW", "KOOOOWWWWWW", "KOODOOWWWWW", ".KOOOOOKWWK", "..KKKKKKKKK"]);
+const TAIL = { up: [17, 10, [".KKK.", "KOOOK", "KKKOK", "..KOK", ".KDDK", ".KOOK", "KOOK.", "OOK.."]], down: [17, 15, ["....KK.", "KKKKOOK", "DOODOOK", "KKKKKK."]] };
+const SIDE = ["KKKKKKKKKKK..", "OODDOODDOOOOK", "OODDOODDOOOOK", "OOODOOODOOOOK", "OOOOOOOOOOOOK", "OWWWWWWWOOOOK", "KKKKKKKKOOOOK"];
+const LONG = ["KOOK", "KOOK", "KWWK", "KKKK"], SHORT = ["KDDK", "KWWK", "KKKK"];
+const EYES = { open: ["SE", "EE", "EE"], side: ["ES", "EE", "EE"], down: ["EE", "EE", "ES"], blink: ["..", "..", "EE"], joy: [".EE.", "E..E"], shut: ["E..E", ".EE."], sad: ["KK", "EE", "EE"] };
+const MOUTH = { smile: ["WKWWKW", "WWKKWW"], calm: ["WWKKWW", "WWWWWW"], sad: ["WWKKWW", "WKWWKW"], open: ["WKKKKW", "WKNNKW", "OWKKWO"] };
+const CACHE = new Map();
+// One picture of the cat, 28 x 22 with its feet at y 22. pose: sit, walk0, walk1, loaf, eat0, eat1
+function catPic(pose, eyes, mouth, tail, dirty, fat) {
+  const key = [pose, eyes, mouth, tail, dirty, fat].join(); if (CACHE.has(key)) return CACHE.get(key);
+  const grid = Array.from({ length: 22 }, () => Array(28).fill("."));
+  const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + 2] && x + i < 28) grid[y + j + 2][x + i] = c; }));
+  const face = (x, y) => {
+    put(x, y, HEAD); const e = EYES[eyes], o = e[0].length === 2 ? 3 : 2;
+    put(x + o, y + 6, e); put(x + o + 10, y + 6, e); put(x + 6, y + 10, MOUTH[mouth]);
+    if (dirty) { put(x + 2, y + 4, ["MM", ".M"]); put(x + 12, y + 3, ["MMM", ".MM"]); }
+  };
+  const hump = y => { if (fat) { put(13, y - 2, ["KKKKKKKKK", "OODDOODDOOK"]); put(13, y, ["OODDOODDOOOK"]); } };
+  if (pose === "sit") { const [x, y, rows] = TAIL[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, fat ? ROUND : SIT); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
+  else if (pose === "loaf") { put(13, 12, SIDE); hump(12); put(13, 18, ["OOOOOOOOOOOOK", "KKKKKKKKKKKK."]); put(19, 15, ["KKKKKK", "KDOODO", "KKKKKK"]); face(0, 7); put(2, 19, ["KKKKKKKKKKKKKK"]); }
+  else {
+    const a = pose.endsWith("0"), eat = pose.startsWith("eat");
+    put(23, tail === "up" ? 3 : 4, [".KKK", "KOOK", "KDOK", "KOK.", "KOK.", "KOK."]); put(13, 9, SIDE); put(23, 9, ["OOK"]); hump(9);
+    const b = a || eat; put(b ? 17 : 22, 16, SHORT); put(b ? 22 : 17, 16, LONG); put(b ? 10 : 5, 16, SHORT); put(b ? 5 : 10, 16, LONG);
+    put(5, 13, ["KOOWWOOOO", "KOOWWOOOO", "KOOOOOOOO"]); if (fat) put(9, 14, ["OWWWWWWWWWWWWWOO", "KWWWWWWWWWWWWWOK", "KWWWWWWWWWWWWWWK", ".KKKKKKKKKKKKKK."]);
+    face(0, eat ? (a ? 5 : 4) : a ? 1 : 0); if (dirty) put(16, 11, ["MMM", ".MM"]);
+  }
+  const c = sprite(grid.map(r => r.join(""))); CACHE.set(key, c); return c;
+}
+const ART = Object.fromEntries(Object.entries({
+  bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
+  bowl1: ["..........", "...FFFF...", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
+  bowl0: ["..........", "..........", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
+  ball: ["..YYYY..", ".YLLYYY.", "YLYYYRRY", "YYYRRYYY", "YYRYYYRY", "YRYYRRYY", ".YYRYYY.", "..YYYY.."],
+  poop: ["...FF...", "..FHFF..", ".FFFFFF.", ".FHFFFF.", "FFFFFFFF", "FHHFFFFF"],
+  book: ["BSSSSBSSSSB", "BSKKSBSKKSB", "BSSSSBSSSSB", "BSKKSBSKKSB", "BBBBBBBBBBB"],
+  heart: [".N.N.", "NNNNN", "NNNNN", ".NNN.", "..N.."], bubble: [".UUU.", "UAA.U", "UA..U", "U...U", ".UUU."], germ: ["J.J.J", ".JJJ.", "JJAJJ", ".JJJ.", "J.J.J"],
+  star: ["...G...", "...G...", "GGGGGGG", ".GGGGG.", "..GGG..", ".GG.GG.", ".G...G."], z: ["ZZZZ", "..Z.", ".Z..", "ZZZZ"], bulb: [".GGG.", "GSGGG", "GSGGG", ".GGG.", ".KKK."], drop: [".U.", "UUU", "UAU"], crumb: ["FF", "FF"], puff: [".S.", "SSS", ".S."], plus: ["..X..", "..X..", "XXXXX", "..X..", "..X.."],
+  moon: ["..VVV...", ".VVV....", "VVV.....", "VVV.....", "VVV.....", "VVVV...V", ".VVVVVVV", "..VVVVV."], sun: ["...G....", ".G.G.G..", "..GGG...", "GGGGGGG.", "..GGG...", ".G.G.G..", "...G...."],
+  wash: ["...T....", "..TTT...", "..TTT...", ".TTTTT..", ".TATTT..", ".TTTTT..", "..TTT..."], kit: ["..XXXX..", "..X..X..", "XXXXXXXX", "XXXSSXXX", "XXSSSSXX", "XXXSSXXX", "XXXXXXXX"],
+  read: [".BBB.BBB.", "BASABASAB", "BSSSBSSSB", "BASABASAB", "BSSSBSSSB", "BBBBBBBBB", "....B...."],
+  bed: ["......YYYYYYYYYYYYYYYYYYYY......", "...YYYYYLLLLLLLLLLLLLLLLYYYYY...", ".YYYYLLLLLLLLLLLLLLLLLLLLLLYYYY.", "YYYYLLLLLLLLLLLLLLLLLLLLLLLLYYYY", "YYYYYLLLLLLLLLLLLLLLLLLLLLLYYYYY", "RYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYR", "RRRYYYYYYYYYYYYYYYYYYYYYYYYYYRRR", ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.", "...RRRRRRRRRRRRRRRRRRRRRRRRRR..."],
+}).map(([k, v]) => [k, sprite(v)]));
+
+/* ---------- The cat's life ---------- */
+const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
+const NEED = {   // h: hours that 1 of 5 marks lasts
+  food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
+  fun: { name: "Fun", h: .6, color: ["#A82554", "#FF9DBB"], act: "play", verb: "Play", art: "ball", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },
+  study: { name: "Smarts", h: 1.25, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
+  rest: { name: "Energy", h: 1, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
+  clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
+  health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
+};
+const KINDS = Object.keys(NEED);
+const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
+let s = fresh();
+try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const isNight = t => { const h = new Date(t).getHours(); return h >= 22 || h < 7; }, isDark = t => { const h = new Date(t).getHours(); return h >= 20 || h < 7; };
+const n = k => Math.ceil(s.v[k] - .02);
+const add = (k, by) => { s.v[k] = clamp(s.v[k] + by, 0, MAX); };
+const isSick = () => n("health") <= 2;
+
+// Time passes. away: the app was closed, so needs fall half as fast. At night he sleeps and they barely fall
+function pass(ms, now, away) {
+  const h = ms / HOUR, v = s.v, night = isNight(now);
+  if (night && !s.asleep && now - s.touch > 2 * 60000) s.asleep = true;
+  if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
+  const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
+  for (const k of ["food", "fun", "study", "clean"]) add(k, -h * pace / NEED[k].h);
+  add("rest", s.asleep ? h / .2 : -h * pace / NEED.rest.h);
+  s.fat = Math.max(0, s.fat - h * pace / 1.5);
+  const bad = v.food <= 0 || v.clean <= 0;
+  if (bad) add("health", -h * pace / NEED.health.h);
+  if (s.fat >= 4) add("health", -h * pace);
+  if (!bad && s.fat < 4 && !isSick()) add("health", h / 2);
+  while (s.due.length && s.due[0] <= now && !(s.asleep && !away)) { s.due.shift(); if (away) dropPoop(rnd(.1, .9), rnd(.3, .9)); else wantsPoop = true; }
+}
+let wantsPoop = false;
+const dropPoop = (fx, fy) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -1); };
+function catchUp() {
+  const now = Date.now(); let gap = now - s.at;
+  if (gap < 0) s.at = now;
+  if (gap > 4000) { gap = Math.min(gap, 4 * 24 * HOUR); for (let t = now - gap; t < now; t += 60000) pass(Math.min(60000, now - t), t, true); s.at = now; }
+}
+const ILL = { food: "Tummy ache", fun: "Worn out", study: "Headache" };
+function mood() {
+  if (s.asleep) return ["Asleep", "rest"];
+  if (isSick()) return [ILL[s.ill] || "Sick", "health"];
+  if (n("food") <= 2) return [n("food") ? "Hungry" : "Starving", "food"];
+  if (n("rest") <= 1) return ["Sleepy", "rest"];
+  if (s.poops.length) return ["Pooped", "clean"];
+  if (n("clean") <= 1) return ["Dirty", "clean"];
+  if (n("fun") <= 2) return ["Bored", "fun"];
+  if (n("study") <= 1) return ["Curious", "study"];
+  if (s.fat >= 3) return ["Chubby", "fun"];
+  const low = ["fun", "study", "food", "clean", "rest"].reduce((a, k) => s.v[k] < s.v[a] ? k : a);
+  return [n(low) >= 4 ? "Happy" : "Fine", low];
+}
+let flash = { word: "", kind: "", until: 0 };
+const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2200 }; };
+
+/* ---------- Sound ---------- */
+let audio = null;
+const SONG = { eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+function play(name) {
+  if (!s.sound) return;
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume();
+    let t = audio.currentTime + .01;
+    for (const [f, d] of SONG[name]) { if (f) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); } t += d; }
+  } catch {}
+}
+
+/* ---------- The room: W wide, H tall, in art pixels ---------- */
+const room = $("room"), g = room.getContext("2d"), W = 76;
+let H = 110, unit = 5, horizon = 60;
+const floorY = f => horizon + 8 + (H - horizon - 12) * f, spot = () => [rnd(16, W - 16), floorY(rnd(.15, .85))];
+const cat = { x: 34, y: 80, z: 0, flip: false, pose: "sit", eyes: "open", mouth: "calm", tail: "up", shake: 0 };
+const ball = { x: 12, y: 80, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, held: false };
+const bowl = { x: 64, y: 72, fill: 0 }, bed = { x: 19, y: 70 };
+let bits = [], book = false, shower = 0, T = 0, dt = 0;
+function resize() {
+  const r = $("stage").getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1), old = [H, horizon];
+  room.width = Math.round(r.width * d); room.height = Math.round(r.height * d); unit = room.width / W; H = room.height / unit; horizon = Math.round(H * .56);
+  for (const o of [cat, ball]) o.y = clamp(horizon + (o.y - old[1]) * (H - horizon) / (old[0] - old[1]), floorY(0), floorY(1));
+  bowl.y = floorY(.3); bed.y = floorY(.12);
+}
+const bit = (art, x, y, o = {}) => { if (bits.length < 80) bits.push({ art, x, y, vx: rnd(-3, 3), vy: -9, g: 0, life: 1.4, age: 0, ...o }); };
+const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat.y - cat.z - 18, o);
+
+/* ---------- What he does: scripts that run a frame at a time ---------- */
+let brain = null;
+const run = script => { brain = script; book = false; shower = 0; cat.shake = 0; cat.z = 0; };
+const face = o => Object.assign(cat, o);
+function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
+function* go(x, y, fast) {
+  x = clamp(x, 13, W - 13); y = clamp(y, floorY(0), floorY(1)); let step = 0;
+  const speed = (fast ? 46 : 17) * (s.fat >= 3 ? .7 : 1);
+  for (;;) {
+    const dx = x - cat.x, dy = y - cat.y, d = Math.hypot(dx, dy); if (d < .8) break;
+    if (Math.abs(dx) > 1) cat.flip = dx > 0;
+    const m = Math.min(d, speed * dt); cat.x += dx / d * m; cat.y += dy / d * m; step += dt * (fast ? 11 : 5.5);
+    cat.pose = "walk" + Math.floor(step) % 2; cat.z = fast ? Math.abs(Math.sin(step * Math.PI)) * 2 : 0; yield;
+  }
+  cat.z = 0;
+}
+function* hops(k, high = 6) { for (let i = 0; i < k; i++) yield* wait(.34, t => { cat.z = Math.sin(Math.min(1, t / .34) * Math.PI) * high; }); cat.z = 0; }
+function* eating(over) {
+  bowl.fill = 2; face({ eyes: "open", mouth: "open" }); yield* go(bowl.x - 17, bowl.y + 1, true); cat.flip = true;
+  for (let i = 0; i < 6; i++) {
+    face({ pose: "eat" + i % 2, eyes: "down", mouth: i % 2 ? "open" : "calm" }); if (i % 2) { play("eat"); bit("crumb", bowl.x - 3, bowl.y - 5, { vy: -14, g: 60, life: .6, vx: rnd(-12, 4) }); }
+    bowl.fill = i < 2 ? 2 : i < 4 ? 1 : 0; yield* wait(.28);
+  }
+  if (over) return yield* feelBad();
+  face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("heart"); play("happy"); yield* hops(2, 4); yield* wait(.8);
+}
+function* feelBad() { play("sad"); face({ pose: "loaf", eyes: "sad", mouth: "sad" }); for (let i = 0; i < 3; i++) { above("germ"); yield* wait(.7); } }
+function* playing(over) {
+  Object.assign(ball, { vx: (ball.x < W / 2 ? 1 : -1) * rnd(32, 46), vy: rnd(-12, 12), vz: 46, held: false }); play("bounce");
+  yield* chase(); if (over) return yield* feelBad();
+  face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("star"); above("star"); play("happy"); yield* hops(3); yield* wait(.5);
+}
+function* chase() {
+  face({ eyes: "open", mouth: "open" }); let step = 0;
+  for (let t = 0; t < 5; t += dt) {
+    const dx = ball.x - cat.x, dy = ball.y - cat.y, d = Math.hypot(dx, dy);
+    if (d < 13 && ball.z < 8 && t > .5) { ball.vx = Math.sign(dx || 1) * 12; ball.vz = 14; return true; }
+    if (Math.abs(dx) > 1) cat.flip = dx > 0;
+    const m = Math.min(d, 48 * dt * (s.fat >= 3 ? .7 : 1)); cat.x = clamp(cat.x + dx / (d || 1) * m, 13, W - 13); cat.y += dy / (d || 1) * m; step += dt * 11;
+    cat.pose = "walk" + Math.floor(step) % 2; cat.z = Math.abs(Math.sin(step * Math.PI)) * 2.5; yield;
+  }
+  cat.z = 0; return false;
+}
+function* studying(over) {
+  face({ mouth: "calm", eyes: "open" }); yield* go(W / 2, floorY(.45)); cat.flip = false; face({ pose: "sit", tail: "down" }); book = true;
+  for (let i = 0; i < 5; i++) { face({ eyes: i % 2 ? "side" : "down", tail: i % 2 ? "up" : "down" }); if (i % 2) play("think"); yield* wait(.7); }
+  if (over) { book = false; return yield* feelBad(); }
+  face({ eyes: "joy", mouth: "smile" }); above("bulb", { vy: -5, life: 1.8 }); play("happy"); yield* wait(1.5); book = false;
+}
+function* washing() {
+  face({ mouth: "calm" }); yield* go(W / 2, floorY(.4), true); face({ pose: "sit", eyes: "shut" }); shower = 1;
+  let next = 0; yield* wait(2.6, t => { cat.tail = Math.floor(t * 4) % 2 ? "up" : "down"; if (t > next) { next += .16; bit("bubble", cat.x + rnd(-14, 14), cat.y - rnd(2, 18), { vy: rnd(-10, -4) }); if (Math.random() < .4) play("splash"); } });
+  shower = 0; yield* wait(.6, t => { cat.shake = Math.sin(t * 60) * 1.2; if (Math.random() < .4) bit("drop", cat.x, cat.y - 10, { vx: rnd(-40, 40), vy: -20, g: 70, life: .6 }); }); cat.shake = 0;
+  face({ eyes: "joy", mouth: "smile" }); above("star"); play("happy"); yield* wait(1.2);
+}
+function* healing() {
+  face({ pose: "sit", eyes: "shut", mouth: "open" }); play("heal"); yield* wait(.5);
+  for (let i = 0; i < 5; i++) { bit("plus", cat.x + rnd(-14, 14), cat.y - rnd(4, 14)); yield* wait(.18); }
+  face({ eyes: "joy", mouth: "smile" }); yield* hops(3); above("heart"); yield* wait(.9);
+}
+function* sleeping() {
+  face({ eyes: "blink", mouth: "calm" }); yield* go(bed.x, bed.y + 1); cat.flip = false; face({ pose: "loaf", eyes: "shut" }); play("sleep"); let next = .6;
+  for (let t = 0; s.asleep; t += dt) { cat.z = 1.5; if (t > next) { next += 1.5; bit("z", cat.x + 2, cat.y - 16, { vx: 4, vy: -6, life: 2.4 }); } yield; }
+  cat.z = 0; face({ pose: "sit", eyes: "open", mouth: "open" }); yield* hops(1, 3); yield* wait(.4);
+}
+function* pooping() {
+  const [x, y] = spot(); face({ eyes: "side", mouth: "sad" }); yield* go(x, y, true); face({ pose: "sit", eyes: "shut", tail: "up" });
+  yield* wait(1.5, t => { cat.shake = Math.sin(t * 45) * .6; }); cat.shake = 0; play("poop"); wantsPoop = false;
+  const px = clamp(cat.x + (cat.flip ? -16 : 16), 6, W - 6); dropPoop(px / W, clamp((cat.y + 1 - floorY(0)) / (floorY(1) - floorY(0)), 0, 1)); save();
+  face({ eyes: "joy", mouth: "smile" }); yield* go(cat.x + (px > cat.x ? -22 : 22), cat.y, true); face({ pose: "sit" }); yield* wait(1);
+}
+function* petted() { face({ pose: cat.pose === "loaf" ? "loaf" : "sit", eyes: isSick() ? "sad" : "joy", mouth: isSick() ? "sad" : "smile" }); play("pet"); above("heart"); yield* wait(.5, t => { cat.tail = Math.floor(t * 8) % 2 ? "up" : "down"; }); yield* wait(.9); }
+function* refusing() { face({ pose: "sit", eyes: "sad", mouth: "sad" }); play("sad"); yield* wait(.5, t => { cat.shake = Math.sin(t * 30) * 1.2; }); cat.shake = 0; yield* feelBad(); }
+// With nothing asked of him he picks something himself, by how he feels
+function* idle() {
+  if (s.asleep) return yield* sleeping();
+  if (wantsPoop) return yield* pooping();
+  const kind = mood()[1], word = mood()[0], smile = word === "Happy" ? "smile" : "calm";
+  if (isSick()) { face({ pose: "loaf", eyes: pick(["sad", "shut"]), mouth: "sad" }); above("germ"); return yield* wait(rnd(1.4, 2.4)); }
+  if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.5); face({ mouth: "sad" }); yield* wait(.7); } face({ eyes: "side" }); yield* go(...spot()); return; }
+  if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(.8); face({ mouth: "calm" }); return yield* wait(rnd(1, 2)); }
+  face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look"])) {
+    case "walk": yield* go(...spot()); break;
+    case "zoom": if (s.v.rest > 2) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
+    case "ball": if (s.v.rest > 1.5) { yield* go(ball.x + (cat.x > ball.x ? 12 : -12), ball.y, true); ball.vx = (ball.x > cat.x ? 1 : -1) * rnd(14, 30); ball.vz = rnd(10, 26); play("bounce"); face({ pose: "sit" }); cat.mouth = "open"; yield* wait(.7); } break;
+    case "loaf": face({ pose: "loaf" }); yield* wait(rnd(1.5, 3.5)); break;
+    case "groom": face({ pose: "sit", eyes: "shut" }); for (let i = 0; i < 4; i++) { cat.mouth = i % 2 ? "open" : "calm"; yield* wait(.3); } break;
+    case "look": face({ pose: "sit" }); for (const e of ["side", "open", "side"]) { cat.eyes = e; yield* wait(.6); } break;
+    default: face({ pose: "sit" }); for (let i = 0, k = pick([3, 5]); i < k; i++) { cat.tail = i % 2 ? "up" : "down"; yield* wait(.4); }
+  }
+  cat.pose = cat.pose.startsWith("walk") ? "sit" : cat.pose; yield* wait(rnd(.3, 1.2));
+}
+
+/* ---------- Buttons. Each one costs something else, and too much costs health ---------- */
+const touch = () => { catchUp(); s.touch = Date.now(); };
+const act = {
+  feed() { const over = s.v.food > MAX - .6; s.asleep = false; add("food", 1); add("clean", -.5); add("rest", -.5); s.fat = Math.min(MAX, s.fat + (over ? 1 : .4)); if (s.due.length < 3) s.due.push(Date.now() + POOP_MS); if (over) { add("health", -1); s.ill = "food"; } say(over ? "Too full" : "Yum!", "food"); run(eating(over)); },
+  play() { s.asleep = false; if (isSick()) return no(); const over = s.v.fun > MAX - .6 || s.v.rest < 1; add("fun", 1.5); add("clean", -.75); add("rest", -.75); add("food", -.5); s.fat = Math.max(0, s.fat - .75); if (over) { add("health", -1); s.ill = "fun"; } say(over ? "Too much" : "Whee!", "fun"); run(playing(over)); },
+  study() { s.asleep = false; if (isSick()) return no(); const over = s.v.study > MAX - .6 || s.v.rest < 1; add("study", 1.5); add("fun", -1); add("rest", -.5); if (over) { add("health", -1); s.ill = "study"; } say(over ? "Too hard" : "Reading", "study"); run(studying(over)); },
+  sleep() { if (s.asleep) { s.asleep = false; say("Hello!", "rest"); return; } if (s.v.rest > MAX - .2 && !isNight(Date.now())) { say("Not tired", "rest"); run(petted()); return; } s.asleep = true; run(sleeping()); },
+  wash() { s.asleep = false; for (const p of s.poops) bit("puff", p[0] * W, poopY(p), { vy: -6 }); s.poops = []; add("clean", 2.5); add("fun", -.5); say("Splash", "clean"); run(washing()); },
+  heal() { s.asleep = false; add("health", 3); add("fun", -.5); s.ill = ""; say("Better", "health"); run(healing()); },
+};
+const no = () => { say("Too sick", "health"); run(refusing()); };
+const keys = {};
+for (const k of KINDS) {
+  const b = document.createElement("button"), R = 24, L = 2 * Math.PI * R; b.type = "button";
+  b.innerHTML = `<span class="face"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="disc" cx="26" cy="26" r="26"/><circle class="track" cx="26" cy="26" r="${R}"/><circle class="arc" cx="26" cy="26" r="${R}" stroke-dasharray="${L}"/></svg></span><span class="lab"></span><span class="delta" aria-hidden="true"></span>`;
+  const icon = document.createElement("canvas"); b.querySelector(".face").append(icon); $("keys").append(b);
+  keys[k] = { b, arc: b.querySelector(".arc"), lab: b.querySelector(".lab"), delta: b.querySelector(".delta"), icon, L, art: "" };
+  b.addEventListener("click", () => {
+    touch(); if (k === "health" && s.v.health >= MAX - .05) { say("All well", "health"); ui(); return; }
+    const was = { ...s.v }; act[NEED[k].act](); save(); ui();
+    for (const q of KINDS) { const d = s.v[q] - was[q]; if (Math.abs(d) > .05) { const e = keys[q].delta; e.textContent = d > 0 ? "▲" : "▼"; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go"); } }
+  });
+}
+$("sound").addEventListener("click", () => { s.sound = !s.sound; save(); ui(); play("pet"); });
+
+/* ---------- Touch the room ---------- */
+const poopY = p => floorY(0) + (floorY(1) - floorY(0)) * p[1];
+let hold = null;
+const at = e => { const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+room.addEventListener("pointerdown", e => {
+  const [x, y] = at(e); touch(); room.setPointerCapture(e.pointerId);
+  if (Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)) < 8) { hold = { x, y, t: performance.now(), vx: 0, vy: 0 }; Object.assign(ball, { held: true, vx: 0, vy: 0, vz: 0 }); return; }
+  const i = s.poops.findIndex(p => Math.hypot(x - p[0] * W, y - (poopY(p) - 3)) < 7);
+  if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
+  if (Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .08); run(petted()); } save(); return; }
+  if (y > horizon && !s.asleep && !isSick()) run((function* () { face({ eyes: "open", mouth: "calm" }); yield* go(x, y, true); face({ pose: "sit", mouth: "smile" }); yield* wait(1.2); })());
+});
+room.addEventListener("pointermove", e => {
+  if (!hold) return; const [x, y] = at(e), t = performance.now(), d = Math.max(8, t - hold.t) / 1000;
+  hold.vx = hold.vx * .6 + (x - hold.x) / d * .4; hold.vy = hold.vy * .6 + (y - hold.y) / d * .4; Object.assign(hold, { x, y, t });
+  ball.x = clamp(x, 4, W - 4); if (y > floorY(0)) { ball.y = Math.min(y + 4, floorY(1)); ball.z = 0; } else { ball.y = floorY(0); ball.z = clamp(floorY(0) - y - 4, 0, horizon - 20); }
+});
+const letGo = () => {
+  if (!hold) return; if (performance.now() - hold.t > 90) hold.vx = hold.vy = 0;
+  Object.assign(ball, { held: false, vx: clamp(hold.vx, -90, 90), vy: clamp(hold.vy * .3, -25, 25), vz: clamp(-hold.vy * .7, 8, 75) }); hold = null;
+  if (!s.asleep && !isSick()) run((function* () {
+    if (s.v.rest < .5) { say("Too tired", "rest"); return yield* refusing(); }
+    if (yield* chase()) { add("fun", .3); add("rest", -.15); add("clean", -.1); s.fat = Math.max(0, s.fat - .1); say("Got it!", "fun"); play("happy"); face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("star"); yield* hops(2); }
+  })());
+};
+room.addEventListener("pointerup", letGo); room.addEventListener("pointercancel", letGo);
+
+/* ---------- Draw ---------- */
+const px = v => Math.round(v * unit), rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y)); };
+const draw = (c, x, y, k = 1, flip) => { const w = px(c.width * k), h = px(c.height * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
+const shade = (x, y, w) => { g.fillStyle = "rgba(20,33,61,.16)"; g.beginPath(); g.ellipse(px(x), px(y), w / 2 * unit, w / 9 * unit, 0, 0, 7); g.fill(); };
+function paint() {
+  const dark = isDark(Date.now()), wall = dark ? "#16233F" : "#CBE4FB", floor = dark ? "#245650" : "#93D3BC"; g.imageSmoothingEnabled = false;
+  rect(wall, 0, 0, W, horizon); rect(floor, 0, horizon, W, H - horizon + 1); rect(dark ? "#2F6A62" : "#B4E3D1", 0, horizon, W, 1);
+  // the window, with the sky of the hour
+  const wy = horizon - 37, wx = 46; rect(dark ? "#3A4A70" : "#FFFFFF", wx, wy, 24, 22); rect(dark ? "#0B1226" : "#8CC6F5", wx + 1.5, wy + 1.5, 21, 19);
+  g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(21), px(19)); g.clip();
+  if (dark) { [[4, 5], [9, 12], [16, 4], [19, 14], [12, 7]].forEach(([a, b], i) => { if (Math.sin(T * 1.5 + i * 2) > -.5) rect("#EEF4FF", wx + a, wy + b, 1, 1); }); rect("#F6E7B0", wx + 14, wy + 8, 5, 5); rect("#0B1226", wx + 13, wy + 7, 3.4, 4); }
+  else { rect("#FFD35C", wx + 4, wy + 4, 5, 5); for (const [o, y] of [[0, 9], [17, 14]]) { const c = wx - 8 + (T * 1.1 + o) % 34; rect("#FFFFFF", c, wy + y, 8, 2); rect("#FFFFFF", c + 2, wy + y - 1.5, 4, 2); } }
+  g.restore(); rect(dark ? "#3A4A70" : "#FFFFFF", wx + 11.4, wy, 1.2, 22); rect(dark ? "#3A4A70" : "#FFFFFF", wx, wy + 10.4, 24, 1.2); rect(dark ? "#4A5B84" : "#E6F2FC", wx - 1.5, wy + 22, 27, 2);
+  // rug and bed
+  g.fillStyle = dark ? "#2E6C64" : "#A9DFCB"; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill();
+  shade(bed.x, bed.y + 3.5, 32); draw(ART.bed, bed.x - 16, bed.y - 5);
+  const things = [
+    [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(ART["bowl" + bowl.fill], bowl.x - 5, bowl.y - 6); }],
+    [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); g.save(); g.translate(px(ball.x), px(ball.y - ball.z - 4)); g.rotate(ball.spin); g.drawImage(ART.ball, -px(4), -px(4), px(8), px(8)); g.restore(); }],
+    ...s.poops.map(p => [poopY(p), () => { const x = p[0] * W, y = poopY(p); shade(x, y, 9); draw(ART.poop, x - 4, y - 6); for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3 + x; rect("#14213D", x + Math.cos(a) * 6, y - 9 + Math.sin(a * 1.7) * 2.5, 1, 1); } }]),
+    [cat.y, drawCat],
+  ];
+  things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+  if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
+  for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
+  if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z") draw(ART.z, b.x - 2, b.y - 2); }
+}
+let blinkAt = 2;
+function drawCat() {
+  let eyes = cat.eyes; if (T > blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > blinkAt + .13) blinkAt = T + rnd(1.2, 4); }
+  const c = catPic(cat.pose, eyes, cat.mouth, cat.tail, n("clean") <= 1, s.fat >= 3), lie = cat.pose === "loaf";
+  // breathing: the feet stay, the top moves a little
+  const br = 1 + Math.sin(T * (s.asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + s.fat * .035, w = 28 * fat, h = 22 * br * (1 + s.fat * .015);
+  shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h)); g.restore();
+  if (book) draw(ART.book, cat.x - 7.5, cat.y - 5.2);
+}
+function physics() {
+  if (!ball.held) {
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 130 * dt; ball.spin += ball.vx * dt / 4;
+    if (ball.z <= 0) { ball.z = 0; if (ball.vz < -14) { if (ball.vz < -30) play("bounce"); ball.vz *= -.58; } else ball.vz = 0; const f = Math.exp(-1.6 * dt); ball.vx *= f; ball.vy *= f; }
+    if (ball.x < 4 || ball.x > W - 4) { ball.x = clamp(ball.x, 4, W - 4); ball.vx *= -.7; } if (ball.y < floorY(0) || ball.y > floorY(1)) { ball.y = clamp(ball.y, floorY(0), floorY(1)); ball.vy *= -.7; }
+  }
+  for (const b of bits) { b.age += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; } bits = bits.filter(b => b.age < b.life);
+}
+
+/* ---------- Words and rings ---------- */
+let shown = "", nightNow = null;
+function ui() {
+  const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  if (dark !== nightNow) { nightNow = dark; document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = dark ? "#16233F" : "#CBE4FB"; }
+  document.documentElement.classList.toggle("asleep", s.asleep);
+  set($("word"), f ? flash.word : word);
+  const day = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, us = /-(US|LR|MM)\b/.test(navigator.language || "");
+  set($("age"), `Day ${day(Date.now()) - day(s.born) + 1}, ${us ? Math.round(9 + 2 * s.fat) + " lb" : (4 + s.fat * .9).toFixed(1) + " kg"}`);
+  set($("next"), s.asleep ? (isNight(Date.now()) ? "Until morning" : "Napping") : NEED[kind].name + " " + n(kind) + " of 5");
+  set($("sound"), s.sound ? "Sound on" : "Sound off"); $("sound").setAttribute("aria-pressed", s.sound);
+  const look = [kind, n(kind), dark].join();
+  if (look !== shown) {
+    shown = look; const c = $("strip"), x = c.getContext("2d"), K = 4; c.width = 40 * K; c.height = 5 * K; c.style.width = "160px";
+    NEED[kind].mark.forEach((r, j) => { for (let i = 0; i < 5; i++) [...r].forEach((m, q) => { if (m === "#") { x.fillStyle = i < n(kind) ? NEED[kind].color[+dark] : dark ? "#EEF4FF2E" : "#14213D2E"; x.fillRect((i * 8 + q) * K, j * K, K, K); } }); });
+  }
+  for (const k of KINDS) {
+    const b = keys[k], wake = k === "rest" && s.asleep, art = wake ? "sun" : NEED[k].art;
+    b.arc.style.stroke = NEED[k].color[+dark]; b.arc.style.strokeDashoffset = b.L * (1 - s.v[k] / MAX); b.arc.style.opacity = s.v[k] < .06 ? 0 : 1;
+    set(b.lab, wake ? "Wake" : NEED[k].verb); b.b.setAttribute("aria-label", `${wake ? "Wake" : NEED[k].verb}. ${NEED[k].name} ${n(k)} of 5`);
+    b.b.classList.toggle("need", k === need && !s.asleep && n(k) <= 3 || k === "clean" && need === "clean" && s.poops.length > 0); b.b.classList.toggle("off", k === "health" && s.v.health >= MAX - .05);
+    if (b.art !== art + dark) { b.art = art + dark; const a = ART[art]; b.icon.width = a.width; b.icon.height = a.height; b.icon.style.width = a.width * 3 + "px"; const x = b.icon.getContext("2d"); x.drawImage(a, 0, 0); if (dark && (art === "moon" || art === "wash")) { x.globalCompositeOperation = "source-in"; x.fillStyle = NEED[k].color[1]; x.fillRect(0, 0, 9, 9); } }
+  }
+}
+
+/* ---------- Go ---------- */
+let last = performance.now(), uiAt = 0, saveAt = 0;
+function frame(t) {
+  dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; T += dt;
+  const now = Date.now(); if (now - s.at > 4000) catchUp(); else { pass(Math.max(0, now - s.at), now, false); s.at = now; }
+  if (s.asleep && !brain) brain = sleeping();
+  if (!brain || brain.next().done) brain = idle();
+  physics(); paint();
+  if (t > uiAt) { uiAt = t + 200; ui(); } if (t > saveAt) { saveAt = t + 5000; save(); }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", resize); new ResizeObserver(resize).observe($("stage"));
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { catchUp(); last = performance.now(); ui(); } });
+addEventListener("pagehide", save);
+resize(); ball.y = floorY(.5); cat.y = floorY(.45); catchUp(); ui(); requestAnimationFrame(frame);
+try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

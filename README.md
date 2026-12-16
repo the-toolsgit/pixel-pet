@@ -1,0 +1,30 @@
+# Pixel Pet
+
+A small virtual pet for the phone's Home Screen. One page, no build step, no dependencies, works offline.
+
+- `index.html`: the whole app (art, rules, animation, sound)
+- `manifest.webmanifest`, `icon-*.png`: what makes it installable
+- `sw.js`: offline support
+
+## Install on iPhone
+
+Open the GitHub Pages address in Safari, tap Share, then Add to Home Screen.
+
+## How he works
+
+| Action | Goes up | Goes down | Too much |
+| --- | --- | --- | --- |
+| Feed | Food, weight | Clean, Energy | Tummy ache, loses health |
+| Play | Fun | Clean, Energy, Food, weight | Worn out, loses health |
+| Study | Smarts | Fun, Energy | Headache, loses health |
+| Wash | Clean, clears poop | Fun | |
+| Sleep | Energy | The rest, at half speed | |
+| Heal | Health | Fun | |
+
+He poops about 6 minutes after a meal. From 10 pm to 7 am he sleeps and his needs barely fall. While the app is closed by day they fall at half speed.
+
+The cat is saved in the browser's own storage on the device. Deleting the app deletes the cat.
+
+## Run it locally
+
+    python3 -m http.server
