@@ -94,6 +94,16 @@ def test_window(b):
         swipe(-60); check(g.evaluate("s.ajar&&lift===1") and g.evaluate("skyMode()") == sky, "a swipe up opens the window and leaves the weather"); shot(g, shots); swipe(60); check(g.evaluate("!s.ajar&&lift===0"), "a swipe down shuts it"); shot(g, shots); swipe(0); check(g.evaluate("skyMode()") != sky, "a tap still changes the weather"); g.close()
     sheet("window", shots, 6, (264, 571))
 
+def test_birds(b):
+    for when, day in (("2027-05-10T13:00", True), ("2027-05-10T22:30", False)):
+        g = page(b, when); g.evaluate(HOLD % "" ); g.evaluate("window.__n=0;{const c=chirp;chirp=()=>{__n++;c()}};0"); g.mouse.click(200, 560)
+        for sky, calm in (("sun", True), ("cloud", True), ("snow", True), ("rain", False), ("storm", False), ("wind", False)):
+            for ajar in (True, False):
+                g.evaluate(f"s.wx='{sky}';s.ajar={str(ajar).lower()};skyAt=-9;hurry=T+30;0"); g.wait_for_timeout(2500 if sky != "sun" else 4000); want = day and calm and ajar
+                if want: g.evaluate("birdAt=0;0")
+                g.evaluate("__n=0;0"); g.wait_for_timeout(700); n = g.evaluate("__n"); check((n > 0) == want and g.evaluate("birdsOut()") == want, f"{'day' if day else 'night'}, {sky}, window {'open' if ajar else 'shut'}: {'birds' if want else 'no birds'}")
+        g.close()
+
 def test_toy(b):
     g = page(b); g.evaluate(GOOD + "s.v.fun=1.5;run((function*(){yield* wait(999)})());ball.x=40;ball.y=floorY(.5);0"); g.wait_for_timeout(200)
     q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+ball.x/W*r.width,r.top+(ball.y-3)/H*r.height]})()"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0] + 40, q[1] - 90, steps=4); g.mouse.up(); g.wait_for_timeout(9000)

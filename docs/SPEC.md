@@ -1,4 +1,4 @@
-# Pixel Pet: the full specification (version 48)
+# Pixel Pet: the full specification (version 49)
 
 The code in `index.html` is the truth. This says what it does and why, so that it can be changed safely or built again.
 
@@ -94,7 +94,7 @@ Smart also shows in: running to where the toy will land and bringing it back, no
 
 ## 6. Weather (`SKIES`, `outside`)
 
-Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
+Window kinds: Clear, Cloudy, Rainy, Thunderstorm, Snowy, Windy. Standard is the game's own weather, a new draw every 7 minutes (storm 22%, rain 20, snow 14, wind 14, cloud 12, clear 18; snow only in the cold months, else rain). Settings can take real weather from Open-Meteo (no key, asked every 20 minutes, gets only coordinates) or keep one kind. Tapping the window goes to the next kind. Swiping it up opens it: the lower half slides up by 30% of the window and stays (`s.ajar`) until it is swiped down. While it is open a breeze comes in (`drawBreeze`): pixel lines that end in a curl, more and faster in wind. Sun and moon cross the window; sunrise and sunset are colored. Loud, near thunder makes him jump and hide.
 
 ## 7. Friends (`visiting`, `SCENES`)
 
@@ -117,7 +117,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 - Starts after the first touch. Two sliders in Settings, "Beeps and voices" (`s.beeps`) and "Rain, wind and fire" (`s.air`), standard 0.5; loudness is (v / 0.5) to the power 1.5.
 - **Beeps:** square waves through a low pass at 900 Hz, peak gain 0.022. `deep()` lowers each tune by one factor so that its top note is 400 Hz or less.
-- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 20 to 50 s in a storm, 30% of them near. Asleep: all at 60%.
+- **Rain:** white noise, 250 to 900 Hz, gain 0.011. **Wind:** brown noise in a wide band at 300 to 560 Hz with slow gusts, gain 0.012. **Fire:** murmur under 240 Hz and tiny crackles. **Thunder:** ten kinds (`THUNDER`) dealt like cards, every 20 to 50 s in a storm, 30% of them near. **Birds** (`BIRDS`, `chirp`): only with the window open, by day, without rain, storm or strong wind; short sine slides under 2200 Hz, gain 0.004 or less, every 3 to 8 s, on the slider "Rain, wind and fire". Asleep: all at 60%.
 
 ## 10. Settings
 

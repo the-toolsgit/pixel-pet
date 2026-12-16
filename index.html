@@ -255,7 +255,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 48;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 49;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; } catch {}
@@ -423,7 +423,17 @@ function ambience(w) {
   // the fire: a low murmur and small crackles, sometimes 3 or 4 close together
   air.fire.gain.setTargetAtTime(heat * .05 * soft, t, .5);
   if (heat > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), heat * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
+  if (soft && T > birdAt && birdsOut()) { birdAt = T + (Math.random() < .35 ? rnd(.6, 1.2) : rnd(3, 8)); chirp(); }   // sometimes another one answers
   air.rain.gain.setTargetAtTime(w.rain * .011 * soft, t, .8); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .012 * gust * soft, t, .9); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
+}
+// Birds in the garden, heard through the open window by day when there is no rain, storm or strong wind. Soft, low for a bird, and always short slides, never one held tone
+const BIRDS = [[[1500, 1900, .06], [1500, 1900, .06], [1500, 1850, .07]], [[1800, 1350, .09], [0, 0, .05], [1800, 1350, .09]], [[1250, 1600, .05], [1600, 1300, .05], [1300, 1650, .05], [1650, 1250, .08]], [[1400, 1750, .1], [0, 0, .09], [1650, 1300, .12]], [[1700, 1500, .035], [1700, 1500, .035], [1700, 1500, .035], [1700, 1500, .035], [1600, 1200, .09]]];
+let birdAt = 0;
+const birdsOut = () => lift > .5 && !!sky && sky.up > -3 && !weather.storm && weather.rain < .1 && weather.wind < 25;
+function chirp() {
+  const song = pick(BIRDS), k = rnd(.85, 1.12), v = audio.createGain(), side = audio.createStereoPanner ? audio.createStereoPanner() : audio.createGain(); let t = audio.currentTime + .03;
+  if (side.pan) side.pan.value = rnd(-.1, .6); v.gain.value = .004 * rnd(.45, 1) * loudness(s.air) * (s.asleep ? .6 : 1); v.connect(filter("lowpass", 2200)).connect(side).connect(audio.destination);
+  for (const [from, to, d] of song) { if (from) { const o = audio.createOscillator(), e = audio.createGain(); o.type = "sine"; o.frequency.setValueAtTime(from * k, t); o.frequency.linearRampToValueAtTime(to * k, t + d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + d * .35); e.gain.linearRampToValueAtTime(0, t + d); o.connect(e).connect(v); o.start(t); o.stop(t + d + .01); } t += d + .035; }
 }
 function crackle(t, loud) {
   const o = audio.createBufferSource(), f = filter("bandpass", rnd(1100, 3800)), v = audio.createGain(), len = rnd(.006, .032); o.buffer = air.snap; f.Q.value = 1.4;
@@ -1069,6 +1079,18 @@ function drawTree(dark) {
     [10, 18, 26].forEach((x, i) => { const y = horizon - 22.4, c = ["#D93A4A", "#2F7A52", "#3C63CF"][i]; rect("#FFFFFF", x, y, 4, 1.6); rect(c, x + .4, y + 1.6, 3.2, 4); rect(c, x + .4, y + 4.6, 4.6, 2); rect("#FFFFFF", x + 3.8, y + 4.6, 1.2, 2); }); draw(GIFTS[0], 31.5, horizon + 3.5, .9); draw(GIFTS[1], 27, horizon + 5);
   } else if (q.key === "window") { draw(GIFTS[1], tree.x - 12.5, tree.y - 5); } else { draw(GIFTS[0], tree.x - 14.5 * k, tree.y - 4); draw(GIFTS[2], tree.x + 4.5 * k, tree.y - 2.5); draw(GIFTS[1], tree.x - 7.5 * k, tree.y - 2.5); }
 }
+// Air that comes in through the open window: thin lines that drift into the room and end in a curl. More and faster when it is windy outside
+let wafted = 0;
+function drawBreeze() {
+  if (lift < .6) return; const blow = clamp(weather.wind / 50, 0, 1), many = 3 + Math.round(blow * 4), x0 = winX() + 13, y0 = winY() + 21; wafted += dt * (.2 + blow * .22);
+  for (let i = 0; i < many; i++) {
+    const cyc = wafted + i / many + (i % 2) * .07, id = Math.floor(cyc) % 997, u = cyc % 1, way = chance(i + 3, id) < .75 ? -1 : 1, far = (way < 0 ? 17 + chance(i + 11, id) * 15 : 9 + chance(i + 11, id) * 5) * (1 + blow * .25), drop = 3 + chance(i + 23, id) * 15, from = (chance(i + 31, id) - .5) * 12, size = 2.3 + chance(i + 41, id);
+    const at = q => { const f = Math.min(1, q / .64), c = clamp((q - .64) / .36, 0, 1), a = c * Math.PI * 1.7, r = size * (1 - .35 * c); return [x0 + from + way * (far * f + Math.sin(a) * r), y0 + drop * (f * f * (3 - 2 * f)) - (1 - Math.cos(a)) * r]; };
+    const head = Math.min(1, u * 1.35), tail = clamp(u * 1.35 - .42, 0, 1), seen = new Set(), shine = Math.min(1, u * 8, (1 - u) * 5);   // whole art pixels, like everything else here
+    for (let q = head; q > tail; q -= .012) { const [x, y] = at(q).map(Math.floor), k = x * 999 + y; if (seen.has(k)) continue; seen.add(k); g.globalAlpha = .85 * shine * Math.min(1, (q - tail) / (head - tail) * 1.6); rect(mix(i % 2 ? "#FFFFFF" : "#B5D3EC", i % 2 ? "#DCE6FF" : "#A9B8E6", dim), x, y, 1, 1); }
+  }
+  g.globalAlpha = 1;
+}
 function paint() {
   placeTree(); bed.x = festive(Date.now()) && spotOf().key === "window" ? 48 : 51;
   if (T - skyAt > 1) { skyAt = T; sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
@@ -1141,7 +1163,7 @@ function paint() {
   ];
   if (xmas && spotOf().key === "front") things.push([tree.y, () => drawTree(dark)]);
   things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
-  for (const who of pal ? [pal, me] : [me]) drawBubble(who);
+  drawBreeze(); for (const who of pal ? [pal, me] : [me]) drawBubble(who);
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36, 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 + (T * 60 + i * 11) % 32, .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
