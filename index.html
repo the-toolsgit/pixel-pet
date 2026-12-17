@@ -442,7 +442,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 108;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 109;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -2846,7 +2846,8 @@ function paint() {
     ...((owns("tv") || dinner?.movie) && (!dinner?.noBed || dinner?.movie) ? [[tvY(), () => { const y = tvY() - (dinner?.tvUp || 0); const at = (c, a, b, w, h) => rect(c, TVX + a * TVK, y - 25 * TVK + b * TVK, w * TVK, h * TVK); shade(4, y, 18); show("tv", TVX, y - 25 * TVK, false, TVK); if (tv.on || dinner?.screen) { g.globalAlpha = .9; at(dinner?.screen || tvHue(), 12.95, 6.2, .75, 8.6); at("#FFFFFF", 13.3, 7.6, .6, 5.8); g.globalAlpha = 1; } at(tv.on ? "#7CF0A0" : "#A83A44", 11.4, 14.8, .6, .6); }]] : []),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
     ...(left && owns(left.key) ? [[left.y, () => { const z = STOREK[left.key], [w, h] = WARES[left.key]; shade(left.x, left.y, w * z); show(left.key, left.x - w * z / 2, left.y - h * z + .3, false, z); }]] : []),
-    ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
+    ...(carry ? [[me.y + .02, () => { if (carry === "laptop") { const a = me.x + (me.flip ? 10 : -10), b = me.y - me.z - 4 - rise(), n = q => mix(q, "#2A2050", dim * .35); rect(n("#5E6684"), a - 4.4, b - 3.2, 8.8, 6.4); rect(n("#8E97B4"), a - 4, b - 3.2, 8, 6); rect(n("#B4BCD4"), a - 4, b - 3.2, 8, .45); banana(a, b - .2, 3, 1 - dim * .3); return; }   // the laptop is carried closed, upright by his side, its lid and its banana to us
+    const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
     ...(owns("blanket") && tucked() ? [[me.y + .03, () => draw(ware("cover", 0), me.x - 14, me.y - me.z - 12.2 - AGE * .6 + Math.sin(T * 1.7) * .18)]] : []),
     ...(owns("bed") && !dinner?.noBed ? [me, ...(pal ? [pal] : [])].filter(q => (q.pose === "loaf" || q.pose === "belly") && Math.abs(q.x - bed.x) < 4 && Math.abs(q.y - bed.y - 1) < 2).map(q => [q.y + .05, () => draw(ware("bedFront", 0), bed.x - 20.5, bed.y - 13.2)]) : []),
     ...(owns("roomba") ? [[bot.y, () => { const shake = bot.out ? Math.sin(T * 30) * .12 : T - (bot.hop ?? -9) < .8 ? Math.sin(T * 30) * .5 : 0; shade(bot.x, bot.y, 12); show("roomba", bot.x - 6 + shake, bot.y - 5.8); light(bot.x, bot.y - 4, 3, bot.out ? "120,240,190" : "160,235,255", .3 + .3 * dim); }]] : []),
