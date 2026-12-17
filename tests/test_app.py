@@ -154,7 +154,7 @@ def test_calls(b):
 
 def test_shows(b):
     JS = """async()=>{const keep=audio,out={};for(const k of Object.keys(STING)){const off=new OfflineAudioContext(1,44100*9,44100);audio=off;STING[k](.05,1);const b=(await off.startRendering()).getChannelData(0);let pk=0;for(const v of b)pk=Math.max(pk,Math.abs(v));out[k]=+pk.toFixed(3)}audio=keep;return out}"""
-    for n, (key, title, secs, good) in enumerate((("magic", "Magic show", 102, "s.v.fun>3.5"), ("spa", "Spa day", 72, "s.v.clean>4.8"), ("party", "Dance party", 111, "s.v.fun>4&&s.litter.length>=8"))):
+    for n, (key, title, secs, good) in enumerate((("magic", "Magic show", 102, "s.v.fun>3.5"), ("spa", "Spa day", 72, "s.v.clean>4.8"), ("party", "Dance party", 108.9, "s.v.fun>4&&s.litter.length>=8"))):
         g = page(b, "2027-05-10T13:00")
         if not n: loud = g.evaluate(JS); print("   loudest moment of each sound:", loud); check(max(loud.values()) < .16, "no sound is too loud")
         g.evaluate(GOOD + "s.v.fun=2;s.v.clean=2;s.poopAt=Date.now()+9e8;openSheet('shop');0"); g.locator("#treats .good", has_text=title).locator("button").click(); g.wait_for_function(f"dinner?.kind==='{key}'", timeout=5000); check(g.evaluate(f"!$('shop').open&&s.show==='{key}'"), title + ": starts as soon as it is bought")
@@ -163,7 +163,7 @@ def test_shows(b):
         if key == "party":
             g.wait_for_function("dinner.t>12", timeout=30000); check(g.evaluate("audio.state==='running'&&!!gig"), "the party song plays"); off = []
             for _ in range(8): g.wait_for_timeout(700); off.append(g.evaluate("Math.abs((audio.currentTime-gig.zero)-(dinner.t-9))"))
-            check(max(off) < .15, f"music and dancing keep together (at most {max(off):.2f} s apart)"); check(g.evaluate("PLAN[10]===18&&PLAN[18]===28&&PLAN[30]===10&&PLAN[40]===28"), "break for the aliens, drop for the dancing, theme for the steps of all, drop for the conga")
+            check(max(off) < .15, f"music and dancing keep together (at most {max(off):.2f} s apart)"); check(g.evaluate("PTRACK instanceof AudioBuffer&&Math.abs(PTRACK.duration-93.5)<.3"), "it is the owner's song, cut to 93.5 s"); check(g.evaluate("Math.abs(pwarp(40.76,0)-39.82)<.01&&Math.abs(pwarp(93.2,0)-82.65)<.01&&Math.abs(pwarp(pwarp(70,0),1)-70)<.01"), "Jump! on the first drop, the finale on the big drop")
         g.wait_for_function("!s.show", timeout=150000); t = g.evaluate("T-__t"); check(abs(t - secs) < 1.5, f"it takes {secs} seconds ({t:.1f})"); check(g.evaluate(good), "and does him good"); g.wait_for_function("!dinner", timeout=15000); check(g.evaluate("!me.wear&&!me.extra&&!me.hidden&&!me.fluff&&!me.arms&&!gig&&!wand&&!document.documentElement.classList.contains('sky')"), "afterwards everything is as before")
         if key == "party":
             k = g.evaluate("s.litter.length"); g.wait_for_function(f"s.litter.length<{k}", timeout=60000); check(True, "he sighs and begins to clean up"); g.evaluate("run((function*(){cat.x=38;cat.y=floorY(.05);face({pose:'sit'});yield* wait(999)})());s.litter=[[20,.7,0],[50,.8,1]];0"); g.wait_for_timeout(200)

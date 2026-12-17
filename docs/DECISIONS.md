@@ -32,7 +32,7 @@
 - **Pace of movement:** calm. Activities last long enough to watch. Walking is slow unless he is excited.
 - Magic show (90): music under the tricks too ("too quiet"), fireworks and a faster flight in the sky, no bird at the end: the magician waves and vanishes.
 - Music of the ride in the sky: 5, "Over the moon, grand" (89), asked for as "grand orchestral, with passion and dreamy vibes, melancholy but happiness", like a Disney song.
-- Party music: "Skyline" (6), uplifting trance, chosen from eight in `docs/designs/prototypes/party-music.html` (88).
+- Party music: "Skyline" (6), uplifting trance, chosen from eight in `docs/designs/prototypes/party-music.html` (88). Replaced in 107: synthesized songs "sound fake, MIDI, not real productions"; he made "Wistful Release" with Suno, chose the 1:34 cut over stretching the party to 4:09.
 - Radio music: upbeat, happy, modern and cool (version 77). Slow little tunes "sound made for babies".
 - A friend's visit fills Fun a mark a minute (version 76); a mark in 4 minutes was "too slow".
 - **Pace of needs:** the owner wants things to do, often. Fun falls fast and rises slowly, Smarts fall fast, Health falls from hunger, dirt and tiredness. But he did not like it when Energy ran out quickly.
@@ -61,3 +61,4 @@
 - Paintings (102): famous paintings with our pets; "simple enough to be clear what they are"; Mona Lisa gets her long dark hair; American gothic instead of the pearl earring; each sold on its own in the shop.
 - Banana logo (103): "looks like a smile"; four options, he chose A, the tilted banana, "higher resolution": drawn smooth, not in pixels.
 - Headphones (106): first smaller on the cabinet (102), then "remove the headphones completely from the shop".
+- Banana logo (107): "should look like the Apple logo but a banana": flat, one color (not yellow), minimal, centered, bigger. Laptop to the left of the cabinet top; the upright phone gets a visible charging stand; the laptop is used as long as the TV (2 minutes).
