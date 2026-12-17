@@ -30,6 +30,7 @@
 - **Sound:** every sound was first too loud or too high. Rain, wind, thunder and fire are whispers; thunder has ten kinds so it is never the same crack; beeps are low and round; a tune plays once, not in a loop. No single high tones (a "drip" was heard as a whistle).
 - **Breeze and birds, first try rejected:** slow curling lines looked "weird" (it should be quick and soft, with leaves that fade), and low, plain sliding tones for birds "sound awful".
 - **Pace of movement:** calm. Activities last long enough to watch. Walking is slow unless he is excited.
+- Party music: "Skyline" (6), uplifting trance, chosen from eight in `docs/designs/prototypes/party-music.html` (88).
 - Radio music: upbeat, happy, modern and cool (version 77). Slow little tunes "sound made for babies".
 - A friend's visit fills Fun a mark a minute (version 76); a mark in 4 minutes was "too slow".
 - **Pace of needs:** the owner wants things to do, often. Fun falls fast and rises slowly, Smarts fall fast, Health falls from hunger, dirt and tiredness. But he did not like it when Energy ran out quickly.
