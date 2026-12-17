@@ -39,7 +39,7 @@
 - Being bored does not stop him from playing with a friend; hunger, sleepiness, sickness and dirt do.
 - He cleans one dust bunny, only when he is smart and there are at least 4, and not every time. The rest is for the owner.
 - Not smart, he sometimes burns his paw a little at the fire.
-- Presents: detailed (lid, bow, pattern) but small, about 7 by 8 pixels at most; 10 by 10 was "too big" (64, 65).
+- Presents: detailed (lid, bow, pattern) but small, about 7 by 8 pixels at most; 10 by 10 was "too big" (64, 65); so were 9.6 by 10.6 in version 79, now about 7 by 8 and 6 by 7 (84).
 - He grows up (version 68): puppy as before, young from day 7, mature from day 21. Looks shown on the canvas first.
 - A friend does not play in a filthy home (poop, dust bunnies and spilled food): disgusted, in the bottom left corner; my pet is sad and Fun goes down.
 - Daylight in the room (version 65): a little dimmer and warmer than before ("too bright", "a little more cozy"). The pet and the window stay clear: a strong tint over everything looked muddy.

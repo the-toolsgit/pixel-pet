@@ -438,7 +438,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 83;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 84;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1607,7 +1607,7 @@ const FIR = bake(10, 13, dot => { const hue = ["#E0454F", "#FFD36B", "#6FB7F2", 
 function drawTree() {
   Object.assign(tree, { x: 6, y: horizon - 27 }); tree.jig = Math.max(0, tree.jig - dt * 1.3); const x = tree.x - 5 + Math.sin(T * 38) * tree.jig * .4, y = tree.y - 12.9; light(tree.x, y + 6, 11, "255,200,120", .1 + dim * .3); draw(FIR, x, y); if (dim > .01) { g.globalAlpha = dim * .18; rect("#1E1440", x + 2, y + 8, 6, 4); g.globalAlpha = 1; }
   [[4, 4, 0], [6, 5.6, 1], [3.3, 6.7, 2], [5.3, 7.7, 4], [2.4, 9, 1], [7.2, 8.9, 2]].forEach(([a, b, i], n) => light(x + a, y + b, 2.4, rgb(HOLIDAYS.xmas.hues[i]).join(), (.15 + .5 * dim) * (.5 + .5 * Math.sin(T * 2 + n * 1.9)))); light(x + 5, y + 1.1, 4, "255,221,120", .2 + .4 * dim);
-  shade(5.2, horizon + 9.3, 11); draw(ware("gift", 0), .4, horizon - .9); shade(12.6, horizon + 11.4, 9); draw(ware("gift2", 0), 8.6, horizon + 2.6);
+  shade(4.2, horizon + 9.3, 8); draw(ware("gift", 0, .74), .7, horizon + 1.8); shade(10.4, horizon + 11, 7); draw(ware("gift2", 0, .74), 7.4, horizon + 4.5);
 }
 // Air that comes in through the open window, in short gusts with a pause between: a few faint streaks that are gone in under a second, and a leaf or two that fade soon after they are in. It all stays near the window, never as far as the fireplace. Snowflakes when it snows
 const LEAVES = [["#D98E3F", "#B56A2A"], ["#8DB35A", "#5F8A3A"], ["#C9653B", "#97432A"], ["#E0B24A", "#B5842C"]];
