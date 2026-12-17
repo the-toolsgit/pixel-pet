@@ -259,7 +259,7 @@ def test_passers(b):
     go = "s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
     for when, night in (("2027-05-10T22:00", True), ("2027-05-10T13:00", False)):
         g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];s.seen=[];for(let i=0;i<40;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
-        all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "singer"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon"}
+        all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "singer", "owl", "sheep", "disco", "bat", "star", "mouse", "gnome", "moon", "robot", "waltz"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon", "snail", "mail", "kite", "skate", "butterfly", "goose", "drone", "frogs", "bubbles", "hedgehog"}
         check(set(got) == all_, ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); gap = min(j - i for i in range(len(got)) for j in range(i + 1, len(got)) if got[i] == got[j]); check(gap >= (7 if night else 5), f"the same one comes back after {gap - 1} others at the earliest"); check(len(set(got[:len(all_)])) >= len(all_) - 2, "nearly all come before one comes again")
         g.evaluate("save();0"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).seen.length") == 40, "who came is remembered when the app is closed")
         for k in sorted(set(got)): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(700)
