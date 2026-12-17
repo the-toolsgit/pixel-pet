@@ -227,12 +227,21 @@ def test_story(b):
 def test_passers(b):
     go = "s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
     for when, night in (("2027-05-10T22:00", True), ("2027-05-10T13:00", False)):
-        g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];for(let i=0;i<14;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
-        check(set(got) == (set(["sneak", "torch", "peek", "duo", "ufo", "aliens", "friends"]) if night else {"friends", "plane"}), ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); check(not night or all(x != y for x, y in zip(got, got[1:])), "never the same twice in a row")
+        g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];s.seen=[];for(let i=0;i<40;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
+        all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "singer"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon"}
+        check(set(got) == all_, ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); gap = min(j - i for i in range(len(got)) for j in range(i + 1, len(got)) if got[i] == got[j]); check(gap >= (7 if night else 5), f"the same one comes back after {gap - 1} others at the earliest"); check(len(set(got[:len(all_)])) >= len(all_) - 2, "nearly all come before one comes again")
+        g.evaluate("save();0"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).seen.length") == 40, "who came is remembered when the app is closed")
         for k in sorted(set(got)): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(700)
         g.evaluate("passer=null;passAt=0;0"); g.wait_for_function("passAt>T", timeout=5000); check(15 <= g.evaluate("passAt-T") + 1 <= 72, "the first one comes within about a minute"); g.evaluate("passAt=T;0"); g.wait_for_function("!!passer", timeout=5000); a = g.evaluate("passer.from"); g.wait_for_function("!passer", timeout=15000); t = g.evaluate("T") - a; check(9.8 < t < 10.6, f"it lasts 10 seconds ({t:.1f})")
         g.evaluate("s.school=null;passAt=0;run((function*(){yield* wait(99)})());0"); g.wait_for_timeout(500); check(g.evaluate("!passer&&!passAt"), "and nobody comes while he is at home and awake")
         g.evaluate("s.asleep=true;s.v.rest=1;s.touch=Date.now();run(sleeping());0"); g.wait_for_function("passAt>T", timeout=5000); g.evaluate("passAt=T;0"); g.wait_for_function("!!passer&&T-passer.from>4", timeout=9000); g.screenshot(path=os.path.join(OUT, "passer_asleep_%d.png" % night)); g.wait_for_function("!passer", timeout=12000); check(g.evaluate("s.asleep"), "they come in his sleep too, and he sleeps on"); g.close()
+
+def test_seasons(b):
+    for when, want in (("2026-12-16T21:00", {"santa"}), ("2026-10-30T21:00", {"witch", "treaters", "skeleton"}), ("2026-10-30T13:00", {"treaters"}), ("2027-02-13T13:00", {"cupid", "lovebirds", "suitor"}), ("2027-03-27T13:00", {"eggbunny", "eggroll"}), ("2027-05-10T13:00", set())):
+        g = page(b, when); g.evaluate(GOOD + "s.wx='sun';skyAt=-9;hurry=T+9;s.school={from:Date.now()-9e4,until:OUT};me.x=-18;0"); g.wait_for_timeout(1300); got = set(g.evaluate("(()=>{const n=[];for(let i=0;i<60;i++){startPasser();n.push(passer.kind);passer=null}return n.filter(k=>SEASON[k])})()")); check(got == want, f"{when[:10]}, {when[11:13]} h: " + (", ".join(sorted(got)) or "nothing special"))
+        for k in sorted(want): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(900)
+        g.close()
+    g = page(b); g.evaluate("s.wx='snow';skyAt=-9;hurry=T+20;0"); g.wait_for_timeout(4000); check("snowman" in g.evaluate("(()=>{const n=[];for(let i=0;i<60;i++){startPasser();n.push(passer.kind);passer=null}return n})()"), "the snowman comes in the snow"); g.close()
 
 def test_school(b):
     g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;s.owned=['lamp'];0"); g.wait_for_timeout(1200); check(g.evaluate("lampOn(true)&&glow>.9"), "the lamp is on in the evening"); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
