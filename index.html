@@ -435,14 +435,14 @@ const hearth = () => fitted("hearth", q => bake(30, 33, dot => {
 /* ---------- The cat's life ---------- */
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
 const NEED = {   // h: hours that 1 of 5 marks lasts
-  food: { name: "Food", h: .75, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
+  food: { name: "Food", h: .65, color: ["#2F56BE", "#9CBCFF"], act: "feed", verb: "Feed", art: "bowl2", mark: [".###..#", "#.####.", "#######", "#####.#", ".###..."] },
   fun: { name: "Fun", h: .08, color: ["#A82554", "#FF9DBB"], act: "friend", verb: "Friend", mark: [".###...", "##.##..", "#.###..", "#####..", ".###..."] },   // playing with you and time with a friend both fill it
   study: { name: "Smarts", h: .06, color: ["#1F6B3A", "#8FE3A5"], act: "study", verb: "Study", art: "read", mark: ["##.##..", "#####..", "#####..", "#####..", "..#...."] },
   rest: { name: "Energy", h: 2.5, color: ["#5443B0", "#C3B5FF"], act: "sleep", verb: "Sleep", art: "moon", mark: [".##....", "##.....", "##.....", "###.#..", ".###..."] },
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 95;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 96;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -867,7 +867,8 @@ function* eating(over) {
     face({ pose: "eat" + i % 2, eyes: "down", mouth: i % 2 ? "open" : "calm" }); if (i % 2) { play("eat"); bit("crumb", bowl.x - 3, bowl.y - 5, { vy: -14, g: 60, life: .6, vx: rnd(-12, 4) }); }
     bowl.fill = i < 5 ? 2 : i < 9 ? 1 : 0; yield* wait(.42);
   }
-  const mess = clever() ? 0 : slow() ? 6 : 3; for (let i = 0; i < mess; i++) s.crumbs = [...(s.crumbs || []), [+(rnd(-11, 7)).toFixed(1), +(rnd(.5, 5.5)).toFixed(1), Math.round(rnd(0, 2))]].slice(-20); if (mess) { add("clean", -.03 * mess); save(); }
+  // he always spills a little; the less smart, the more, and the farther around the bowl (version 96)
+  const mess = clever() ? Math.round(rnd(1, 2)) : slow() ? 8 : 4, wide = clever() ? .7 : slow() ? 1.4 : 1; for (let i = 0; i < mess; i++) s.crumbs = [...(s.crumbs || []), [+(rnd(-11, 7) * wide - (wide - 1) * 2).toFixed(1), +(3 + rnd(-2.5, 2.5) * wide).toFixed(1), Math.round(rnd(0, 2))]].slice(-28); if (mess) { add("clean", -.03 * mess); save(); }
   if (over) return yield* feelBad();
   face({ pose: "sit", eyes: "joy", mouth: "smile" }); above("heart"); play("happy"); yield* hops(2, 4); yield* lounge(5, ["joy", "shut"]);
 }
@@ -1091,12 +1092,12 @@ function* dining() {
 }
 /* ---------- Shows from the shop: a magician, a day at the spa, a dance party ---------- */
 // Like the chef they cannot be interrupted, and s.show keeps the one that is paid for until it is over. dinner holds what is on stage: kind, actors, things() on the floor, over() on top of everything
-const SHOWS = { magic: { name: "Magic show" }, spa: { name: "Spa day" }, party: { name: "Dance party" } };
+const SHOWS = { magic: { name: "Magic show" }, spa: { name: "Spa day" }, party: { name: "Dance party" }, movie: { name: "Movie night" } };
 function startShow() { if (!SHOWS[s.show]) { s.show = ""; return; } if (notNow()) return; s.asleep = false; wantsPoop = false; s.touch = Date.now(); radio.on = false; run(theater(s.show)); }
 const bare = () => document.documentElement.classList.remove("sky") || Object.assign(me, { wear: "", arms: null, light: false, lean: 0, squat: 0, shake: 0, z: 0, extra: null, fluff: 0, hidden: false, aside: 0 });
 function* theater(key) {
   const d = dinner = { kind: key, actors: [], noBed: false, band: false, t: 0, things: () => [], over: null }; if (ball.x > 22 || ball.y < floorY(.8)) Object.assign(ball, { x: owns("tv") ? 20 : 8, y: floorY(.97), z: 0, vx: 0, vy: 0 });
-  yield* SHOWS[key].play(d); s.show = ""; save(); Object.assign(d, { actors: [], noBed: false, band: false, bedUp: 0, tvUp: 0, sky: 0, things: () => [], over: null }); bare(); if (SHOWS[key].after) yield* SHOWS[key].after(d); dinner = null; bare(); face({ pose: "sit", eyes: "joy", mouth: "smile" }); if (key === "party") yield* tidying(4, true);
+  yield* SHOWS[key].play(d); s.show = ""; save(); Object.assign(d, { actors: [], noBed: false, band: false, bedUp: 0, tvUp: 0, sky: 0, things: () => [], over: null }); bare(); if (SHOWS[key].after) yield* SHOWS[key].after(d); dinner = null; bare(); face({ pose: "sit", eyes: "joy", mouth: "smile" }); if (key === "party" || key === "movie") yield* tidying(4, true);
 }
 // slow: how much calmer than written the show goes
 function* acting(d, secs, cues, frame, slow = 1) { cues.sort((a, b) => a[0] - b[0]); const t0 = T; let next = 0; for (;;) { const t = d.t = (T - t0) / slow; if (t >= secs) return; while (next < cues.length && cues[next][0] <= t) cues[next++][1](); for (const q of [me, ...d.actors]) Object.assign(q, { arms: null, light: true, lean: 0, squat: 0, shake: 0, z: 0 }); frame(t); yield; } }
@@ -1107,6 +1108,11 @@ const paw = (a, level = 1) => [a.x + 10.5, a.y - a.z - LIFT[AGE] - [8, 12, 18][l
 const laughs = (t, rate = 7) => ({ eyes: "joy", mouth: Math.floor(t * rate) % 2 ? "open" : "smile" });
 // Short sounds for the stage
 const STING = {
+  corn(t, l) { for (let i = 0; i < 3; i++) bend(t + rnd(0, .25), rnd(500, 900), 200, .04, .03 * l, "square"); }, tvon(t, l) { bend(t, 1200, 1500, .25, .006 * l, "sine"); hush(t, .3, 3000, .012 * l); },
+  toon(t, l) { [60, 64, 67, 72, 67, 72, 76].forEach((k, i) => ding(t + i * .16, k, .25, .012 * l)); }, boing(t, l) { bend(t, 180, 520, .3, .03 * l, "sine", .15); }, slip(t, l) { bend(t, 900, 200, .35, .02 * l, "sine"); bend(t + .38, 130, 60, .15, .05 * l); }, aww(t, l) { for (const p of [240, 300, 360]) mumble(t + rnd(0, .1), p, 2, .03 * l); },
+  hit(t, l) { for (const k of [36, 37, 43]) bend(t, hz(k), hz(k) * .97, 2.4, .02 * l, "sawtooth"); hush(t, 1.4, 300, .04 * l); }, dread(t, l) { bend(t, 55, 52, 25, .016 * l, "sawtooth", .01); bend(t + 3, 82, 78, 22, .008 * l, "triangle", .02); }, wind(t, l) { hush(t, 22, 400, .03 * l); },
+  creak(t, l) { bend(t, 160, 120, .9, .02 * l, "sawtooth", .2); }, whisper(t, l) { hush(t, 1.2, 2600, .025 * l); bend(t, 700, 560, 1.2, .004 * l, "sine", .08); }, boo(t, l) { bend(t, 520, 260, 1, .012 * l, "sine", .06); bend(t, 523, 262, 1, .008 * l, "sine", .06); },
+  beat(t, l) { thump(t, .05 * l); }, scream(t, l) { for (let i = 0; i < 5; i++) bend(t + i * .05, 420 + i * 60, 900 + i * 90, .7, .012 * l, "square", .05); hush(t, .6, 1800, .03 * l); }, lights(t, l) { for (let i = 0; i < 3; i++) bend(t + i * .09, 140, 140, .05, .02 * l, "square"); },
   tada(t, l) { for (const [a, ks, n] of [[0, [60, 64, 67], .12], [.16, [60, 64, 67], .12], [.34, [65, 69, 72], .9]]) for (const k of ks) bend(t + a, hz(k), hz(k), n, .013 * l, "sawtooth"); },
   roll(t, l) { for (let i = 0; i < 26; i++) bend(t + i * .055, 170, 120, .04, (.012 + i * .0009) * l, "square"); },
   pop(t, l) { bend(t, 260, 900, .09, .035 * l); }, zip(t, l) { bend(t, 300, 1300, .4, .016 * l, "sine"); }, down(t, l) { bend(t, 900, 220, .5, .018 * l, "sine"); }, knockx(t, l) { for (const a of [0, .2, .4]) bend(t + a, 210, 120, .07, .06 * l); },
@@ -1286,6 +1292,86 @@ SHOWS.party.play = function* (d) {
     const k = d.dark2 || 0, y = -14 + 42 * (d.ball2 || 0); if (k > .01) { g.globalCompositeOperation = "multiply"; g.globalAlpha = .5 * k; g.fillStyle = dim > .5 ? "#8A7AC0" : "#6A5AA8"; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; g.globalCompositeOperation = "screen"; const C = ["255,90,140", "90,170,255", "255,200,70", "120,230,140", "190,120,255"], b = d.band ? beatOf(d.t) : 0; for (let i = 0; i < 5; i++) { const a = T * .7 + i * 1.257; light(38 + Math.cos(a) * 30, floorY(.5) + Math.sin(a * 1.3) * 22, 19, C[(i + Math.floor(b / 4)) % 5], .62 * k, .5); light(38 + Math.cos(a + 2) * 34, horizon - 24 + Math.sin(a) * 14, 12, C[(i + 2 + Math.floor(b / 4)) % 5], .4 * k); } g.globalCompositeOperation = "source-over"; for (let i = 0; i < 34; i++) { const a = chance(i, 1) * 90 + T * (4 + chance(i, 2) * 3), u = a % 90 - 7, v = 30 + chance(i, 3) * (H - 34); g.globalAlpha = k * .5 * (.5 + .5 * Math.sin(T * 2 + i)); rect("#FFFFFF", u, v, 1.5, 1.2); } g.globalAlpha = 1; }
     const m = d.beam || 0; if (m > .01) { g.globalCompositeOperation = "screen"; for (const q of aliens) { const [a, f] = q.home, b = floorY(f) + 1, z = g.createLinearGradient(0, 0, 0, px(b)); z.addColorStop(0, "rgba(130,255,170,0)"); z.addColorStop(.35, `rgba(130,255,170,${.34 * m})`); z.addColorStop(1, `rgba(170,255,190,${.6 * m})`); g.fillStyle = z; g.beginPath(); for (const [u, v] of [[a - 3, 0], [a + 3, 0], [a + 8, b], [a - 8, b]]) g.lineTo(px(u), px(v)); g.fill(); light(a, b, 12, "150,255,180", .7 * m, .35); } g.globalCompositeOperation = "source-over"; }
     if (d.ball2 > .01) { rect("#8A93AE", 37.7, 0, .6, y); const c = ware("disco", 0); draw(c, 38 - c.aw / 2, y - 1); for (let i = 0; i < 5; i++) { const q = (T * .8 + i * .37) % 1; g.globalAlpha = Math.sin(q * Math.PI); disc("#FFFFFF", 38 - 4 + chance(i, Math.floor(T * .8 + i * .37)) * 8, y + 2 + chance(i + 9, Math.floor(T * .8 + i * .37)) * 7, .55); } g.globalAlpha = 1; light(38, y + 5, 15, "255,255,255", .35 * k); } }, 1));
+};
+// Movie night: four friends come with their own blankets, a popcorn machine, a funny film, then a scary one: the window goes dark with a spiral of ghosts, the room dims, the TV glares, the house shakes, the lights go out, screams, two seconds of shock, and laughter as the lights come back. They leave cups and popcorn behind
+const FUNNY = ["#FFD35A", "#7CD0FF", "#FF8CC0", "#8CF09A", "#FFB070"], SCARY = ["#5A1626", "#2A1C4A", "#14101E", "#3A0E1A", "#6A2A8A"], QUILT = [["#E86A7A", "#FFC0C8"], ["#5F9BE0", "#BFE0FF"], ["#7CC47D", "#D4F2C8"], ["#B98CF0", "#E8D8FF"], ["#F5A03A", "#FFE0A8"]];
+function drawQuilt(x, y, i, roll) {   // spread out under a pet, or rolled up under his arm
+  const [a, b] = QUILT[i % 5]; if (roll) { rect(a, x - 3, y - 2.6, 6, 2.6); rect(b, x - 3, y - 2, 6, .7); disc(b, x - 3, y - 1.3, 1.3); disc(a, x - 3, y - 1.3, .6); return; }
+  rect(a, x - 10, y - 3.2, 20, 4.4); for (let k = 0; k < 5; k++) rect(b, x - 9.4 + k * 4, y - 2.8, 2, 1.6); for (let k = 0; k < 5; k++) rect(b, x - 7.4 + k * 4, y - 1.2, 2, 1.6); rect(mix(a, "#000000", .25), x - 10, y + .8, 20, .5);
+}
+function drawBucket(x, y, n) {   // a striped popcorn bucket, n: how full
+  for (let k = 0; k < 4; k++) rect(k % 2 ? "#FFFFFF" : "#E8434F", x - 1.8 + k * .9, y - 4, .9, 4); rect("#B8323C", x - 1.8, y - .4, 3.6, .4);
+  if (n > 0) for (const [u, v] of [[-1.2, -4.4], [0, -4.8], [1.1, -4.3], [-.5, -5.4], [.6, -5.3]].slice(0, Math.ceil(n * 5))) disc("#FFF3C4", x + u, y + v, .7);
+}
+function drawCorn(x, y, d) {   // the popcorn machine: a red cart with a glass box, the kettle pops while it works
+  shade(x, y, 14); rect("#9A2630", x - 5, y - 8, 10, 8); rect("#D8404C", x - 4.4, y - 7.6, 8.8, 7); rect("#FFD35A", x - 3.4, y - 5.6, 6.8, 1.4); disc("#5A2A17", x - 3, y + .2, .8); disc("#5A2A17", x + 3, y + .2, .8);
+  rect("#9A2630", x - 5.4, y - 19, 10.8, 1.4); rect("#D8404C", x - 4.4, y - 20.4, 8.8, 1.6); rect("#FFD35A", x - 1, y - 21.6, 2, 1.2);
+  g.globalAlpha = .35; rect("#CFEFFF", x - 4.6, y - 17.6, 9.2, 9.6); g.globalAlpha = 1; rect("#9A2630", x - 5, y - 17.6, .6, 9.6); rect("#9A2630", x + 4.4, y - 17.6, .6, 9.6);
+  for (let k = 0; k < 14; k++) disc("#FFF3C4", x - 3.8 + chance(k, 1) * 7.6, y - 8.6 - chance(k, 2) * Math.min(5, 1 + (d.corn || 0) * 5), .7);
+  rect("#8A93AE", x - .3, y - 17.6, .6, 3); rect("#C0C8DA", x - 2, y - 15, 4, 2); if (d.popping) for (let k = 0; k < 3; k++) { const v = (T * 3 + k / 3) % 1; disc("#FFF3C4", x - 2 + k * 2 + Math.sin(T * 9 + k) * .6, y - 15 - v * 2, .6); }
+}
+function drawVortex(x, y, w, h, k) {   // the window during the scary part: black, a spiral turning, ghosts around it, eyes in the dark
+  g.globalAlpha = k * .96; rect("#0B0614", x, y, w, h); const cx = x + w / 2, cy = y + h / 2;
+  for (let i = 0; i < 70; i++) { const a = i * .32 - T * 2.6, r = i * .16; g.globalAlpha = k * (1 - i / 80); disc(i % 2 ? "#8A4CFF" : "#3CF0B4", cx + Math.cos(a) * r, cy + Math.sin(a) * r * .9, .45 + i * .006); }
+  g.globalAlpha = 1; light(cx, cy, 14, "150,80,255", k * (.35 + .25 * Math.sin(T * 7)));
+  for (let j = 0; j < 3; j++) { const a = T * 1.4 + j * 2.1, gx = cx + Math.cos(a) * (7 + Math.sin(T * 2 + j) * 1.5), gy = cy + Math.sin(a) * 6.5; g.globalAlpha = k * .85; rect("#F2F0FF", gx - 1.2, gy - 1.4, 2.4, 2.6); disc("#F2F0FF", gx, gy - 1.4, 1.2); for (let q = 0; q < 3; q++) rect("#F2F0FF", gx - 1.2 + q * .9, gy + 1.2, .6, .5 + (Math.floor(T * 6 + q) % 2) * .4); rect("#1A1030", gx - .7, gy - 1.3, .4, .6); rect("#1A1030", gx + .3, gy - 1.3, .4, .6); }
+  for (const [u, v, s2] of [[3, 4, 0], [w - 4, 6, 1.3], [4, h - 5, 2.1], [w - 5, h - 4, 3.4]]) { if (Math.sin(T * 1.3 + s2 * 2) < -.2) continue; g.globalAlpha = k; disc("#FF3A4A", x + u - .7, y + v, .35); disc("#FF3A4A", x + u + .7, y + v, .35); }
+  g.globalAlpha = 1;
+}
+SHOWS.movie.play = function* (d) {
+  const kinds = Object.keys(PETS).filter(k => k !== as(me, kindOf)).sort(() => Math.random() - .5).slice(0, 4), seats = [[23, .3], [44, .28], [62, .42], [57, .84]], mine = [36, .62], from = [me.x, (me.y - floorY(0)) / (floorY(1) - floorY(0))];
+  const all = kinds.map((kind, i) => ({ kind, x: -18, y: floorY(.95), flip: true, tail: "up", eyes: "open", mouth: "smile", pose: "sit", hidden: true, quilt: 0, i: i + 1 })), us = [me, ...all], tvWas = tv.on, seatOf = q => q === me ? mine : seats[q.i - 1];
+  d.actors = all; d.corn = 0; d.popping = false; d.buckets = 0; d.dim2 = 0; d.spook = 0; d.glare = 0; d.black = 0; d.quake = 0; d.screen = null; d.movie = true; me.quilt = 0; me.i = 0;
+  const everybody = (what, n = 5, sec = 1.6) => { for (const q of us.slice().sort(() => Math.random() - .5).slice(0, n)) tell(q, what, sec, Math.random() * .6); };
+  const scream = () => { for (const q of us) tell(q, pick(["Aaah!", "Eek!", "Aaah!"]), 1.4, Math.random() * .15); sting("scream"); }, endAt = 93;
+  yield* acting(d, endAt, [
+    [0, () => { say("Movie night!", "fun"); play("knock"); }], [.35, () => { poofs(bed.x, bed.y, 17); d.noBed = true; play("bounce"); }], [.9, () => { poofs(70, floorY(.2) - 6, 6, 10); d.machine = true; if (!owns("tv")) poofs(6, tvY() - 10, 6, 9); play("bounce"); }],
+    [2.6, () => { me.quilt = 1; poofs(mine[0], floorY(mine[1]), 8, 6); }],
+    ...all.map((q, i) => [1.2 + i * 1.6, () => { q.hidden = false; }]), ...all.map((q, i) => [4.6 + i * 1.6, () => { q.quilt = 1; poofs(q.x, q.y, 8, 6); tell(q, "Hi!", 1.4); tell(me, "Hi!", 1.1, .3); sting("hello"); }]),
+    [10.2, () => { d.popping = true; say("Popcorn!", "food"); }], ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [10.4 + k * .3, () => sting("corn")]), [13.6, () => { d.popping = false; d.buckets = 1; for (const q of us) glints(q.x + 8, q.y - 4, 3, 3); play("happy"); everybody("heart", 3); }],
+    [15, () => { tv.on = true; say("Shh, it starts!", "fun"); sting("tvon"); }], [16.6, () => sting("toon")],
+    ...[19, 24.5, 30, 35.5, 40].map((a, k) => [a, () => { sting(k % 2 ? "boing" : "slip"); }]), ...[19.4, 24.9, 30.4, 35.9, 40.4].map((a, k) => [a, () => { everybody(k === 2 ? "heart" : "Ha ha!", 3); sting(k === 2 ? "aww" : "crowd"); }]),
+    [44.4, () => { sting("hit"); everybody("?", 3, 1.3); }], [45, () => sting("dread")], [46.4, () => say("Uh oh...", "fun")], [48, () => sting("wind")],
+    ...[50, 53.5, 57, 60, 62.5, 64.6, 66.4, 67.8, 69].map((a, k) => [a, () => { sting(k % 3 === 2 ? "creak" : k % 3 === 1 ? "whisper" : "boo"); if (k % 2 === 0) everybody(pick(["!", "Eek!", "!"]), 3, 1.1); }]),
+    ...Array.from({ length: 22 }, (_, k) => [52 + k * (1.05 - k * .025), () => sting("beat")]), [58, () => thunder(.95)], [65, () => thunder(1)],
+    [70, () => { d.black = 1; d.quake = 0; scream(); }], [71.6, () => { for (const q of us) tell(q, "...", 1.9, Math.random() * .2); }], [73.6, () => { sting("lights"); }],
+    [74.1, () => { everybody("Ha ha!", 3, 1.8); sting("crowd"); }], [75.4, () => sting("giggle")], [76.6, () => { everybody("Ha ha!", 3); sting("crowd"); }], [78.4, () => { everybody("heart", 3); play("love"); }],
+    [80, () => { tv.on = tvWas; d.buckets = 0; s.litter ||= []; for (const q of us) { const [u, f] = seatOf(q); s.litter.push([+(u + 8 + rnd(-1, 1)).toFixed(1), +(f + .03).toFixed(3), 3]); s.litter.push([+(u - 6 + rnd(-1, 1)).toFixed(1), +(f + rnd(.02, .08)).toFixed(3), 0]); } const was = { ...s.v }; add("fun", 2.5); add("rest", -.5); add("clean", -.4); save(); arrows(was); everybody("Bye!", 5); sting("hello"); }],
+    ...all.map((q, i) => [80.6 + i * 1.3, () => { q.quilt = 2; }]),
+    [89, () => { poofs(bed.x, bed.y, 17); poofs(70, floorY(.2) - 6, 6, 10); d.noBed = false; d.machine = false; me.quilt = 0; play("bounce"); }], [90, () => tell(me, "heart", 1.8)],
+  ], t => {
+    d.dim2 = .3 * part(t, 14, 15.6) + .3 * part(t, 45, 48.5) * (1 - part(t, 73.6, 74.2)) - .3 * part(t, 78, 80.5);
+    d.spook = part(t, 45.5, 48.5) * (1 - part(t, 73.6, 74.4)); d.glare = t < 15 ? 0 : t < 45 ? .55 : t < 70 ? .55 + 1.1 * part(t, 48, 69) : .55 * (1 - part(t, 78, 80.5)); d.black = t >= 70 && t < 73.6 ? 1 : t < 74.2 && t >= 73.6 ? 1 - part(t, 73.6, 74.2) : 0;
+    d.quake = t > 60 && t < 70 ? part(t, 60, 69) : 0; d.corn = Math.min(1, part(t, 10.2, 13.6) * 1.2) * (1 - part(t, 13.6, 14) * .6);
+    const scary = t >= 44.4 && t < 73.6, cut = scary ? (Math.random() < .03 ? 9 : Math.floor(t * 1.6)) : Math.floor(t / .8), pal2 = scary ? SCARY : FUNNY; d.screen = t >= 15 && t < 80 ? (cut === 9 ? "#E8ECFF" : pal2[cut % 5]) : null;
+    room.style.transform = d.quake > .01 ? `translate(${(Math.random() - .5) * 6 * d.quake}px,${(Math.random() - .5) * 4 * d.quake}px)` : "";
+    us.forEach((q, n) => { const mine2 = q === me, [sx, sf] = seatOf(q);
+      if (!mine2 && t < 10) { const t1 = 1.2 + (q.i - 1) * 1.6; along(q, t, [[t1, -18, .95], [t1 + 3.4, sx, sf]], 9); if (q.pose === "sit") q.flip = false; q.eyes = "open"; q.mouth = "smile"; return; }
+      if (mine2 && t < 3) { along(me, t, [[0, ...from], [.6, ...from], [2.4, ...mine]]); me.eyes = "joy"; me.mouth = "smile"; if (me.pose === "sit") me.flip = false; return; }
+      if (t >= 80) { if (mine2) { Object.assign(me, { x: mine[0], y: floorY(mine[1]), flip: false, pose: t < 88 ? "wave" + Math.floor(t * 4) % 2 : "sit", eyes: "joy", mouth: "smile" }); return; }
+        const t1 = 80.6 + (q.i - 1) * 1.3; along(q, t, [[t1, sx, sf], [t1 + .1, sx, sf], [t1 + 3.6, -20, .95]], 9); if (q.pose === "sit") { q.pose = "wave" + Math.floor(t * 4 + n) % 2; q.flip = false; } q.eyes = "joy"; q.mouth = "smile"; if (t > t1 + 3.6) q.hidden = true; return; }
+      Object.assign(q, { x: sx, y: floorY(sf), pose: "sit", flip: false });
+      if (t < 15) { q.eyes = t > 13.6 ? "joy" : "open"; q.mouth = "smile"; q.tail = Math.floor(t * 2 + n) % 2 ? "up" : "down"; if (t > 10.2 && t < 13.6) q.z = Math.abs(Math.sin(t * 6 + n)) * 2; return; }
+      if (t < 44.4) {   // the funny film: they munch, giggle, and burst out laughing at each gag
+        const gag = [19.4, 24.9, 30.4, 35.9, 40.4].find(a => t > a && t < a + 2.6); if (gag) { if (gag === 30.4) { q.eyes = "joy"; q.mouth = "smile"; } else { Object.assign(q, laughs(t + n * .1, 8)); q.z = Math.abs(Math.sin(t * 9 + n)) * 2.5; q.lean = Math.sin(t * 8 + n) * .12; } return; }
+        const munch = (t * .45 + n * .37) % 1 < .3; q.eyes = munch ? "joy" : "open"; q.mouth = munch && Math.floor(t * 6) % 2 ? "open" : "smile"; q.arms = munch ? [null, 1] : null; q.tail = Math.floor(t + n) % 2 ? "up" : "down"; return; }
+      if (t < 70) {   // the scary film
+        const fear = part(t, 46, 69); q.eyes = Math.floor(t * 1.3 + n) % 3 === 0 ? "side" : "open"; q.mouth = fear > .4 || Math.floor(t * 2 + n) % 4 === 0 ? "open" : "calm"; q.tail = "down"; q.shake = Math.sin(t * 40 + n) * (.15 + fear * .7); q.squat = fear * .18; q.arms = fear > .55 ? [1, 1] : null; if (t > 66) q.z = Math.abs(Math.sin(t * 10 + n)) * 1.5; return; }
+      if (t < 71.6) { q.eyes = "open"; q.mouth = "open"; q.z = Math.sin(clamp((t - 70) / .6, 0, 1) * Math.PI) * 6; q.arms = [2, 2]; return; }
+      if (t < 74.1) { q.eyes = "open"; q.mouth = "calm"; return; }   // two seconds of shock in the dark, then the lights come back
+      Object.assign(q, laughs(t + n * .13, 8)); q.z = t < 78.4 ? Math.abs(Math.sin(t * 8 + n)) * 3 : 0; q.lean = t < 78.4 ? Math.sin(t * 7 + n) * .14 : 0; if (t > 78.4) q.eyes = "joy";
+    });
+  }, (d.things = () => [
+    ...us.filter(q => q.quilt === 1 && !q.hidden).map(q => [q.y - .3, () => drawQuilt(seatOf(q)[0], floorY(seatOf(q)[1]), q.i, false)]),
+    ...all.filter(q => !q.hidden && q.quilt !== 1).map(q => [q.y + .02, () => drawQuilt(q.x + (q.flip ? -5 : 5), q.y - q.z - 7 - LIFT[AGE] * .5, q.i, true)]),
+    ...(d.buckets ? us.map(q => [q.y + .1, () => drawBucket(q.x + 8, q.y + .4, 1 - ((d.t - 15) / 70))]) : []),
+    ...(d.machine ? [[floorY(.2), () => drawCorn(70, floorY(.2), d)]] : []),
+  ], d.over = () => {
+    const k = d.dim2; if (k > .01) { g.globalCompositeOperation = "multiply"; g.globalAlpha = k; g.fillStyle = "#3A2E58"; g.fillRect(0, 0, room.width, room.height); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
+    if (d.screen && d.glare > .01) { const c = rgb(d.screen).join(), y = tvY(), f = d.glare * (.85 + .15 * Math.sin(T * 23)) * (d.t > 48 && d.t < 70 && Math.random() < .08 ? 1.6 : 1); g.globalCompositeOperation = "screen"; light(14, y - 16, 12 + 10 * f, c, .8 * f); light(34, y - 12, 20 + 18 * f, c, .45 * f, .6); g.globalCompositeOperation = "source-over"; }
+    if (d.black > .01) { g.globalAlpha = .97 * d.black; g.fillStyle = "#05030A"; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; }
+  }, 1));
+  room.style.transform = ""; d.movie = false;
 };
 // What a party leaves behind: s.litter, [x, floor 0 to 1, what]. A tap, the roomba, Wash or my pet himself takes it away
 const JUNK = ["cup", "pizza", "streamer", "popcorn", "lostball"]; let tidyAt = 0;
@@ -1660,7 +1746,7 @@ function showShop() {
   $("treats").replaceChildren(...[["chef", "Chef dinner"], ...Object.entries(SHOWS).map(([k, q]) => [k, q.name])].map(([k, title]) => {
     const why = (k === "chef" ? s.chef : s.show === k) ? "On the way" : s.chef || s.show ? "Not now" : notNow(), card = document.createElement("div"), pic = document.createElement("canvas"), name = document.createElement("span"), b = document.createElement("button"), x = pic.getContext("2d");
     const head = (kind, wear, hat) => { const from = petPic(kind, "sit", "joy", "smile", "up", false, false, false, wear); x.drawImage(from, 2 * from.width / 28, (UP - LIFT[AGE]) * from.height / TALL, 20 * from.width / 28, 13 * from.height / TALL, 0, 19, 54, 35); if (hat) { const h = ware(hat, 0); x.drawImage(h, 0, 0, h.width, h.height, 9, 0, 36, 25); } };
-    pic.width = 54; pic.height = 54; x.imageSmoothingEnabled = false; if (k === "chef") head("bear", "chef", "toque"); else if (k === "magic") head("cat", "magic", "tophat"); else { const q = ware(k === "spa" ? "tubfull" : "disco", 0), z = Math.min(54 / q.width, 54 / q.height); x.drawImage(q, 0, 0, q.width, q.height, (54 - q.width * z) / 2, (54 - q.height * z) / 2, q.width * z, q.height * z); }
+    pic.width = 54; pic.height = 54; x.imageSmoothingEnabled = false; if (k === "chef") head("bear", "chef", "toque"); else if (k === "magic") head("cat", "magic", "tophat"); else { const q = ware({ spa: "tubfull", party: "disco", movie: "tv" }[k], 0), z = Math.min(54 / q.width, 54 / q.height); x.drawImage(q, 0, 0, q.width, q.height, (54 - q.width * z) / 2, (54 - q.height * z) / 2, q.width * z, q.height * z); }
     card.className = "good"; name.textContent = title; b.type = "button"; b.textContent = why || "Get"; b.disabled = !!why; b.setAttribute("aria-label", title + ": " + (why || "Get")); if (!why) card.addEventListener("click", () => { if (k === "chef") s.chef = s.cooks = true; else s.show = k; save(); $("shop").close(); if (k === "chef") startDinner(); else startShow(); }); card.append(pic, name, b); return card;
   }));
   for (const [id, mine, none] of [["for-sale", false, Object.keys(GOODS).length ? "You have everything!" : "The shelves are still empty. New things are coming soon."], ["yours", true, "Nothing yet."]]) {
@@ -2141,7 +2227,7 @@ function nextPasser(night) {
 }
 function startPasser(kind) {
   const night = sky.up < -.8; kind ||= nextPasser(night); s.seen = [...(s.seen || []), kind].slice(-60); save();
-  passer = { kind, from: T, dir: kind === "plane" || kind === "sheep" || kind === "robot" || SEASON[kind]?.[3] || Math.random() < .5 ? 1 : -1, who: Object.keys(PETS).filter(k => k !== kindOf()).sort(() => Math.random() - .5).slice(0, 3) }; const loud = loudness(s.beeps) * (s.asleep ? .55 : 1); if (loud && audio?.state === "running") try { SCORES[kind](audio.currentTime + .1, loud); } catch {}
+  passer = { kind, from: T, dir: kind === "plane" || kind === "sheep" || kind === "robot" || SEASON[kind]?.[3] || Math.random() < .5 ? 1 : -1, who: Object.keys(PETS).filter(k => k !== kindOf()).sort(() => Math.random() - .5).slice(0, 3), umbs: wet() && !RAINY.includes(kind) ? 1 + Math.random() * 99 : 0 };   // umbs: in the rain most of them carry an umbrella const loud = loudness(s.beeps) * (s.asleep ? .55 : 1); if (loud && audio?.state === "running") try { SCORES[kind](audio.currentTime + .1, loud); } catch {}
 }
 function passStep() {
   sunk += clamp((passer ? 1 : 0) - sunk, -dt * .8, dt * .8);
@@ -2215,13 +2301,14 @@ function drawPasser(x, y) {   // in small pixels: the view is 69 wide and 66 hig
   const figure = (a, foot, k, step, o = {}) => {
     const up = Math.abs(Math.sin(step)) * 1.6 * k, w = 5.4 * k, top = foot - 33 * k - up, swing = Math.sin(step) * 4.4 * k; box(ink, a - 2.6 * k + swing, foot - 9 * k, 2.8 * k, 9 * k - Math.max(0, Math.cos(step)) * 2 * k); box(ink, a + .4 * k - swing, foot - 9 * k, 2.8 * k, 9 * k - Math.max(0, -Math.cos(step)) * 2 * k);
     if (o.tail) for (let i = 0; i < 9; i++) oval(i % 3 === 2 ? rim : ink, a - w - i * 1.15 * k, foot - 12 * k - i * .9 * k + Math.sin(T * 4 + i * .5) * .8, 2.3 * k, 2.1 * k); if (o.sack) { body("#171330", a - 8.5 * k * o.sack, top + 13 * k, 7.5 * k * o.sack, 8 * k * o.sack); box(rim, a - 10 * k * o.sack, top + 9 * k, 2, 1); box(ink, a - 5 * k, top + 10 * k, 8 * k, 1.4 * k); }
-    body(ink, a, top + 18 * k, w, 9.5 * k); if (o.coat) for (let i = 0; i < 12 * k; i++) box(ink, a - w - i * .16, top + 14 * k + i, w * 2 + i * .32, 1); body(ink, a + 1.4 * k, top + 6 * k, 5.6 * k, 5 * k); box(ink, a + 5.4 * k, top + 6.6 * k, 3 * k, 2 * k); ear(a - 1.6 * k, top + 2.4 * k, 4 * k); ear(a + 4 * k, top + 2.4 * k, 4 * k);
+    body(ink, a, top + 18 * k, w, 9.5 * k); if (o.coat) for (let i = 0; i < 12 * k; i++) box(ink, a - w - i * .16, top + 14 * k + i, w * 2 + i * .32, 1); body(ink, a + 1.4 * k, top + 6 * k, 5.6 * k, 5 * k); box(ink, a + 5.4 * k, top + 6.6 * k, 3 * k, 2 * k); ear(a - 1.6 * k, top + 2.4 * k, 4 * k); ear(a + 4 * k, top + 2.4 * k, 4 * k); brolly(a + 1, top - 7 * k - 4, 12 * k);
     if (o.hat === "brim") { box(ink, a - 6 * k, top + 2 * k, 15 * k, 1.5 * k); box(ink, a - 2.6 * k, top - 3 * k, 8 * k, 5 * k); box("#5C2A3E", a - 2.6 * k, top + .9 * k, 8 * k, 1); } if (o.hat === "cap") { oval("#231C40", a + 1.2 * k, top + 3 * k, 5.4 * k, 3.4 * k); oval("#231C40", a + .6 * k, top - .8 * k, 1.5 * k, 1.4 * k); box(rim, a - 4 * k, top + 3.4 * k, 10.5 * k, 1); } if (o.eye !== false && T % 2.7 > .13) box("#FFE58A", a + 4 * k, top + 5 * k, Math.max(1, 1.5 * k), Math.max(1, 1.9 * k)); return [a + 7 * k, top + 15 * k];
   };
   const glide = (a, b, from, to) => from + (to - from) * clamp((t - a) / (b - a), 0, 1);
   // one of the animals of the app, small, standing at (a, foot) and looking the way it goes (face 1) or back (-1)
-  const pet = (k, a, foot, z, pose, e = "open", m = "smile", face = 1, tilt = 0, dark = 0) => { const p2 = petPic(k, pose, e, m, "up", false, false), c = dark ? tinted(p2, [k, pose, e, m, AGE, "soot"].join(), "#2A2030", dark) : night ? tinted(p2, [k, pose, e, m, AGE].join(), "#101536", .5) : p2; g.save(); g.translate(px(x + a / 3), px(y + foot / 3)); if (tilt) g.rotate(tilt); if (face > 0) g.scale(-1, 1); g.drawImage(c, px(-14 * z), px(-TALL * z), px(28 * z), px(TALL * z)); g.restore(); };
+  const pet = (k, a, foot, z, pose, e = "open", m = "smile", face = 1, tilt = 0, dark = 0) => { const p2 = petPic(k, pose, e, m, "up", false, false), c = dark ? tinted(p2, [k, pose, e, m, AGE, "soot"].join(), "#2A2030", dark) : night ? tinted(p2, [k, pose, e, m, AGE].join(), "#101536", .5) : p2; g.save(); g.translate(px(x + a / 3), px(y + foot / 3)); if (tilt) g.rotate(tilt); if (face > 0) g.scale(-1, 1); g.drawImage(c, px(-14 * z), px(-TALL * z), px(28 * z), px(TALL * z)); g.restore(); if (!tilt) brolly(a, Math.max(35.6, foot - 62 * z - 6), 30 * z); };   // never up on the window's crossbar
   // an umbrella: canopy from top down 6 rows, r wide each way; flip turns it inside out
+  let held = 0; const brolly = (a, top, r) => { if (!passer.umbs || chance(held++, passer.umbs) < .2) return; const [c1, c2] = [["#E8434F", "#FFC0C8"], ["#5F9BE0", "#BFE0FF"], ["#FFD35A", "#FFF3C4"], ["#7CC47D", "#D4F2C8"], ["#B98CF0", "#E8D8FF"]][Math.floor(chance(held, passer.umbs + 1) * 5)]; umb(a, top, night ? mix(c1, "#101536", .45) : c1, night ? mix(c2, "#101536", .45) : c2, 0, Math.max(6, r)); };   // in the rain, 4 in 5 of them hold an umbrella
   const umb = (a, top, c1, c2, flip = 0, r = 11) => { const up = flip > .5; for (let j = 0; j < 6; j++) { const w = r * Math.sqrt(1 - ((5 - j) / 6.2) ** 2), v = up ? top + 5 - j : top + j; for (let i = 0; i < 4; i++) box(i % 2 ? c2 : c1, a - w + i * w / 2, v, w / 2 + .5, 1); } if (!up) for (let i = 0; i < 4; i++) oval(i % 2 ? c2 : c1, a - r * .75 + i * r / 2, top + 6, r / 4, 1); else for (const z of [-1, 1]) box("#5A4A6A", a + z * r - .4, top - 1, .8, 2); box("#5A4A6A", a - .4, up ? top + 6 : top - 2, .8, 2); const hx = a + r * .6; box("#5A4A6A", hx - .4, top + 6, .8, 11); box("#5A4A6A", hx - .4, top + 16.4, 2.2, .8); },
     puddle = (u, v, w) => { oval(night ? "#34416E" : "#7EA6D6", u, v, w, 1.7); oval(night ? "#4A5A8A" : "#A8C8EC", u - w * .2, v - .4, w * .5, .7); const q = T * 1.3 % 1; g.globalAlpha = 1 - q; for (let i = 0; i < 10; i++) { const an = i / 10 * 6.283; box("#D6ECFF", u + w * .3 + Math.cos(an) * q * 3, v + Math.sin(an) * q * 1, .6, .6); } g.globalAlpha = 1; },
     splash = (u, v, q) => { if (q < 0 || q > .5) return; g.globalAlpha = 1 - q * 1.6; for (let i = 0; i < 8; i++) { const s2 = (i - 3.5) / 3.5; box("#CFEAFF", u + s2 * q * 18, v - (1.2 - Math.abs(s2)) * (q * 24 - q * q * 44) - 1, 1, 1.2); } g.globalAlpha = 1; },
@@ -2558,7 +2645,7 @@ function paint() {
   light(lx, horizon + 12, 40, "255,190,104", glow * .5 * dim, .38);
   const flick = heat * (.86 + .1 * Math.sin(T * 9) + .06 * Math.sin(T * 23)); light(fire.x, horizon - 4, 44, "255,128,52", flick * (.12 + .42 * dim)); light(fire.x, horizon + 12, 36, "255,140,60", flick * (.15 + .45 * dim), .36);
   const wy = winY(), wx = winX(), frameC = tone(...H2.frame), up = sky.up, w = weather;
-  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); drawPasser(wx + 1.5, wy + 1.5); g.restore();
+  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); drawPasser(wx + 1.5, wy + 1.5); if (dinner?.spook > .01) drawVortex(wx + 1.5, wy + 1.5, 23, 22, dinner.spook); g.restore();
   const raise = s.ajar ? 1 : 0; lift = T < .1 ? raise : lift + clamp(raise - lift, -dt * 2.2, dt * 2.2); const gap = 22 * .3 * lift * lift * (3 - 2 * lift);   // the lower half slides up by 30% of the window, in front of the upper half
   rect(frameC, wx + 12.4, wy, 1.2, 12); rect(frameC, wx, wy + 11.9, 26, 1.2);
   if (gap > .05) { g.globalAlpha = .16 * lift; rect("#FFFFFF", wx + 1.5, wy + 12 - gap, 23, 11.5); g.globalAlpha = 1; rect(frameC, wx, wy + 11.9 - gap, 26, 1.2); rect(frameC, wx + 1.5, wy + 23.5 - gap, 23, 1.5); rect("rgba(20,33,61,.22)", wx + 1.5, wy + 25 - gap, 23, .5); }
@@ -2607,7 +2694,7 @@ function paint() {
   const things = [
     ...dinnerThings(), ...kitchenThings(),
     ...(s.litter || []).map(q => [floorY(q[1]), () => { const k = JUNK[q[2]], [w, h] = WARES[k], y = floorY(q[1]); shade(q[0], y, w); show(k, q[0] - w / 2, y - h + .4); }]),
-    ...(owns("tv") && !dinner?.noBed ? [[tvY(), () => { const y = tvY() - (dinner?.tvUp || 0); const at = (c, a, b, w, h) => rect(c, TVX + a * TVK, y - 25 * TVK + b * TVK, w * TVK, h * TVK); shade(4, y, 18); show("tv", TVX, y - 25 * TVK, false, TVK); if (tv.on) { g.globalAlpha = .9; at(tvHue(), 12.95, 6.2, .75, 8.6); at("#FFFFFF", 13.3, 7.6, .6, 5.8); g.globalAlpha = 1; } at(tv.on ? "#7CF0A0" : "#A83A44", 11.4, 14.8, .6, .6); }]] : []),
+    ...((owns("tv") || dinner?.movie) && (!dinner?.noBed || dinner?.movie) ? [[tvY(), () => { const y = tvY() - (dinner?.tvUp || 0); const at = (c, a, b, w, h) => rect(c, TVX + a * TVK, y - 25 * TVK + b * TVK, w * TVK, h * TVK); shade(4, y, 18); show("tv", TVX, y - 25 * TVK, false, TVK); if (tv.on || dinner?.screen) { g.globalAlpha = .9; at(dinner?.screen || tvHue(), 12.95, 6.2, .75, 8.6); at("#FFFFFF", 13.3, 7.6, .6, 5.8); g.globalAlpha = 1; } at(tv.on ? "#7CF0A0" : "#A83A44", 11.4, 14.8, .6, .6); }]] : []),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
     ...(left && owns(left.key) ? [[left.y, () => { const z = STOREK[left.key], [w, h] = WARES[left.key]; shade(left.x, left.y, w * z); show(left.key, left.x - w * z / 2, left.y - h * z + .3, false, z); }]] : []),
     ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),

@@ -109,6 +109,18 @@ def test_cook(b):
     g.wait_for_function("kitchen?.fire>0", timeout=15000); check(True, "he cooks in the pan"); g.wait_for_function("kitchen&&kitchen.eaten>.3&&!kitchen.carried", timeout=20000); check(True, "and serves it to his friend, who eats")
     g.wait_for_function("!kitchen", timeout=20000); check(g.evaluate("s.v.food<3.2&&me.wear===''"), "my pet does not eat it, and the cart and the clothes are gone"); g.evaluate("me.say=null;play('happy');play('pet');play('click');0"); g.wait_for_timeout(300); g.close()
 
+def test_spill(b):
+    for study, lo, hi, name in [(5, 1, 2, "a smart one"), (3, 4, 4, "an ordinary one"), (.5, 8, 8, "a slow one")]:
+        g = page(b, "2027-05-10T13:00", scale=2); g.evaluate(GOOD + f"s.v.study={study};s.v.food=2;run(eating());0"); g.wait_for_function("s.crumbs.length>0", timeout=15000); g.wait_for_timeout(400); n = g.evaluate("s.crumbs.length"); check(lo <= n <= hi, f"{name} spills {n} bits of food")
+        g.evaluate("run(eating());0"); g.wait_for_function(f"s.crumbs.length>{n}", timeout=15000); g.wait_for_timeout(1500); g.screenshot(path=os.path.join(OUT, f"spill_{study}.png")); g.close()
+
+def test_movie(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "openSheet('shop');0"); check(g.evaluate("[...$('treats').querySelectorAll('.good span')].some(e=>e.textContent==='Movie night')"), "Movie night is in the shop"); g.evaluate("$('shop').close();s.show='movie';startShow();window.__t=T;0")
+    g.wait_for_function("dinner?.t>9.8", timeout=15000); check(g.evaluate("dinner.actors.length===4&&dinner.actors.every(q=>q.quilt===1)"), "four friends come, each with a blanket"); g.wait_for_function("dinner?.t>16", timeout=15000); check(g.evaluate("dinner.buckets&&!!dinner.screen"), "popcorn for all, and the film starts")
+    g.wait_for_function("dinner?.t>55", timeout=50000); check(g.evaluate("dinner.spook>.9&&dinner.dim2>.5&&dinner.glare>.8"), "the scary part: the window goes dark, the room dims, the TV glares"); g.wait_for_function("dinner?.t>70.4", timeout=20000); check(g.evaluate("dinner.black===1"), "the lights go out")
+    g.wait_for_function("dinner?.t>75", timeout=10000); check(g.evaluate("dinner.black===0&&dinner.spook<.01&&room.style.transform===''"), "they come back, the window is normal again"); g.wait_for_function("!dinner||dinner.kind!=='movie'", timeout=30000); t = g.evaluate("T-__t")
+    check(91 < t < 96, f"about 93 seconds ({t:.1f})"); check(g.evaluate("s.litter.length") >= 8, "cups and popcorn are left on the floor"); g.close()
+
 def test_tv(b):
     g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
     check(g.evaluate(n, []) == 0 and g.evaluate(n, ["tv"]) > 40, "he watches TV only when there is one, and often"); check(not g.evaluate("together(false).includes('watch')||0") if g.evaluate("s.owned=[],1") else False, "friends watch only when there is one")

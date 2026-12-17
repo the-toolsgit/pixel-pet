@@ -54,4 +54,5 @@
 - Window events (93): rain scenes with umbrellas, more ghosts, and nothing important behind the window bars (the owner's rule, for old and new scenes).
 - Small sounds (95): the xylophone-like blips "sound like they are made for babies, very ugly". Four options; he chose D, Bloop ("beautiful").
 - Cooking for a friend (95): after the chef dinner is bought, my pet sometimes cooks for a visiting friend, who alone eats.
+- Version 96: always a little spilled food, more and wider when less smart; "he should get hungry a little faster": 45 to 39 minutes a mark (36 made a working day alone end sick). Movie night as he described it, step by step.
 

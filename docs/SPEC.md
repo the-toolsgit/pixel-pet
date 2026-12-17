@@ -71,7 +71,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 
 | Need (button) | One of 5 marks lasts, app open | While the app is closed |
 | --- | --- | --- |
-| Food (Feed) | 45 min | half speed |
+| Food (Feed) | 39 min (45 until version 96) | half speed |
 | Fun (Friend) | 5 min | x 0.025 |
 | Smarts (Study) | 3.6 min | x 0.03 |
 | Energy (Sleep) | 2.5 h | half speed |
@@ -166,3 +166,8 @@ Animal, house colors, holiday decorations (By date, Off, or one), weather (Game,
 
 **Cooking for a friend (version 95).** Once a chef dinner was bought (`s.cooks`), one of the friend scenes is `cook`: my pet brings out the chef's cart (puff), puts on the chef's clothes, chops for 3 s, cooks in the pan for 4.4 s (the last second a big flame), brings the plate down in front of his friend, who eats it in 6 s, "Yum!", then he takes it all back and the cart goes. Only the friend eats; my pet gets Fun +.1. About 22 s. `kitchen` holds the cart and the plate; `drawCart` and `plateAt` are shared with the chef dinner.
 
+**Version 96.** Spilled food: he always spills a little after eating: smart 1 or 2 bits close to the bowl, ordinary 4, slow 8 and farther around it (up to 28 kept). Food lasts 39 minutes a mark instead of 45 (a working day alone still leaves Health at 2.3, above sick).
+
+**Movie night** (shop, `SHOWS.movie`, about 93 s): the bed and a popcorn machine (`drawCorn`) swap in, the TV shows even if not owned; my pet and four friends sit on their own blankets (`drawQuilt`, the friends bring theirs rolled up), popcorn buckets for all (`drawBucket`). 15 s a funny film with five gags (laughs, one "aww"); 44 s it turns scary: the window goes black with a turning spiral, ghosts and red eyes (`drawVortex`, `d.spook`), the room dims to 60% (`d.dim2`), the TV light grows (`d.glare`), they tremble, heartbeats, whispers, creaks, thunder twice, from 60 s the house shakes (`room.style.transform`); at 70 s the lights go out (`d.black`): screams, 2 s of "..." in shock, at 73.6 s the lights come back, the window is normal, and they laugh. At 80 s they say bye and go with their blankets, leaving a cup and popcorn each on the floor (`s.litter`); Fun +2.5, Energy -.5, Clean -.4. Then he tidies up a little, as after the party.
+
+**Umbrellas in the window (version 96).** When it rains (`wet()`), in the window events that are not rain scenes already, 4 in 5 of the animals and figures hold an umbrella (`brolly`, `passer.umbs`), in five colors, darker at night. A pet's umbrella never goes higher than the crossbar of the window.
