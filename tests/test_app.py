@@ -127,6 +127,13 @@ def test_laptop(b):
     if g.evaluate("audio&&audio.state==='running'"): g.wait_for_timeout(2000); check(g.evaluate("keysI>3"), "the keys sound")
     g.evaluate("T+=200;0"); g.wait_for_function("!me.laptop", timeout=30000); check(g.evaluate("s.v.study>__s"), "then he closes it, a little smarter"); g.close()
 
+def test_paintings(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=[];0"); check(g.evaluate("['supper','mona','starry','scream','gothic'].every(k=>GOODS['p_'+k])"), "five famous paintings in the shop, each on its own")
+    g.evaluate("openSheet('shop');0"); g.locator("#for-sale .good", has_text="Mona Lisa").click(); check(g.evaluate("hung()==='p_mona'"), "the one bought goes on the wall")
+    g.evaluate("$('shop').close();s.owned.push('p_scream');s.hang='p_scream';0"); g.wait_for_timeout(300); q = g.evaluate("(()=>{const r=room.getBoundingClientRect(),[a,c,w,h]=artBox();return [r.left+(a+w/2)/W*r.width,r.top+(c+h/2)/(H+EX)*r.height]})()"); g.mouse.click(*q); check(g.evaluate("hung()==='p_mona'"), "a tap on it hangs the next one he has")
+    for k in ("supper", "starry", "gothic"): g.evaluate(f"s.owned.push('p_{k}');s.hang='p_{k}';0"); g.wait_for_timeout(200)
+    g.screenshot(path=os.path.join(OUT, "paintings.png")); g.close()
+
 def test_tv(b):
     g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
     check(g.evaluate(n, []) == 0 and g.evaluate(n, ["tv"]) > 40, "he watches TV only when there is one, and often"); check(not g.evaluate("together(false).includes('watch')||0") if g.evaluate("s.owned=[],1") else False, "friends watch only when there is one")

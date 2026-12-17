@@ -441,7 +441,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 101;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 102;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -957,7 +957,7 @@ function* gazing() {   // at the window, seen from behind
 }
 const TRAIN = { rest: .12, food: .1, clean: .1, health: .06 };   // what one of the 3 sets takes
 // The open cabinet under the window keeps the radio, the weights and the toys. carry: what he has in his mouth on the way
-const STORE = ["radio", "duck", "weights", "car"], cabX = () => Math.min(winX() + 1.75, owns("roomba") ? 41 : 99), slotAt = key => { if (key === "headphones") return [cabX() + 6, horizon - 11.9]; if (key === "phone") return [cabX() + 17.6, horizon - 11.9]; const i = STORE.indexOf(key); return [cabX() + (i % 2 ? 16.65 : 5.85), horizon - 12 + (i < 2 ? 8.6 : 16.6)]; };
+const STORE = ["radio", "duck", "weights", "car"], cabX = () => Math.min(winX() + 1.75, owns("roomba") ? 41 : 99), slotAt = key => { if (key === "headphones") return [cabX() + 6, horizon - 11.9]; if (key === "laptop") return [cabX() + 12.4, horizon - 11.9]; if (key === "phone") return [cabX() + 17.6, horizon - 11.9]; const i = STORE.indexOf(key); return [cabX() + (i % 2 ? 16.65 : 5.85), horizon - 12 + (i < 2 ? 8.6 : 16.6)]; };
 let carry = null;
 // Called away while he uses something from the cabinet: he lays it on the floor beside him (left), and as soon as he is free he brings it back himself
 let left = null;
@@ -1430,12 +1430,12 @@ function* toying(q) {   // he takes the duck or the car out of the cabinet, sque
   }
   if (s.v.fun < 4) add("fun", .1); save(); face({ eyes: "joy", mouth: "smile" }); above("heart"); yield* wait(1.6); if (wantsPoop || s.asleep) return; yield* beside(); yield* putAway(q.key);
 }
-function* laptopping() {   // he sits on his bed with the laptop on his lap and types; the keys sound like the owner's video, softly
-  yield* go(bed.x - 2, bed.y + 1); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "calm", tail: "down" }); cat.z = 2; yield* wait(.4); cat.laptop = .01; play("click");
+function* laptopping() {   // he takes the laptop from the top of the cabinet, sits on his bed with it on his lap and types; the keys sound like the owner's video, softly
+  yield* fetchIt("laptop"); yield* go(bed.x - 2, bed.y + 1); carry = null; cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "calm", tail: "down" }); cat.z = 2; yield* wait(.4); cat.laptop = .01; play("click");
   yield* wait(.6, t => { cat.laptop = Math.min(1, t / .6); }); cat.laptop = 1; cat.eyes = "down"; cat.light = true; const end = T + rnd(40, 70);
   while (T < end && !wantsPoop && !s.asleep) { const burst = rnd(3, 9); cat.typing = true; yield* wait(burst, t => { cat.lean = Math.sin(t * 19) * .012; typingSound(); }); cat.typing = false; cat.lean = 0;
     if (Math.random() < .35) { cat.eyes = pick(["open", "shut", "joy"]); if (Math.random() < .4) tell(cat, pick(["bulb", "heart", "star", "note"]), 2); } yield* wait(rnd(1.2, 3.5)); cat.eyes = "down"; }
-  yield* wait(.5, t => { cat.laptop = 1 - Math.min(1, t / .5); }); cat.laptop = 0; play("click"); cat.light = false; cat.z = 0; add("study", .12); add("fun", .1); save(); face({ eyes: "joy", mouth: "smile", tail: "up" }); yield* wait(1.5);
+  yield* wait(.5, t => { cat.laptop = 1 - Math.min(1, t / .5); }); cat.laptop = 0; play("click"); cat.light = false; cat.z = 0; add("study", .12); add("fun", .1); save(); face({ eyes: "joy", mouth: "smile", tail: "up" }); yield* wait(1.2); cat.z = 0; yield* putAway("laptop");
 }
 function* reading() {   // a smart animal puts on his reading glasses and sits down with a book, by the fire if it burns
   const [x, y] = fireOn() && Math.random() < .6 ? [fire.x + 20, floorY(.12)] : [W / 2 + rnd(-9, 5), floorY(rnd(.5, .8))];
@@ -1794,7 +1794,7 @@ function showShop() {
       const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement("button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
       card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; end.type = "button"; if (mine) end.className = "give"; end.setAttribute("aria-label", (mine ? "Put back " : "Get ") + q.name);
       card.addEventListener("click", () => {   // while the app is in development everything is free, and a thing can be put back
-        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (k === "tv") tv.on = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) { s.owned = [...(s.owned || []), k]; if (k === "tv" && !ball.carried && ball.x < 22) Object.assign(ball, { x: 20, y: floorY(.95), z: 0, vx: 0, vy: 0 }); }
+        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (k === "tv") tv.on = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) { s.owned = [...(s.owned || []), k]; if (ARTS.includes(k)) s.hang = k; if (k === "tv" && !ball.carried && ball.x < 22) Object.assign(ball, { x: 20, y: floorY(.95), z: 0, vx: 0, vy: 0 }); }
         save(); showShop(); play(mine ? "click" : "happy"); });
       card.append(c, name, end); return card;
     }));
@@ -1866,7 +1866,7 @@ const winY = () => Math.max(horizon - 40, 27);
 const lampOn = dark => outNow() ? !!s.school.lamp : s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 let hold = null, pull = null, lift = 0;   // pull: a finger on the window. lift: how far the window is open, 0 to 1
 const at = e => {
-  if (turn) { const [x, y] = turn < 0 ? [innerHeight - e.clientY, e.clientX] : [e.clientY, innerWidth - e.clientX]; return [x / room.clientWidth * W, y / room.clientHeight * H]; }
+  if (turn) { const [x, y] = turn < 0 ? [innerHeight - e.clientY, e.clientX] : [e.clientY, innerWidth - e.clientX]; return [x / room.clientWidth * W, y / room.clientHeight * (H + EX)]; }
   const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * (H + EX)];
 };
 room.addEventListener("pointerdown", e => {
@@ -1897,6 +1897,7 @@ room.addEventListener("pointerdown", e => {
   if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24 - rise()) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .02); run(petted()); } save(); return; }
   if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); if (outNow()) s.school.lamp = !lampOn(dark); else s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
+  { const ab = artBox(), mine = ARTS.filter(owns); if (ab && mine.length > 1 && x > ab[0] && x < ab[0] + ab[2] && y > ab[1] && y < ab[1] + ab[3]) { s.hang = mine[(mine.indexOf(ab[4]) + 1) % mine.length]; save(); play("click"); for (let i = 0; i < 6; i++) bit("star", ab[0] + rnd(0, ab[2]), ab[1] + rnd(0, ab[3]), { vy: -6, life: .8 }); return; } }   // a tap on the painting hangs the next one he owns
   if (festive(Date.now()) && Math.abs(x - tree.x) < 6 && y > tree.y - 13 && y < tree.y + 1) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (x > winX() - 1 && x < winX() + 28 && y > winY() - 1 && y < winY() + 28) { pull = [x, y]; return; }   // a swipe or a tap: the finger decides
   if (!s.asleep && Math.abs(x - fire.x - 10) < 5 && y > horizon - 39 && y <= horizon - 26) { if (outNow()) s.school.candle = !candleOn(); else s.candle = { on: !candleOn(), dark: isDark(Date.now()) }; play("click"); save(); return; }
@@ -1928,6 +1929,77 @@ room.addEventListener("pointerup", letGo); room.addEventListener("pointercancel"
 
 /* ---------- Draw ---------- */
 const px = v => Math.round(v * unit), rect = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y)); };
+// Famous paintings with the pets, each sold on its own in the shop (version 102), for the wall over the fireplace: few, bold shapes, so each is clear at a glance. Baked once (day and night) in fine pixels
+const PAINT = {
+  supper: { w: 34, h: 15, name: "The last supper" }, mona: { w: 15, h: 19, name: "Mona Lisa" }, starry: { w: 24, h: 16, name: "The starry night" },
+  scream: { w: 15, h: 19, name: "The scream" }, gothic: { w: 15, h: 19, name: "American gothic" },
+};
+function painting(key, night) {
+  return fitted("paint" + key + night + as(me, kindOf), () => {
+    const P = PAINT[key], W2 = P.w * DK, H2 = P.h * DK, c = document.createElement("canvas"); c.width = W2; c.height = H2; const x = c.getContext("2d");
+    const dot = (col, i, j, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(Math.round(i), Math.round(j), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+    const field = f => { for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) { const q = f(i, j); if (q) dot(q, i, j); } };
+    const blob = (col, cx, cy, rx, ry) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) if (((i + .5 - cx) / rx) ** 2 + ((j + .5 - cy) / ry) ** 2 <= 1) dot(col, i, j); };
+    // a pet's head, simple: outline, face, ears of its kind, a light muzzle, two eyes, a nose. look: where the eyes look
+    const head = (kind, cx, cy, r, o = {}) => {
+      const C = { ...COLORS, ...PETS[kind].colors }, K = C.K, O = C.O, L = C.W || "#FFF6E8", out = (fill, a, b, rx, ry) => { blob(K, a, b, rx + 1, ry + 1); blob(fill, a, b, rx, ry); }, look = o.look || 0;
+      if (kind === "bunny") for (const z of [-1, 1]) { out(O, cx + z * r * .42, cy - r * 1.25, r * .28, r * .75); blob(C.P || "#FFB7CB", cx + z * r * .42, cy - r * 1.2, r * .12, r * .5); }
+      if (kind === "cat") for (const z of [-1, 1]) for (let j = 0; j < r * .9; j++) { const w = (r * .9 - j) * .55; dot(K, cx + z * r * .62 - w - 1, cy - r * .55 - j, w * 2 + 2, 1); if (w > 1) dot(j < r * .5 ? "#F4A6B4" : O, cx + z * r * .62 - w + .5, cy - r * .55 - j, w * 2 - 1, 1); }
+      if (kind === "bear") for (const z of [-1, 1]) { out(O, cx + z * r * .72, cy - r * .72, r * .32, r * .32); blob(C.D, cx + z * r * .72, cy - r * .72, r * .15, r * .15); }
+      if (kind === "dog") for (const z of [-1, 1]) out(C.D, cx + z * r * .92, cy - r * .05, r * .3, r * .62);
+      if (kind === "cow") for (const z of [-1, 1]) { out(C.n || "#E8D2A4", cx + z * r * .5, cy - r * .95, r * .14, r * .3); out(O, cx + z * r * 1.05, cy - r * .3, r * .35, r * .2); }
+      if (kind === "horse") for (const z of [-1, 1]) out(O, cx + z * r * .45, cy - r * 1.05, r * .2, r * .38);
+      const ry = kind === "horse" ? r * 1.18 : r * .9; out(O, cx, cy, r, ry);
+      if (kind === "horse") blob(C.h || "#F6DC98", cx - r * .1, cy - r * .85, r * .5, r * .3);
+      if (kind === "cow") blob(C.D, cx + r * .4, cy - r * .35, r * .35, r * .3);
+      if (kind === "cat") for (let k = -1; k <= 1; k++) dot("#C9763A", cx + k * r * .25 - .5, cy - r * .85, 1, r * .3);
+      if (kind !== "cat" && kind !== "bunny") blob(kind === "cow" ? C.m : L, cx + look * .3, cy + r * .45, r * .52, r * .36);
+      const e = Math.max(1, Math.round(r * .16)), ex = r * .4, ey = cy - r * .08; for (const z of [-1, 1]) { dot(K, cx + z * ex - e / 2 + look, ey - e / 2, e, e * 1.3); if (r > 6) dot("#FFFFFF", cx + z * ex - e / 2 + look, ey - e / 2, 1, 1); }
+      dot(K, cx - e / 2 + look * .8, cy + r * .3, Math.max(1, e), Math.max(1, e * .7));
+      if (o.mouth === "O") blob(K, cx + look * .5, cy + r * .62, r * .2, r * .26); else dot(K, cx - r * .18 + look * .5, cy + r * .58, r * .36, 1);
+      if (r > 5) for (const z of [-1, 1]) dot(C.C || "#FFB0B8", cx + z * r * .62 - 1, cy + r * .22, 2, 1);
+    };
+    if (key === "supper") {   // a long room, the bright window in the middle, seven pets behind a white table; my pet in the middle in red and blue
+      const mid = W2 / 2; field((i, j) => { if (j < 10) return "#5A4430"; const u = Math.abs(i - mid); if (u > 38) return "#7A6248"; if (u < 7 && j < 26) return "#EAF4F8"; if (u > 18 && u < 24 && j > 13 && j < 24) return "#B8D2E0"; return "#CDB890"; });
+      const kinds = ["dog", "bunny", "horse", "cow", "bear", "cat"].filter(k => k !== as(me, kindOf)), robes = ["#B84A3A", "#3E6A9A", "#6A8A4A", "#C0392B", "#7A4A8A", "#C98A3A", "#3E7A7A"];
+      [-3, -2, -1, 0, 1, 2, 3].forEach((s2, n) => { const cx = mid + s2 * 12.5, k = s2 ? kinds[(n > 3 ? n - 1 : n) % kinds.length] : as(me, kindOf), r = s2 ? 4 : 4.6; blob(robes[n], cx, 30, 5.5, 5); if (!s2) blob("#2E5FA8", cx + 3, 30, 2.6, 5); head(k, cx, 22 - (s2 ? 0 : 1), r, { look: s2 < 0 ? .6 : s2 > 0 ? -.6 : 0 }); });
+      field((i, j) => j >= 29 && j < 35 && i > 6 && i < W2 - 7 ? (j === 29 ? "#FFFFFF" : "#EEEADF") : j >= 35 && j < 37 && i > 6 && i < W2 - 7 ? "#B8B09A" : null);
+    } else if (key === "mona") {   // the hazy land, the dark dress, folded paws, a quiet smile
+      field((i, j) => j < 22 ? "#C3CCA8" : j < 34 ? (Math.abs(i - 12 - Math.sin(j / 3) * 3) < 1.2 ? "#D2B276" : "#8E9A6A") : "#6E6E46");
+      field((i, j) => { const u = Math.abs(i - W2 / 2); return j > 32 && u < 7 + (j - 32) * .7 ? "#3A3422" : null; });
+      blob("#2A2418", W2 / 2, 24, 10.5, 9.5); field((i, j) => { const u = Math.abs(i - W2 / 2); return j > 22 && j < 40 && u > 6 && u < 11 + (j - 22) * .12 ? "#2A2418" : null; });   // long dark hair, parted in the middle, down to the shoulders
+      head("cat", W2 / 2, 27, 7, {}); blob("#2A2418", W2 / 2, 19.5, 7.6, 3.2); dot("#3E3424", W2 / 2 - .5, 17, 1, 4);   // the hair over the top of the head and the parting
+      for (const z of [-1, 1]) field((i, j) => j > 21 && j < 31 && Math.abs(i - W2 / 2 - z * 7.4) < 1.3 ? "#2A2418" : null);
+      blob("#F2A65A", W2 / 2 - 3, 46, 3.2, 1.8); blob("#F2A65A", W2 / 2 + 3, 47, 3.2, 1.8);
+    } else if (key === "starry") {   // the swirling sky, stars, the moon, a dark cypress, the village, a bear on the hill
+      field((i, j) => { if (j > H2 * .68) return (i * 7) % 13 < 4 && j > H2 * .74 && j < H2 * .8 ? ((i % 3) ? "#FFD84A" : "#2A3A6A") : "#1E2A5A"; const sw = Math.abs(Math.sin(i / 7 + Math.sin(j / 5) * 1.5 + j / 10)); return sw < .15 ? "#A8D0EC" : sw < .35 ? "#4A78C0" : "#26468E"; });
+      for (const [a, b, r] of [[16, 9, 3.4], [33, 7, 2.6], [47, 13, 2.6], [26, 19, 2], [57, 21, 2.2]]) { blob("#8FB8D8", a, b, r + 1.6, r + 1.6); blob("#F2D23A", a, b, r, r); blob("#FFF6B0", a, b, r * .45, r * .45); }
+      blob("#F6C23A", W2 - 10, 10, 5, 5); blob("#26468E", W2 - 8, 9, 4, 4);
+      field((i, j) => { const top = 3 + Math.abs(i - 9) * 3.4; return i > 4 && i < 15 && j > top ? "#1E2A14" : null; });
+      head("bear", W2 * .72, H2 - 9, 4, {});
+    } else if (key === "scream") {   // a red sky in waves, the blue fjord, the bridge, a bunny screaming with her paws on her cheeks
+      field((i, j) => { if (j < 24) return ["#E8502A", "#F08A3A", "#F6B84A", "#E0602A"][Math.floor((j + Math.sin(i / 6) * 3) / 4) & 3]; const r2 = j - (24 + i * .55); if (i < 36 && r2 > -2 && r2 < 1) return "#6A3A22"; if (i < 36 && r2 >= 1) return "#B87A4A"; return (Math.floor(j / 3) + Math.floor(i / 9)) % 2 ? "#2A4A8A" : "#1E3A6A"; });
+      dot("#1A1A2A", 9, 22, 2, 6); dot("#1A1A2A", 13, 24, 2, 6);
+      field((i, j) => { const u = Math.abs(i - W2 / 2 - 2); return j > 40 && u < 5 + (j - 40) * .3 ? "#3A2E3A" : null; });
+      head("bunny", W2 / 2 + 2, 33, 7, { mouth: "O" }); for (const z of [-1, 1]) { blob("#5B4A66", W2 / 2 + 2 + z * 8, 35, 2.6, 4); blob("#E8E2EE", W2 / 2 + 2 + z * 8, 35, 1.8, 3.2); }
+    } else if (key === "gothic") {   // a white farmhouse with its pointed window, a bear with round glasses and a pitchfork, a cow at his side
+      field((i, j) => { if (j < 16) return "#BFD6E6"; const u = Math.abs(i - W2 / 2); if (j < 30 && u < 9 + 0) { const roof = 16 + u * .9; if (j < roof) return "#BFD6E6"; if (j < roof + 1.2) return "#6A4A3A"; if (u < 2.6 && j > 20 && j < 29 && j > 20 + u * 1.3) return "#3A3A48"; return "#F2EEE2"; } if (i > W2 - 12 && j < 32) return j < 20 ? "#BFD6E6" : "#A8403A"; return j < 32 ? "#6E8A4A" : "#5A6E3E"; });
+      field((i, j) => { const a2 = Math.abs(i - (W2 / 2 + 9)); return j > 36 && a2 < 9 + (j - 36) * .3 ? (a2 < 1.5 && j < 42 ? "#F2EEE2" : "#2A2A34") : null; });   // his dark jacket, white collar
+      field((i, j) => { const a2 = Math.abs(i - (W2 / 2 - 8)); return j > 37 && a2 < 8 + (j - 37) * .3 ? (a2 < 2.2 && j < 40 ? "#F2EEE2" : "#5A3A2A") : null; });   // her dark dress, white collar
+      head("cow", W2 / 2 - 6.5, 30, 5.6, { look: 1.2 }); head("bear", W2 / 2 + 9, 29, 6.5, {});
+      for (const z of [-1, 1]) { blob("#3A2A1E", W2 / 2 + 9 + z * 2.6, 28.6, 1.9, 1.9); blob("#FFFFFF", W2 / 2 + 9 + z * 2.6, 28.6, 1.1, 1.1); } dot("#3A2A1E", W2 / 2 + 8.6, 28.2, 1, 1);   // round glasses
+      dot("#8A6A3A", W2 / 2 + 3, 38, 1, H2 - 38); dot("#8A6A3A", W2 / 2, 38, 1, 4); dot("#8A6A3A", W2 / 2 + 6, 38, 1, 4); dot("#8A6A3A", W2 / 2, 41, 7, 1); for (const k of [0, 3, 6]) dot("#B9C0CC", W2 / 2 + k, 33, 1, 5);   // the pitchfork
+    }
+    // the gold frame
+    field((i, j) => { const e = Math.min(i, j, W2 - 1 - i, H2 - 1 - j) / DK; if (e < FP) return "#7A4A1E"; if (e < 1.7) return e > 1.35 ? "#8A5A26" : e < .7 ? "#FFE39A" : (i + j) % 4 ? "#EDBB55" : "#C98F35"; if (e < 2.05) return "#FFF6E2"; return null; });
+    if (night) { x.globalCompositeOperation = "source-atop"; x.globalAlpha = .28; x.fillStyle = "#1E1440"; x.fillRect(0, 0, W2, H2); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
+    c.aw = P.w; c.ah = P.h; return c;
+  });
+}
+for (const k of Object.keys(PAINT)) GOODS["p_" + k] = { name: PAINT[k].name, pic: () => painting(k, 0) };   // in the shop, each on its own
+const ARTS = ["art", ...Object.keys(PAINT).map(k => "p_" + k)];   // the sunset and the five famous ones
+const hung = () => { const mine = ARTS.filter(owns); return mine.includes(s.hang) ? s.hang : mine[mine.length - 1] || ""; };   // the one on the wall: the one picked by a tap, else the last bought
+const artBox = () => { const k = hung(), ay = Math.max(horizon - 52, 24), P = k === "art" ? { w: 23, h: 16 } : PAINT[k.slice(2)]; return k ? [fire.x - P.w / 2, ay + 16 - P.h, P.w, P.h, k] : null; };
 const draw = (c, x, y, k = 1, flip) => { const w = px((c.aw || c.width) * k), h = px((c.ah || c.height) * k); g.save(); g.translate(px(x), px(y)); if (flip) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(c, 0, 0, w, h); g.restore(); };
 const disc = (c, x, y, r, f = 1) => { for (let j = -Math.ceil(r * f * DK); j <= r * f * DK; j++) { const q = 1 - ((j + .5) * FP / r / f) ** 2; if (q > 0) { const a = Math.sqrt(q) * r; rect(c, x - a, y + j * FP, 2 * a, FP); } } };   // a round thing in small pixels
 const PLANT = sprite(["..GG..", "..GG..", "JJGGJJ", "JJGGJJ", "JJGGJJ", ".TTTT.", ".TTTT.", ".TTTT."], { G: "#4FA557", J: "#3B8A3F", T: "#C0563F" }), SOCK = sprite(["SSSS..", "SSSS..", "XXXX..", "XXXX..", "XXXXXS", "XXXXXS", ".XXXXS"], { S: "#FFFFFF", X: "#D93A4A" });
@@ -2097,7 +2169,7 @@ function drawBreeze() {
   g.globalAlpha = 1;
 }
 /* ---------- Things from the shop ---------- */
-const inStore = k => owns(k) && left?.key !== k && !(k === "weights" ? carry === k || (me.arms && !me.light) : TOYS.find(q => q.key === k)?.out), onTop = k => owns(k) && left?.key !== k && carry !== k && !(k === "phone" ? me.phone : me.headset), STOREK = { headphones: .5, phone: .9, radio: .62, weights: .62, duck: TOYK, car: TOYK };   // and how big each is there
+const inStore = k => owns(k) && left?.key !== k && !(k === "weights" ? carry === k || (me.arms && !me.light) : TOYS.find(q => q.key === k)?.out), onTop = k => owns(k) && left?.key !== k && carry !== k && !(k === "phone" ? me.phone : me.headset), STOREK = { headphones: .38, phone: 13 / 14, radio: .62, weights: .62, duck: TOYK, car: TOYK, laptop: .55 };   // and how big each is there
 // Each is drawn in small pixels, for the day and for the night: [width, height, paint(all, c, home)]. all(f) asks f(x, y) for the color of every small pixel, c() gives a color its tone for the hour
 // A book with a round spine: light on the left, dark on the right, a title and two gold lines. kind 0 to 2: how it is decorated. lean: it leans to the left
 const spine = (dot, c, x, y, w, h, k, kind = 0, lean = 0) => {
@@ -2162,8 +2234,10 @@ const WARES = {
   broom: [7, 22, (dot, all, c) => { dot(c("#6B4130"), 2.6, 0, 1.8, 15); dot(c("#B9814F"), 2.6, 0, 1, 15); dot(c("#D9A06F"), 2.6, 0, FP, 15); dot(c("#A82E3E"), 1.3, 14.6, 4.4, 1.6); dot(c("#E0525F"), 1.3, 14.6, 4.4, .67); all((x, y) => { if (y < 16.2) return null; const w = 2.5 + (y - 16.2) * .17; if (Math.abs(x - 3.5) > w || y > 21.7 - grain(Math.floor(x * 3), 7) * .9) return null; return Math.floor(x * 3) % 3 === 0 ? "#C28A2A" : x < 3 ? "#F6D06A" : "#E6B03C"; }, c); }],
   headphones: [22, 13, (dot, all, c) => all((x, y) => {   // a soft band, and a round cup on each side
     const a = Math.abs(x - 11), q = Math.hypot((x - 11) / 9.5, (y - 9) / 8.4), cup = Math.hypot(Math.max(0, Math.abs(a - 9.1) - .5) / 1.4, Math.max(0, Math.abs(y - 9.3) - 1.6) / 1.6); if (cup < 1) return cup > .8 ? "#8E2F4A" : a < 8.6 ? "#FFF1E4" : y < 8 ? "#FF9DAE" : y > 10.6 ? "#C9506C" : "#E8708A"; if (y < 9 && q < 1 && q > .86) return q > .965 ? "#26304A" : q > .92 ? "#6C7BA6" : "#3F4C74"; return null; }, c)],
-  phone: [4.67, 8, (dot, all, c) => all((x, y) => { const e = Math.min(x, 4.67 - x), f = Math.min(y, 8 - y); if (e < .34 && f < .34) return null; if (e < .34 || f < .34) return "#26304A"; if (f < .9) return Math.abs(x - 2.33) < .5 && y > 4 ? "#7F8BA0" : "#3F4C74"; return y < 3 ? "#8FD0FF" : y < 4.3 ? "#B9A6F0" : y < 5.6 ? "#F3A6C4" : "#FFD08A"; }, c)],
-  phoneBack: [4.67, 8, (dot, all, c) => all((x, y) => { const e = Math.min(x, 4.67 - x), f = Math.min(y, 8 - y); if (e < .34 && f < .34) return null; if (e < .34 || f < .34) return "#B8506E"; const z = Math.hypot(x - 1.5, y - 1.7); return z < .4 ? "#BFE6FA" : z < .85 ? "#26304A" : x < 1 ? "#FFC3D0" : "#F08FA6"; }, c)],
+  phone: [4.67, 8, (dot, all, c) => all((x, y) => { const e = Math.min(x, 4.67 - x), f = Math.min(y, 8 - y); if (e < .34 && f < .34) return null; if (e < .34 || f < .34) return "#141418"; if (f < .9) return Math.abs(x - 2.33) < .5 && y > 4 ? "#7F8BA0" : "#24242C"; return y < 3 ? "#8FD0FF" : y < 4.3 ? "#B9A6F0" : y < 5.6 ? "#F3A6C4" : "#FFD08A"; }, c)],
+  phoneBack: [4.67, 8, (dot, all, c) => all((x, y) => {   // black, with the camera and a banana, like the laptop
+    const e = Math.min(x, 4.67 - x), f = Math.min(y, 8 - y); if (e < .34 && f < .34) return null; if (e < .34 || f < .34) return "#0E0E12"; const z = Math.hypot(x - 1.3, y - 1.4); if (z < .4) return "#9AA0B0"; if (z < .8) return "#2A2A33";
+    const r = Math.hypot(x - 2.33, y - 3.7); if (r > .85 && r < 1.45 && y > 3.95) return "#FFD94A"; if (r >= 1.45 && r < 1.75 && y > 3.6 && y < 4.1 && Math.abs(x - 2.33) > 1.2) return "#7A5A2A"; return x < .8 ? "#2A2A34" : "#1C1C24"; }, c)],
   blanket: [15, 10, (dot, all, c) => all((x, y) => {   // folded: three soft layers
     const k = Math.floor((y - .4) / 3.1); if (y < .4 || k > 2) return null; const v = (y - .4) % 3.1, in2 = k === 0 ? .7 : k === 1 ? .2 : .5, end = Math.min(x - in2, 15 - in2 - x); if (end < 0 || (end < .67 && (v < .5 || v > 2.6))) return null; if (v > 2.7) return "#B98A92"; const s2 = (x + k * 1.3) % 5.1, base = s2 < 1.7 ? "#FFF6E8" : s2 < 3.4 ? "#EF9AAB" : "#F3C777"; return v < .7 ? mix(base, "#FFFFFF", .4) : v > 2.2 ? mix(base, "#7A4A6A", .22) : base; }, c)],
   cover: [28, 14, (dot, all, c) => all((x, y) => {   // over him in bed: flat under his chin, round over his body
@@ -2692,7 +2766,7 @@ function paint() {
   if (gap > .05) { g.globalAlpha = .16 * lift; rect("#FFFFFF", wx + 1.5, wy + 12 - gap, 23, 11.5); g.globalAlpha = 1; rect(frameC, wx, wy + 11.9 - gap, 26, 1.2); rect(frameC, wx + 1.5, wy + 23.5 - gap, 23, 1.5); rect("rgba(20,33,61,.22)", wx + 1.5, wy + 25 - gap, 23, .5); }
   rect(frameC, wx + 12.4, wy + 12 - gap, 1.2, 12.5); rect(tone(...H2.sill), wx - 1.5, wy + 25, 29, 2);
   if (w.snow > .02) { g.globalAlpha = clamp(w.snow * 2.5, 0, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); g.globalAlpha = 1; }
-  if (owns("curtains")) drawCurtains(wx, wy); if (owns("books")) show(book || tale ? "shelfOut" : "shelf", wx + 28.4, wy + 2); if (owns("art")) { const ay = Math.max(horizon - 52, 24); g.globalAlpha = .18; rect("#2A1030", fire.x - 11, ay + .8, 23, 16); g.globalAlpha = 1; show("art", fire.x - 11.5, ay); }
+  if (owns("curtains")) drawCurtains(wx, wy); if (owns("books")) show(book || tale ? "shelfOut" : "shelf", wx + 28.4, wy + 2); const ab = artBox(); if (ab) { const [x0, y0, w0, h0, k] = ab; g.globalAlpha = .18; rect("#2A1030", x0 + .5, y0 + .8, w0, h0); g.globalAlpha = 1; if (k === "art") show("art", x0, y0); else { draw(painting(k.slice(2), 0), x0, y0); if (dim > .01) { g.globalAlpha = dim; draw(painting(k.slice(2), 1), x0, y0); g.globalAlpha = 1; } } }
   passerLight(wx, wy);
   if (bolt > .02) light(wx + 13, wy + 14, 46, "205,218,255", bolt * .5);
   if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
@@ -2722,7 +2796,8 @@ function paint() {
   light(lx, ly + 2, 13, "255,214,140", glow * .55); }
   if (owns("broom") && !me.broom) { const [a, b] = broomAt(); g.save(); g.translate(px(a), px(b)); g.rotate(-.09); show("broom", -3.5, -22); g.restore(); }
   if (STORE.some(owns) || TOPS.some(owns)) {   // the cabinet under the window, and what is in it
-    const x = cabX(), y = horizon - 12; shade(x + 11.2, y + 18, 24); show("cabinet", x, y); for (const k of TOPS) if (onTop(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k); if (k === "phone") { rect(mix("#E6D3AE", "#6E5A78", dim * .6), a - 2, b - .8, 4, .9); light(a, b - 4, 5, "190,200,255", .35 * dim); } show(k, a - w * z / 2, b - h * z - (k === "phone" ? .5 : 0), false, z); } for (const k of STORE) if (inStore(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k), on = k === "radio" && playing(), hop = on ? Math.abs(Math.sin(T * Math.PI / BEAT)) * .35 : 0; show(k, a - w * z / 2, b - h * z - hop + (k === "radio" ? 0 : .2), false, z);
+    const x = cabX(), y = horizon - 12; shade(x + 11.2, y + 18, 24); show("cabinet", x, y); if (owns("laptop") && !me.laptop && carry !== "laptop" && left?.key !== "laptop") { const [a, b] = slotAt("laptop"), n = q => mix(q, "#2A2050", dim * .35); rect(n("#6E7690"), a - 4.8, b - .7, 9.6, .7); rect(n("#B4BCD4"), a - 4.6, b - 1.9, 9.2, 1.2); rect(n("#D7DCE8"), a - 4.6, b - 1.9, 9.2, .35); rect(n("#FFD94A"), a - .8, b - 1.55, .5, .45); rect(n("#FFD94A"), a - .3, b - 1.25, 1, .4); rect(n("#FFD94A"), a + .7, b - 1.55, .4, .4); }   // the laptop, closed, lying on top of the cabinet
+    for (const k of TOPS) if (onTop(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k); if (k === "phone") rect(mix("#E6D3AE", "#6E5A78", dim * .6), a - 2, b - .8, 4, .9); show(k === "phone" ? "phoneBack" : k, a - w * z / 2, b - h * z - (k === "phone" ? .5 : 0), false, z); } for (const k of STORE) if (inStore(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k), on = k === "radio" && playing(), hop = on ? Math.abs(Math.sin(T * Math.PI / BEAT)) * .35 : 0; show(k, a - w * z / 2, b - h * z - hop + (k === "radio" ? 0 : .2), false, z);
       if (on) { light(a + 2, b - 4, 6, "255,220,140", .55); if (Math.random() < dt * 1.2) bit(pick(["note", "noteN"]), a + rnd(-2, 3), b - 9, { vx: rnd(-3, 3), vy: rnd(-8, -5), life: 1.8 }); } }
   }
   // rug and bed
