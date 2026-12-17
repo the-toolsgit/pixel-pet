@@ -1,6 +1,6 @@
 // Works offline. The newest version is taken from the network when there is one.
 // Raise this number and VERSION in index.html with each release: that is how phones notice it
-const CACHE = "pixel-pet-103";
+const CACHE = "pixel-pet-104";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
