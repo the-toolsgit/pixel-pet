@@ -103,6 +103,15 @@ def test_dinner(b):
     g.wait_for_function("dinner&&!dinner.chef", timeout=60000); t = g.evaluate("T-__t"); check(38 < t < 41.5, f"it takes 40 seconds ({t:.1f})"); check(g.evaluate("s.v.food>4.8&&!dinner.noBed&&!me.wear&&!s.chef"), "he is full, the bed is back, the tuxedo is off")
     g.wait_for_function("me.pose==='belly'", timeout=10000); a = g.evaluate("T"); g.wait_for_function("me.pose!=='belly'", timeout=40000); t = g.evaluate("T") - a; check(19 < t < 22, f"belly up for 20 seconds ({t:.1f})"); g.wait_for_timeout(300); check(g.evaluate("!dinner"), "then life goes on"); g.close()
 
+def test_tv(b):
+    g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
+    check(g.evaluate(n, []) == 0 and g.evaluate(n, ["tv"]) > 40, "he watches TV only when there is one, and often"); check(not g.evaluate("together(false).includes('watch')||0") if g.evaluate("s.owned=[],1") else False, "friends watch only when there is one")
+    g.evaluate(GOOD + "s.owned=['tv'];run((function*(){cat.x=50;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+6/W*r.width,r.top+(tvY()-13)/H*r.height]})()")
+    g.mouse.click(*q); check(g.evaluate("tv.on"), "a tap switches it on"); g.wait_for_function("me.aside&&Math.abs(me.x-30)<1", timeout=20000); check(True, "he comes, sits in front of it and looks at it"); shot(g, [])
+    g.evaluate("act.feed();0"); g.wait_for_timeout(200); check(g.evaluate("!me.aside&&tv.on"), "a button calls him away"); g.evaluate(GOOD + "run((function*(){})());0"); g.wait_for_function("me.aside", timeout=40000); check(True, "he goes back while it is on")
+    g.mouse.click(*q); check(not g.evaluate("tv.on"), "a tap switches it off"); check(done(g, "watching()", 120), "watching ends by itself"); check(not g.evaluate("tv.on"), "and he switches it off"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['tv'];for(const k in SCENES)if(k!=='watch')SCENES[k]=SCENES.watch;act.friend();0"); g.wait_for_function("tv.on&&pal&&pal.aside&&me.aside", timeout=60000); check(True, "a friend watches with him"); g.close()
+
 def test_cabinet(b):
     g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
     g.evaluate(GOOD + "s.owned=['radio','duck','car','weights','headphones','phone'];" + hold + "0"); g.wait_for_timeout(300); tap = lambda k: (g.mouse.click(*g.evaluate(spot, k)), g.wait_for_timeout(200))

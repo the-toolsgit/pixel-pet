@@ -281,6 +281,11 @@ const growUp = () => { const d = dayNo(); AGE = d >= MATUREAT ? 2 : d >= YOUNGAT
 const BODIES = [null, ["...KOOOWW", "..KOOOWWW", "..KOOOWWW", "..KOOOWWW", "..KOOOOWW", ".KOOOOOOW", ".KOOKOOOK", "KOODKOOOK", "KOOOKfffK", ".KKKKKKKK"], ["...KOOOOWW", "..KOOOWWWW", ".KOOOOWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOOWWWW", ".KOOOOOWWW", "KOOOOOOOWW", "KOOOKOOOOK", "KOODKOOOOK", "KOOOKffffK", ".KKKKKKKKK"]];
 const UPRIGHT = [null, ["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"], ["..KOOOOOWW", ".KOOOOWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOOWWWW", ".KOOOOWWWW", "..KOOOOWWW", "...KKOOOOO"]];
 const BIGTAIL = { cat: [18, 5, [".KKKK.", "KOOOOK", "KDDOOK", ".KKDDK", "..KOOK", "..KDDK", ".KOOOK", ".KDDOK", "KOOOK.", "OOOK.."]], dog: [19, 8, ["...KKK.", "..KOOOK", ".KOOWOK", ".KOOOWK", "KOOOOK.", "KOOOK..", "OOOK...", "OKK...."]], horse: [19, 7, ["KKKK...", "hhhhK..", "KhhhhK.", ".KhhhhK", "..KhhhK", "..KhhhK", ".KhhhhK", ".KhhhK.", "KhhhhK.", "KhhhK..", ".KKK..."]], bear: [20, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], bunny: [20, 13, [".KKK.", "KWWWK", "WWWWK", "WWWWK", "KKKK."]], cow: [20, 9, ["KKK..", "..KK.", "...K.", "...K.", "..KDK", ".KDDK", ".KDDK", "..KK."]] };
+// He looks to the left: eyes, nose and mouth move over, and the far cheek gets wider
+function turnFace(c, kind, F, by) {
+  const x = c.getContext("2d"), k = c.width / 28, a = F.x + (kind === "dog" ? 4 : kind === "horse" && AGE === 2 ? 3 : 2), b = F.x + 18 - (a - F.x), top = F.y + UP + 4, high = 8, copy = document.createElement("canvas"); copy.width = c.width; copy.height = c.height; copy.getContext("2d").drawImage(c, 0, 0);
+  x.imageSmoothingEnabled = false; x.drawImage(copy, (a + by) * k, top * k, (b - a - by) * k, high * k, a * k, top * k, (b - a - by) * k, high * k); for (let i = 0; i < by; i++) x.drawImage(copy, (b - 1) * k, top * k, k, high * k, (b - by + i) * k, top * k, k, high * k);
+}
 // Clothes go over the body, pixel by pixel: a tuxedo with a white shirt and a red bow tie, or a chef's jacket with a red scarf and gray trousers
 function dress(c, grid, kind, pose, wear) {
   const x = c.getContext("2d"), k = c.width / 28, walk = pose.startsWith("walk"), by = (walk ? [8, 5, 3][AGE] : 13 - LIFT[AGE]) + UP, dot = (q, a, b) => { x.fillStyle = q; x.fillRect(a * k, b * k, k, k); };
@@ -293,8 +298,8 @@ function dress(c, grid, kind, pose, wear) {
   else { for (let a = 8; a < 16; a++) dot(a % 3 ? "#E0384E" : "#B8263C", a, by); dot("#E0384E", 11, by + 1); dot("#B8263C", 12, by + 1); }
 }
 // One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
-function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack, wear = "") {   // wear: "tux" or "chef"
-  const key = [AGE, kind, pose, eyes, mouth, tail, dirty, fat, pack, wear].join(); if (CACHE.has(key)) return CACHE.get(key);
+function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack, wear = "", aside = 0) {   // wear: "tux" or "chef". aside: the face is turned to the left by so many pixels
+  const key = [AGE, kind, pose, eyes, mouth, tail, dirty, fat, pack, wear, aside].join(); if (CACHE.has(key)) return CACHE.get(key);
   const pet = PETS[kind], isCat = kind === "cat", grid = Array.from({ length: TALL }, () => Array(28).fill("."));
   const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
   const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O"));
@@ -379,7 +384,7 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack, wear = "") {   
   else if (pack) { for (const x of [7, 15]) put(x, 13, ["KBK".slice(0, 2), "KB", "KB", "KB", "KB"]); }
   if (!AGE && isCat && pose !== "back" && pose !== "loaf" && pose !== "belly" && !fat && !pose.startsWith("walk")) { put(5, 15, ["DD"]); put(17, 15, ["DD"]); put(4, 17, ["DD"]); put(18, 17, ["DD"]); }
   if (!AGE && isCat && pose.startsWith("walk") && !fat) { put(6, 11, ["DD"]); put(16, 11, ["DD"]); put(6, 13, ["D"]); put(17, 13, ["D"]); }
-  const c = richPet(grid, kind, F, eyes, mouth); if (wear) dress(c, grid, kind, pose, wear); CACHE.set(key, c); return c;
+  const c = richPet(grid, kind, F, eyes, mouth); if (wear) dress(c, grid, kind, pose, wear); if (aside && F && !F.back) turnFace(c, kind, F, aside); CACHE.set(key, c); return c;
 }
 const ART = Object.fromEntries(Object.entries({
   bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
@@ -439,7 +444,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 74;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 75;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -558,7 +563,7 @@ function newDust() {
   for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || taken(x, y) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11) || s.poops.some(p => Math.abs(p[0] * W - x) < 10 && Math.abs(poopY(p) - y) < 8)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
 }
 const dropPoop = (fx, fy, cost = 1) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -cost); };
-const taken = (x, y) => [...TOYS.filter(q => owns(q.key) && q.out).map(q => [q.x, floorY(q.f)]), ...(owns("bed") ? [[bed.x - 14, bed.y + 4], [bed.x + 14, bed.y + 4], [bed.x, bed.y + 8]] : [])].some(([a, b]) => Math.abs(x - a) < 9 && Math.abs(y - b) < 8);
+const taken = (x, y) => [...(owns("tv") ? [[4, tvY()], [9, tvY() - 3], [27, tvY()]] : []), ...TOYS.filter(q => owns(q.key) && q.out).map(q => [q.x, floorY(q.f)]), ...(owns("bed") ? [[bed.x - 14, bed.y + 4], [bed.x + 14, bed.y + 4], [bed.x, bed.y + 8]] : [])].some(([a, b]) => Math.abs(x - a) < 9 && Math.abs(y - b) < 8);
 function freeSpot(x0, x1, y0, y1) { let q; for (let k = 0; k < 40; k++) { q = [rnd(x0, x1), rnd(y0, y1)]; const x = q[0] * W, y = poopY(q); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && q[1] > .76) || taken(x, y) || [...s.poops.map(p => [p[0] * W, poopY(p)]), ...(s.dust || []).map(dustAt)].some(([a, b]) => Math.abs(a - x) < 10 && Math.abs(b - y) < 8)) continue; break; } return q; }
 function catchUp() {
   const now = Date.now(); let gap = now - s.at;
@@ -715,7 +720,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if ((s.school || dinner) && !really) return; putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; dinner = null; };
+const run = (script, really) => { if ((s.school || dinner) && !really) return; putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; me.aside = 0; dinner = null; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -815,6 +820,28 @@ function putDown() { const q = TOYS.find(q => q.key === carry); if (q) { Object.
 function* atCabinet(key) { yield* go(slotAt(key)[0], floorY(.02)); cat.pose = "back"; yield* wait(.7); }
 function* fetchIt(key) { const q = TOYS.find(q => q.key === key); face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); if (q) q.out = true; carry = key; play("click"); cat.pose = "sit"; yield* wait(.3); }
 function* putAway(key) { const q = TOYS.find(q => q.key === key); carry = key; face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); carry = null; if (q) q.out = false; play("click"); yield* wait(.3); cat.pose = "sit"; }
+// The TV stands at the far left, seen from the side, and shines to the right, where he sits. What is on shows in the color of the light and on his face
+const tv = { on: false, show: "cartoon", from: 0 }, tvY = () => floorY(.82), nook = () => owns("tv") ? 28 : 14;   // nook: where a disgusted friend sits
+const CHANNELS = {   // hues of the light, how long a picture stays, faces [eyes, mouth, bubble]
+  cartoon: { hues: ["#FFD34A", "#FF8AB0", "#7CC8FF", "#A8E88A", "#FFA25A"], cut: .7, faces: [["joy", "open"], ["open", "smile"], ["joy", "smile", "star"], ["open", "open"]], tune: [67, 72, 76, 72] },
+  nature: { hues: ["#8FDCA0", "#9AD8FF", "#C8F0A0", "#7CC8C0"], cut: 2.2, faces: [["open", "calm"], ["side", "smile", "sun"], ["joy", "smile", "heart"], ["side", "calm"]], tune: [60, 64, 67, 71] },
+  spooky: { hues: ["#7C8CFF", "#5A6AD8", "#9A7CE8", "#C8D4FF"], cut: 1.1, faces: [["open", "open"], ["side", "calm"], ["open", "open", "?"], ["side", "sad"]], tune: [57, 56, 57, 51] },
+  romance: { hues: ["#FFB0C4", "#FFD0A0", "#F59AB8", "#FFE0C0"], cut: 1.8, faces: [["joy", "smile", "heart"], ["open", "smile"], ["shut", "smile", "heart"], ["open", "calm"]], tune: [64, 67, 72, 71] },
+};
+const switchTv = on => { Object.assign(tv, { on, from: T, show: pick(Object.keys(CHANNELS).filter(k => k !== tv.show)), note: 0 }); play("click"); };
+const tvHue = () => { const q = CHANNELS[tv.show]; return q.hues[Math.floor(chance(Math.floor(T / q.cut) % 9973, 5) * q.hues.length)]; };
+function* press(on) { yield* go(21, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side" }); cat.light = true; cat.arms = [1, null]; yield* wait(.45); if (tv.on !== on) switchTv(on); cat.arms = null; cat.light = false; yield* wait(.4); }
+function* react(i) {   // a few seconds in front of it, by what is on
+  const [eyes, mouth, says] = pick(CHANNELS[tv.show].faces); cat.flip = false; cat.aside = 2; cat.eyes = eyes; cat.mouth = mouth; cat.tail = i % 2 ? "up" : "down"; if (says && Math.random() < .6) tell(cat, says, 1.8);
+  if (tv.show === "spooky" && i % 4 === 3) { cat.eyes = "open"; cat.mouth = "open"; yield* hops(1, 6); yield* wait(.5, t => { cat.shake = Math.sin(t * 40) * .5; }); cat.shake = 0; }
+  else if (tv.show === "cartoon" && eyes === "joy") yield* hops(2, 2);
+  yield* wait(rnd(1.8, 3)); if (Math.random() < .3) { cat.eyes = "blink"; yield* wait(.15); cat.eyes = "side"; yield* wait(.8); }
+}
+function* watching() {   // he loves it: he switches it on, sits down in front of it and cannot look away
+  if (!tv.on) { face({ eyes: "open", mouth: "smile" }); yield* press(true); } yield* go(30, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side", mouth: "smile", tail: "up" }); yield* wait(.5);
+  for (let i = 0, k = pick([10, 13, 16]); i < k && tv.on && !wantsPoop && !s.asleep; i++) { yield* react(i); if (i === 1 || i % 5 === 4) above("heart"); if (i === 8) { switchTv(true); cat.eyes = "joy"; yield* wait(.6); } if (s.v.fun < 4) add("fun", .02); }
+  save(); if (wantsPoop || s.asleep) return; if (tv.on) { yield* press(false); } cat.aside = 0; face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
+}
 const TOPS = ["headphones", "phone"];   // on top of the cabinet, left and right
 function* listening() {   // he puts on his headphones and sways to music that only he can hear
   yield* fetchIt("headphones"); yield* go(W / 2 + rnd(-9, 9), floorY(rnd(.5, .8))); cat.flip = false; face({ pose: "sit", eyes: "shut", mouth: "calm", tail: "down" }); yield* wait(.5); carry = null; cat.headset = true; play("click"); yield* wait(.9); const home = cat.x;
@@ -885,11 +912,11 @@ function* dining() {
   if (Math.abs(ball.x - mid) < 24) Object.assign(ball, { x: 70, y: floorY(.95), z: 0, vx: 0, vy: 0 });
   const cues = [
     [0, () => { say("The chef!", "food"); play("knock"); face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); }], [1, () => { play("happy"); above("heart"); }], [1.6, () => tell(chef, "Hi!", 1.6)],
-    [2.6, () => { dust(bed.x, bed.y, 17); d.noBed = true; play("bounce"); }], [3.7, () => { dust(me.x, me.y - 5, 9, 10); me.wear = "tux"; play("happy"); shine(me.x, me.y - 14, 5); }],
+    [2.6, () => { dust(bed.x, bed.y, 17); if (owns("tv")) dust(7, tvY() - 8, 7, 9); d.noBed = true; play("bounce"); }], [3.7, () => { dust(me.x, me.y - 5, 9, 10); me.wear = "tux"; play("happy"); shine(me.x, me.y - 14, 5); }],
     [5.4, () => { dust(mid, tableY(), 15); d.table = true; play("bounce"); say("Cooking", "food"); }], [7, () => tell(me, "bowl2", 2)], [10.4, () => play("pet")], [15, () => { tell(me, "Wow!", 1.6); play("happy"); above("star"); }],
     [16.2, () => { d.held = "cloche"; play("click"); }], [18.6, () => { d.held = ""; d.dish = "main"; d.cover = 1; play("click"); }], [19.6, () => { play("bells"); say("Bon appetit", "food"); shine(mid, tableY() - 30, 6); above("heart"); }],
     [26.6, () => { d.dish = "cake"; d.eaten = 0; play("love"); say("Dessert!", "food"); shine(mid, tableY() - 30, 4); }], [31.4, () => { d.dish = ""; const was = { ...s.v }; add("food", MAX); add("fun", 1.5); s.fat = Math.min(MAX, s.fat + .4); save(); arrows(was); say("So good!", "food"); play("love"); for (let i = 0; i < 3; i++) above("heart"); d.cloth = d.clean = true; }],
-    [35.2, () => { dust(mid, tableY(), 15); d.table = false; d.cloth = false; play("bounce"); say("All clean", "clean"); }], [36.7, () => { tell(chef, "Bye!", 1.8); play("pet"); }], [37.2, () => { tell(me, "heart", 1.8); above("heart"); }], [38.2, () => { dust(bed.x, bed.y, 17); d.noBed = false; play("bounce"); }], [39.2, () => { dust(me.x, me.y - 5, 9, 8); me.wear = ""; }],
+    [35.2, () => { dust(mid, tableY(), 15); d.table = false; d.cloth = false; play("bounce"); say("All clean", "clean"); }], [36.7, () => { tell(chef, "Bye!", 1.8); play("pet"); }], [37.2, () => { tell(me, "heart", 1.8); above("heart"); }], [38.2, () => { dust(bed.x, bed.y, 17); if (owns("tv") && d.cart < -8) dust(7, tvY() - 8, 7, 9); d.noBed = false; play("bounce"); }], [39.2, () => { dust(me.x, me.y - 5, 9, 8); me.wear = ""; }],
   ]; let next = 0, chewed = 0, beat = 0;
   for (;;) {
     const t = T - t0; if (t >= SHOW) break; while (next < cues.length && cues[next][0] <= t) cues[next++][1]();
@@ -1032,12 +1059,13 @@ function* idle() {
   if (isSick()) { face({ pose: "loaf", eyes: pick(["sad", "shut"]), mouth: "sad" }); above("germ"); return yield* wait(rnd(3, 5)); }
   if (word === "Hungry" || word === "Starving") { face({ eyes: "open", mouth: "calm" }); yield* go(bowl.x - 18, bowl.y + 2); cat.flip = true; for (let i = 0; i < 3; i++) { face({ pose: "sit", eyes: i % 2 ? "sad" : "open", mouth: "open" }); yield* wait(.9); face({ mouth: "sad" }); yield* wait(1.6); } face({ eyes: "side" }); yield* go(...spot()); return; }
   if (word === "Sleepy") { face({ pose: pick(["sit", "loaf"]), eyes: "blink", mouth: "open", tail: "down" }); yield* wait(1.4); face({ mouth: "calm" }); return yield* lounge(rnd(6, 12), ["blink", "blink", "shut"]); }
+  if (tv.on && owns("tv") && !pal) return yield* watching();   // it is still on: back to it
   if (word === "Happy" && T - lovedAt > 35 && Math.random() < .45) return yield* loving();
   if (n("fun") <= 2 && s.dust?.length && !pal && T - pokedAt > 24 && Math.random() < .9) return yield* poking();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []).filter(() => owns("weights")), ...(owns("books") ? ["read", "read", "read"] : []), ...(s.dust?.length || !owns("broom") ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length && owns("broom") ? ["sweep", "sweep"] : []), ...(owns("broom") && willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(playing() && s.v.rest > 1 && word !== "Bored" ? Array(16).fill("dance") : []), ...(s.v.rest > .8 && TOYS.some(q => owns(q.key)) ? ["toy", "toy", "toy"] : []), ...(owns("headphones") ? ["listen", "listen", "listen"] : []), ...(owns("phone") ? ["phone", "phone", "phone"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance", "listen"].includes(k)))) {   // while he waits for you to play he starts nothing long{
-    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "toy": yield* toying(); break; case "listen": yield* listening(); break; case "phone": yield* phoning(); break; case "sweep": yield* sweeping(); break; case "dust": yield* dusting(); break; case "singe": yield* singed(); break; case "read": yield* reading(); break;
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []).filter(() => owns("weights")), ...(owns("books") ? ["read", "read", "read"] : []), ...(s.dust?.length || !owns("broom") ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length && owns("broom") ? ["sweep", "sweep"] : []), ...(owns("broom") && willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(playing() && s.v.rest > 1 && word !== "Bored" ? Array(16).fill("dance") : []), ...(s.v.rest > .8 && TOYS.some(q => owns(q.key)) ? ["toy", "toy", "toy"] : []), ...(owns("headphones") ? ["listen", "listen", "listen"] : []), ...(owns("phone") ? ["phone", "phone", "phone"] : []), ...(owns("tv") ? Array(6).fill("tv") : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance", "listen", "tv"].includes(k)))) {   // while he waits for you to play he starts nothing long{
+    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "toy": yield* toying(); break; case "listen": yield* listening(); break; case "tv": yield* watching(); break; case "phone": yield* phoning(); break; case "sweep": yield* sweeping(); break; case "dust": yield* dusting(); break; case "singe": yield* singed(); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", playing() ? "note" : "star"]); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 1) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
@@ -1103,6 +1131,11 @@ const SCENES = {
     if (!(yield* meet(31, fireOn() ? floorY(.2) : floorY(.5)))) return; me.pose = pal.pose = "loaf"; me.flip = true; pal.flip = false;
     for (let i = 0; i < 12; i++) { const q = i % 2 ? me : pal; q.eyes = i < 3 ? "joy" : pick(["shut", "shut", "joy", "blink"]); as(q, () => above(pick(["heart", playing() ? "note" : "heart", "z"]), { vy: -6, life: 2 })); if (wantsPoop || s.asleep || !(yield* both(wait(2.6), wait(2.6)))) return; } add("rest", .12);
   },
+  *watch() {   // TV for two, side by side
+    if (!tv.on) if (!(yield* both(press(true), take(48, tvY() - 2, false)))) return; if (!(yield* both(take(28, tvY() - .5, false), take(48, tvY() - 2, false)))) return;
+    for (let i = 0; i < 9 && tv.on; i++) if (!(yield* both(react(i), react(i + 1)))) return;
+    add("fun", .06); for (const q of [me, pal]) { q.aside = 0; q.eyes = "joy"; as(q, () => above("heart")); } if (tv.on) yield* both(press(false), wait(.5));
+  },
   *photo() {   // a picture of the two of them
     if (!(yield* both((function* () { yield* fetchIt("phone"); })(), take(W / 2 - 13, floorY(.55), true)))) return; if (!(yield* both(take(W / 2 + 9, floorY(.55), false), wait(.1)))) return;
     carry = null; me.light = true; me.arms = [null, 1]; me.phone = "back"; for (let i = 0; i < 3; i++) { for (const q of [me, pal]) { q.flip = false; q.pose = "sit"; q.eyes = pick(["joy", "open"]); q.mouth = i === 1 ? "open" : "smile"; } me.lean = -.05; if (!(yield* both(wait(1.4), wait(1.4)))) return; snapshot([pal.kind, as(me, kindOf)]); if (!(yield* both(wait(2.6), i === 1 ? hops(2, 3) : wait(2.6)))) return; }
@@ -1126,7 +1159,7 @@ const SCENES = {
   },
 };
 // What friends can do together: they sing only with the radio, and read only with the books
-const together = tired => [...(tired ? ["hangout", "talk"] : ["talk", "talk", "toss", "toss", "tag", "hangout", ...(owns("radio") ? ["sing"] : []), ...(owns("phone") ? ["photo"] : []), ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])]), ...(owns("books") ? ["story", ...(tired ? [] : ["story"])] : [])];
+const together = tired => [...(tired ? ["hangout", "talk", ...(owns("tv") ? ["watch"] : [])] : ["talk", "talk", "toss", "toss", "tag", "hangout", ...(owns("radio") ? ["sing"] : []), ...(owns("phone") ? ["photo"] : []), ...(owns("tv") ? ["watch", "watch"] : []), ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])]), ...(owns("books") ? ["story", ...(tired ? [] : ["story"])] : [])];
 function* stroll(x, y) { yield* go(clamp(x, 14, W - 14), y); }
 function* visiting(arrive) {   // runs with cat = pal
   if (arrive) {
@@ -1142,7 +1175,7 @@ function* visiting(arrive) {   // runs with cat = pal
   for (;;) {
     if (s.asleep) { face({ eyes: "open", mouth: "calm" }); yield* stroll(25, floorY(.3)); cat.flip = true; face({ pose: "loaf", eyes: "shut" }); for (let i = 0; i < 4 && s.asleep; i++) { above("z", { vx: 3, vy: -6, life: 2 }); yield* wait(1.8); } }
     else if (gross()) {   // he holds his breath in the corner at the bottom left and wants nothing to do with it, until it is cleaned up
-      if (Math.abs(cat.x - 14) > 1 || Math.abs(cat.y - floorY(.97)) > 1) { face({ eyes: "yuck", mouth: "yuck" }); tell(cat, "Eww!", 2); play("psst"); yield* wait(.9); yield* go(14, floorY(.97)); if (canJoin()) as(me, () => run(crying())); }
+      cat.aside = 0; if (Math.abs(cat.x - nook()) > 1 || Math.abs(cat.y - floorY(.97)) > 1) { face({ eyes: "yuck", mouth: "yuck" }); tell(cat, "Eww!", 2); play("psst"); yield* wait(.9); yield* go(nook(), floorY(.97)); if (canJoin()) as(me, () => run(crying())); }
       cat.flip = false; face({ pose: "sit", eyes: "yuck", mouth: "yuck", tail: "down" });
       for (let i = 0; i < 6 && gross() && !s.asleep; i++) { cat.mouth = i % 3 === 1 ? "bleh" : "yuck"; if (i % 3 === 1) tell(cat, pick([s.poops.length ? "poop" : "wash", "Eww!", "Yuck!", "wash"]), 2); if (i === 4) { cat.eyes = "shut"; yield* wait(.4, t => { cat.shake = Math.sin(t * 40) * .7; }); cat.shake = 0; cat.eyes = "yuck"; } yield* wait(rnd(1.2, 1.9)); }
       if (!gross() && !s.asleep) { cat.flip = true; face({ eyes: "joy", mouth: "smile", tail: "up" }); tell(cat, "star", 2); play("pet"); yield* hops(2, 4); yield* wait(.8); pal.rested = 0; }
@@ -1152,7 +1185,7 @@ function* visiting(arrive) {   // runs with cat = pal
       const side = me.x > W / 2 ? -1 : 1; face({ eyes: "sad", mouth: "sad" }); yield* stroll(me.x + side * 26, me.y + .5); cat.flip = side > 0 ? false : true; face({ pose: "sit", eyes: "sad", tail: "down" });
       for (let i = 0; i < 5 && unhappy() && !s.asleep; i++) { bit("broken", cat.x + rnd(-5, 5), cat.y - cat.z - rise() - rnd(20, 23), { vx: rnd(-2, 2), vy: rnd(-9, -6), life: 2.2 }); if (i === 1) tell(cat, WANTS[mood()[1]] || "?", 2.4); cat.eyes = i % 3 === 2 ? "blink" : "sad"; yield* wait(rnd(1, 1.6)); }
     }
-    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : pick(together(tired).filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = 0; pal.rested = T + rnd(5, 14); }
+    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : pick(together(tired).filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = pal.aside = 0; pal.rested = T + rnd(5, 14); }
     else { const far = Math.abs(cat.x - me.x) < 24; if (far) yield* stroll(me.x > W / 2 ? rnd(14, me.x - 26) : rnd(me.x + 26, W - 14), floorY(rnd(.35, .8))); cat.flip = cat.x < me.x; face({ pose: "sit", eyes: pick(["open", "joy", "side"]), mouth: "smile" }); cat.tail = cat.tail === "up" ? "down" : "up"; if (Math.random() < .25) tell(cat, pick(["heart", "star", "note"]), 2); yield* wait(rnd(1.6, 3.2)); }
   }
 }
@@ -1228,7 +1261,7 @@ $("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEv
 for (const d of SHEETS) { d.querySelector(".done").addEventListener("click", () => d.close()); d.querySelector(".back")?.addEventListener("click", () => openSheet("menu")); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
 // The shop. GOODS: what there is, key: { name, pic: () => a canvas }. s.owned: the keys of what he has. He may use a thing only when owns(key)
 function owns(k) { return !!s.owned?.includes(k); }
-const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"], ["lights", "String lights"], ["broom", "Broom"], ["headphones", "Headphones"], ["phone", "Phone"], ["blanket", "Blanket"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(0) : ware(k, 0) };
+const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"], ["lights", "String lights"], ["broom", "Broom"], ["headphones", "Headphones"], ["phone", "Phone"], ["blanket", "Blanket"], ["tv", "TV"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(0) : ware(k, 0) };
 function showShop() {
   {   // the chef comes at once, so it can be bought only when my pet has time for it
     const why = s.chef ? "On his way" : notNow(), card = document.createElement("div"), pic = document.createElement("canvas"), name = document.createElement("span"), b = document.createElement("button"), from = petPic("bear", "sit", "joy", "smile", "up", false, false, false, "chef"), hat = ware("toque", 0);
@@ -1240,7 +1273,7 @@ function showShop() {
       const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement("button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
       card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; end.type = "button"; if (mine) end.className = "give"; end.setAttribute("aria-label", (mine ? "Put back " : "Get ") + q.name);
       card.addEventListener("click", () => {   // while the app is in development everything is free, and a thing can be put back
-        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) s.owned = [...(s.owned || []), k];
+        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (k === "tv") tv.on = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) s.owned = [...(s.owned || []), k];
         save(); showShop(); play(mine ? "click" : "happy"); });
       card.append(c, name, end); return card;
     }));
@@ -1325,6 +1358,7 @@ room.addEventListener("pointerdown", e => {
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   // the small things from the shop: the robot, the radio and the toys
   const near2 = [...(owns("roomba") ? [[bot.x, bot.y - 2, startBot]] : []), ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [q.x, floorY(q.f) - q.z - 3, () => poke(q, x < q.x ? 1 : -1)])].map(([a, b, f]) => [Math.hypot(x - a, y - b), f]).filter(q => q[0] < 8).sort((a, b) => a[0] - b[0])[0]; if (near2) { near2[1](); return; }
+  if (owns("tv") && !dinner && x < 14 && y > tvY() - 23 && y < tvY() + 1 && !(Math.abs(x - me.x) < 11 && me.y > tvY() && y > me.y - 22)) { switchTv(!tv.on); say(tv.on ? "TV on" : "TV off", mood()[1]); if (tv.on && !pal && !s.school && !s.asleep && !isSick()) run(watching()); return; }
   // in the cabinet: the radio goes on and off, a toy or the weights he comes to fetch
   const kept = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : STORE.find(k => { const [a, b] = slotAt(k); return inStore(k) && Math.abs(x - a) < 5.4 && y > b - 8.2 && y <= b + .6; }), able = !s.school && !s.asleep && !isSick() && s.v.rest >= 1;
   const top = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : TOPS.find(k => { const [a, b] = slotAt(k); return onTop(k) && Math.abs(x - a) < 5.6 && y > b - 8 && y <= b; });
@@ -1611,6 +1645,11 @@ const WARES = {
       if (x > 4.4 && x < 12.8 && y > 2.6 && y < 7.6) { const drip = 4 + Math.abs(Math.sin(x * 1.7)) * .9; return x < 4.75 || x > 12.45 || y > 7.25 ? "#A0586A" : y < drip ? (y < 3 ? "#FFFFFF" : "#FFE6EC") : y > 5.1 && y < 5.8 ? "#FFF6E8" : y > 5.8 ? "#E8A0AE" : "#F3B6C0"; } if (Math.hypot(x - 14.6, (y - 6.2) * 1.2) < .9 || Math.hypot(x - 3, (y - 6.6) * 1.2) < .7) return "#5C6BC9"; return p < 1 ? (p > .93 ? "#B9C3D6" : p > .85 ? "#E9B84A" : "#FFFFFF") : null; }, c)],
   candles: [4, 9, (dot, all, c) => { dot(c("#E9B84A"), .6, 7.9, 2.8, 1); dot(c("#C98F35"), 1.3, 7, 1.4, 1); dot(c("#FFF6E8"), 1.3, 2.4, 1.4, 4.7); dot(c("#E8D3BC"), 2.4, 2.4, .34, 4.7); }],
   glass: [4, 7, (dot, all, c) => all((x, y) => { const u = Math.abs(x - 2), w = 1.75 * Math.sqrt(Math.max(0, 1 - ((y - 1.6) / 2.4) ** 2)); if (y < 4 && u < w) return y > 1.5 ? (x < 1.4 ? "#FF9DB0" : "#D9455F") : x < 1.2 ? "#FFFFFF" : "#DCE8F6"; return y >= 4 && y < 6.4 && u < .3 || y >= 6.4 && u < 1.4 ? "#C9D6E8" : null; }, c)],
+  tv: [15, 25, (dot, all, c) => { dot(c("#A9B4C6"), 5.67, 1, FP, 4); dot(c("#A9B4C6"), 5.33, 0, FP, 1.67); dot(c("#EEF4FF"), 5, 0, .67, .67); all((x, y) => {   // an old TV from the side on its wooden stand: the tube at the back, the glass in front, to the right
+    if (y > 4.4 && y < 16.6) { const back = 1.4 + Math.abs(y - 10.4) ** 2 * .06 + (y < 6.2 || y > 14.8 ? .6 : 0), m = y - 4.4; if (x > 12.9) { const g0 = 14.1 - ((y - 10.5) / 5.4) ** 2 * 1; return x < g0 && y > 5.6 && y < 15.4 ? (x > g0 - .4 ? "#FFFFFF" : "#CFE4F2") : null; }
+      if (x > 10.6) return m < .4 || y > 16.2 || x > 12.55 ? "#5A3A2C" : x < 11 ? "#B98A5C" : y < 5.3 ? "#F3D6A6" : "#E2BB84"; if (x < back || (x < 4.6 && (y < 6 || y > 15))) return null; if (x < back + .4 || m < .4 || y > 16.2 || (x < 5 && (y < 6.4 || y > 14.6))) return "#23504F"; if (x > 5.4 && x < 9.6 && y > 7.6 && y < 13.6 && Math.floor(y * 3) % 4 === 0) return "#23504F"; return y < 6.6 ? "#8CCDC2" : y > 13.8 ? "#3F8580" : "#5FAAA2"; }
+    if (y >= 16.6 && y < 22.4 && x > 1.4 && x < 12.8) return y < 17.4 ? (y < 16.95 ? "#E0AE7C" : "#B98257") : x < 1.75 || x > 12.45 || y > 22 ? "#5A3426" : x > 3 && x < 11.2 && (Math.abs(y - 18.4) < .17 || Math.abs(y - 21.2) < .17 || ((x < 3.35 || x > 10.85) && y > 18.4 && y < 21.2)) ? "#7A4B2F" : grain(Math.floor(y * 3), 3) > .7 ? "#94603C" : "#A36C45";
+    if (y >= 22.4) { const a = x - (2.9 - (y - 22.4) * .3), b = x - (10.6 + (y - 22.4) * .3); return a > 0 && a < 1.1 || b > 0 && b < 1.1 ? "#5A3426" : null; } return null; }, c); }],
   dock: [8, 4.6, (dot, all, c) => { dot(c("#14213D"), .4, 0, 7.2, 4.6); dot(c("#4A5878"), .7, FP, 6.6, 4); dot(c("#7F8BA0"), .7, FP, 6.6, FP); dot(c("#FFD34A"), 3.6, 1, .8, 1.2); dot(c("#FFD34A"), 3.3, 1.8, 1.2, .5); dot(c("#FFD34A"), 3.6, 2.2, .6, 1); }],
   bed: [41, 23, (dot, all, c, h) => all(bedOf(h, false), c)], bedCloth: [41, 23, (dot, all, c, h) => all(bedOf(h, false, true), c)], bedFront: [41, 23, (dot, all, c, h) => all(bedOf(h, true), c)],
 };
@@ -1658,6 +1697,16 @@ function drawCards() {
   if (photo) {   // the picture he just took
     const t = T - photo.at - .25, two = photo.kinds.length > 1, w = two ? 31 : 20, h = 22; if (t > 2.4) photo = null; else if (t > 0) { const f = Math.min(1, t * 6, (2.4 - t) * 5), mid = two && pal ? (me.x + pal.x) / 2 : me.x + 6, x = clamp(mid - w / 2, 2, W - w - 2), y = me.y - 27 - LIFT[AGE] - h + (1 - f) * 3; g.globalAlpha = Math.max(0, f); rect("rgba(20,20,50,.3)", x + .7, y + .9, w, h); rect("#FFFDF8", x, y, w, h); rect("#BFE3F2", x + 1.5, y + 1.5, w - 3, h - 6); rect("#F9D9DF", x + 1.5, y + 11, w - 3, h - 15.5); if (two) { faceIn(photo.kinds[0], x + 1.5, y + 1.5, 14, h - 6, .8, photo.eyes[0], "smile"); faceIn(photo.kinds[1], x + w - 15.5, y + 1.5, 14, h - 6, .8, photo.eyes[1], "smile"); } else faceIn(photo.kinds[0], x + 1.5, y + 1.5, w - 3, h - 6, .9, photo.eyes[0], "smile"); draw(ART.heart, x + w / 2 - ART.heart.width * .25, y + h - 3.8, .5); g.globalAlpha = 1; }
   }
+}
+// The light of the TV: a wide beam to the right that changes with the picture, a glow on the floor and on whoever sits there. Stronger in the dark
+let tvInk = null;
+function tvBeam() {
+  if (!tv.on || !owns("tv") || dinner) { tvInk = null; return; } const want = rgb(tvHue()); tvInk = tvInk ? tvInk.map((v, i) => v + (want[i] - v) * Math.min(1, dt * 14)) : want; const ink = tvInk.map(Math.round).join(), y = tvY(), k = (.3 + .34 * dim) * (.9 + .1 * Math.sin(T * 23)) * Math.min(1, (T - tv.from) * 4 + .2);
+  const z = g.createLinearGradient(px(13.6), 0, px(56), 0); z.addColorStop(0, `rgba(${ink},${Math.min(1, k * 1.5)})`); z.addColorStop(.35, `rgba(${ink},${k * .7})`); z.addColorStop(1, `rgba(${ink},0)`); g.globalCompositeOperation = "screen"; g.fillStyle = z; g.beginPath(); for (const [a, b] of [[13.6, -19], [56, -31], [56, 7], [13.6, -10]]) g.lineTo(px(a), px(y + b)); g.fill(); g.globalCompositeOperation = "source-over";
+  light(25, y + 1, 22, ink, k * .9, .3);
+}
+function tvGlow() {
+  if (!tvInk) return; const ink = tvInk.map(Math.round).join(), y = tvY(), k = .3 + .3 * dim; light(14, y - 14.5, 9, ink, k * 1.3); g.globalCompositeOperation = "soft-light"; light(20, y - 12, 22, ink, .5 + .4 * dim); g.globalCompositeOperation = "source-over"; light(20, y - 13, 12, ink, k * .5);
 }
 function dinnerThings() {
   const d = dinner; if (!d) return []; const mid = W / 2, ty = tableY(), cy = cartY(), all = [], cooked = d.food !== null;
@@ -1745,6 +1794,7 @@ function paint() {
   for (const [a, b, c] of s.crumbs || []) { rect(["#8C5738", "#6B4130", "#D9A06F"][c], bowl.x + a, bowl.y + b, c === 2 ? 1 : 1.5, 1); }
   const things = [
     ...dinnerThings(),
+    ...(owns("tv") && !dinner?.noBed ? [[tvY(), () => { const y = tvY(); shade(7, y, 15); show("tv", 0, y - 25); if (tv.on) { const c = tvHue(); g.globalAlpha = .9; rect(c, 12.95, y - 18.8, .75, 8.6); rect("#FFFFFF", 13.3, y - 17.4, .6, 5.8); g.globalAlpha = 1; } rect(tv.on ? "#7CF0A0" : "#A83A44", 11.4, y - 10.2, .67, .67); }]] : []),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
     ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
     ...(owns("blanket") && tucked() ? [[me.y + .03, () => draw(ware("cover", 0), me.x - 14, me.y - me.z - 12.2 - AGE * .6 + Math.sin(T * 1.7) * .18)]] : []),
@@ -1765,13 +1815,13 @@ function paint() {
       if (dark) { draw(GRIN[0], x - 7 * k, y - 12 * k, k); g.globalAlpha = f; draw(GRIN[1], x - 7 * k, y - 12 * k, k); g.globalAlpha = 1; }
     }]) : []),
   ];
-  things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+  tvBeam(); things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
   if (dim < .99) {   // by day the room is a little dim and warm, darker toward the corners, with golden light below the window
     dusky(COZY[1]); g.globalCompositeOperation = "soft-light";
     light(wx + 6, horizon + 14, 46, "255,196,110", (.2 + .35 * shine) * (1 - dim)); g.globalCompositeOperation = "source-over"; light(wx + 4, horizon + 10, 34, "255,214,150", .2 * shine * (1 - dim), .6);
   }
   if (!dark && up < 9) { const q = clamp((9 - up) / 7, 0, 1) * (.45 + .55 * shine); g.globalCompositeOperation = "soft-light"; g.globalAlpha = .42 * q; const ink = sky.noon < 0 ? "240,138,120" : "240,122,48", z = g.createLinearGradient(0, px(horizon), 0, room.height); z.addColorStop(0, `rgba(${ink},1)`); z.addColorStop(.45, `rgba(${ink},.8)`); z.addColorStop(1, `rgba(${ink},0)`); g.fillStyle = z; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; light(wx + 6, horizon + 12, 40, sky.noon < 0 ? "255,170,150" : "255,140,60", .34 * q, .7); }   // the low sun colors the whole room, less and less toward the buttons, so that no edge shows there
-  drawBreeze(); for (const who of [...(pal ? [pal] : []), ...(dinner?.chef ? [dinner.chef] : []), me]) drawBubble(who); drawCards();
+  tvGlow(); drawBreeze(); for (const who of [...(pal ? [pal] : []), ...(dinner?.chef ? [dinner.chef] : []), me]) drawBubble(who); drawCards();
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36 - rise(), 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 - rise() + (T * 60 + i * 11) % (32 + rise()), .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
@@ -1788,7 +1838,7 @@ const armPic = (kind, high) => ARMS[kind + high] ||= (() => {
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
-  const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, mine && n("clean") <= 1, load >= 3, !!cat.pack, cat.wear), lie = cat.pose === "loaf" || cat.pose === "belly";
+  const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, mine && n("clean") <= 1, load >= 3, !!cat.pack, cat.wear, cat.pose === "sit" && cat.aside || 0), lie = cat.pose === "loaf" || cat.pose === "belly";
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
@@ -1839,7 +1889,9 @@ function snooze() {
   bits.push({ art: big ? "z" : "zs", x: me.x + side * (lie ? 5 : 2) + rnd(-1, 1), y: me.y - me.z - as(me, rise) - (lie ? 15 : 22), vx: rnd(2.5, 4.5), vy: rnd(-11, -10), g: 0, life: 2.6, age: 0 });
 }
 function physics() {
-  snooze(); botStep(); music(); if (s.chef && !dinner) startDinner();
+  snooze(); botStep(); music();
+  if (tv.on) { if (!owns("tv") || dinner || s.asleep || s.school) tv.on = false; else { const n = Math.floor((T - tv.from) / .34), at = n % 26; if (n !== tv.note) { tv.note = n; const loud = loudness(s.beeps); if (at < 4 && loud && audio?.state === "running") pluck(CHANNELS[tv.show].tune[at], .45, .0045 * loud); } } }   // faint music from the TV now and then
+  if (s.chef && !dinner) startDinner();
   for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
   else if (!ball.held) {
