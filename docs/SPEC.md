@@ -198,3 +198,5 @@ Version 97 also: during the scary part of Movie night a green light pulses out o
 **Version 109.** The laptop is carried closed, upright by his side, its lid with the banana toward us.
 
 **Version 110.** The laptop is carried closed and on its side: we see its edge. All sounds were measured (the loudest 0.4 s of each, rendered offline) and brought near the same loudness, about -38 dB: `LEVEL` multiplies the pet's tunes, the stings, the window events and the TV channels; the typing is at .62, the radio .082, the party song .037, the magic waltz .156. The window events are softer still, being outside: × .4 with the window shut, × .7 with it open (`s.ajar`).
+
+**Version 111.** The confetti at the party comes with a rush of air, the owner's choices B and D of docs/designs/confetti.html, by turns (`whoosh1` rising, `whoosh2` a wide sweep from left to right; `air2`, `d.puffs`), in place of the short bang.

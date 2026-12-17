@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pet confetti sounds</title>
+<style>
+:root{color-scheme:dark;--bg:#1d2240;--card:#2a3158;--ink:#f4f1ff;--soft:#b8b6d8;--acc:#ffb3c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 system-ui,sans-serif;padding:20px 16px 40px}
+main{max-width:640px;margin:auto;display:grid;gap:12px}
+h1{font-size:26px;margin:4px 0}
+p{color:var(--soft);margin:0 0 8px}
+section{background:var(--card);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+section div{flex:1}
+h2{font-size:18px;margin:0}
+section p{margin:0;font-size:14px}
+button{font:inherit;min-height:48px;min-width:96px;padding:0 16px;border-radius:12px;border:2px solid #4a5290;background:#1d2240;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc)}
+</style></head><body><main>
+<h1>Confetti sounds</h1>
+<p>The rush of air when confetti shoots out at the dance party. Tap to hear each one.</p>
+<section><div><h2>Now</h2><p>The current one: a short noise and a low drop.</p></div><button data-k="now">Play</button></section>
+<section><div><h2>A. Air cannon</h2><p>A deep, full rush of air that pushes out and fades, about half a second.</p></div><button data-k="a">Play</button></section>
+<section><div><h2>B. Rising whoosh</h2><p>Air that swells upward, like confetti shooting high, then a soft tail.</p></div><button data-k="b">Play</button></section>
+<section><div><h2>C. Pressurized burst</h2><p>A quick hiss of compressed air with a soft thump underneath.</p></div><button data-k="c">Play</button></section>
+<section><div><h2>D. Wide sweep</h2><p>A long, airy whoosh that passes from one side to the other.</p></div><button data-k="d">Play</button></section>
+</main>
+<script>
+let A = null;
+const ctx = () => (A ||= new AudioContext());
+function noiseBuf(a) { const b = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+let NB = null;
+function burst(a, out, t, len, type, f, q, peak, attack = .003, f2) { const s = a.createBufferSource(); s.buffer = NB ||= noiseBuf(a); const z = a.createBiquadFilter(), v = a.createGain(); z.type = type; z.frequency.setValueAtTime(f, t); if (f2) z.frequency.exponentialRampToValueAtTime(f2, t + len); z.Q.value = q; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(peak, t + attack); v.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(z).connect(v).connect(out); s.start(t, Math.random() * 2); s.stop(t + len + .05); }
+function tone(a, out, t, f, len, peak, type = "sine", f2) { const o = a.createOscillator(), v = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(peak, t + .005); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v).connect(out); o.start(t); o.stop(t + len + .05); }
+function rustle(a, out, t, len, n, peak, lo = 2500, hi = 6000) { for (let i = 0; i < n; i++) { const u = i / n, at = t + u * len + Math.random() * .04; burst(a, out, at, .02 + Math.random() * .03, "bandpass", lo + Math.random() * (hi - lo), 3, peak * (1 - u * .8) * (.5 + Math.random() * .5), .002); } }
+const S = {
+  now(a, o, t) { burst(a, o, t, .25, "bandpass", 1600, .6, .09, .01); tone(a, o, t, 300, .15, .06, "triangle", 80); },
+  a(a, o, t) { burst(a, o, t, .6, "bandpass", 900, .5, .22, .04, 380); burst(a, o, t, .45, "lowpass", 300, .7, .2, .03); tone(a, o, t, 90, .3, .08, "sine", 45); },
+  b(a, o, t) { burst(a, o, t, .75, "bandpass", 300, 1.1, .2, .45, 3200); burst(a, o, t + .4, .6, "bandpass", 3000, .7, .06, .05, 1500); },
+  c(a, o, t) { burst(a, o, t, .35, "highpass", 2500, .7, .16, .005, 1200); burst(a, o, t, .3, "bandpass", 1200, .6, .1, .005, 500); tone(a, o, t, 140, .16, .14, "sine", 60); },
+  d(a, o, t) { const p = a.createStereoPanner(); p.pan.setValueAtTime(-.8, t); p.pan.linearRampToValueAtTime(.8, t + 1); p.connect(o); burst(a, p, t, 1.1, "bandpass", 500, .9, .18, .35, 1800); burst(a, p, t + .1, .9, "bandpass", 2500, .6, .05, .3, 4500); },
+};
+document.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const a = ctx(); a.resume(); const out = a.createGain(); out.gain.value = .9; out.connect(a.destination); S[b.dataset.k](a, out, a.currentTime + .05); }));
+</script></body></html>
