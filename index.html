@@ -438,7 +438,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 80;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 81;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1523,6 +1523,8 @@ const VIEW = {
     for (const x of [27, 29, 32, 66, 68]) { const h = 5 + x % 3; dot(lit("#4F8F55"), x, 61 - h, 1, h); dot(lit("#8A5636"), x, 60 - h, 1, 2); } for (const [x, y] of [[24, 63], [35, 64], [58, 63], [5, 63]]) { dot(lit("#FFFFFF", .3), x, y); dot(lit("#FFD24F", .2), x + 1, y); } } },
 }.garden;
 const PUFFS = [[[5, 7, 3.4], [10, 5, 4.6], [16, 5.6, 4], [21, 8, 2.8]], [[4, 6, 2.6], [9, 4.6, 3.8], [14, 6.4, 2.6]], [[5, 8, 3.6], [11, 5.6, 5], [18, 4.6, 4.4], [24, 7, 3.6], [29, 8.6, 2.4]]];
+// Snow: every flake has its own speed and its own start, and comes down somewhere else each time, so that they never fall in rows or all at once. Gives [across 0 to 1, how far down, is it a big one]
+const flake = (i, way) => { const fall = T * (4 + chance(i, 7) * 3.8) / way + i * .618034, pass2 = Math.floor(fall); return [chance(i + 60, pass2 % 997), (fall - pass2) * way, i % 3 === 0]; };
 function drawOutside(x, y, wide, high, up, w, works) {
   const am = sky.noon < 0, grey = Math.round(clamp((w.cover - .3) / .7, 0, 1) * 24) / 24 * .85, day = clamp((up + 6) / 12, 0, 1), q8 = (v, n) => Math.round(v * n) / n, dull = (c, k = 1) => mix(c, mix("#141B2C", "#9FB0C2", day), grey * k);
   VS = { day: q8(day, 10), grey: q8(grey, 8), white: q8(clamp(w.snow * 2.5, 0, 1), 8), warm: q8(up > -5 && up < 12 ? (1 - Math.abs(up - 2) / 10) * (1 - grey) : 0, 5) }; VS.key = [VS.day, VS.grey, VS.white, VS.warm].join();
@@ -1567,7 +1569,7 @@ function drawOutside(x, y, wide, high, up, w, works) {
     for (let i = 0; i < 5; i++) { const cyc = T / (13 + i * 2.7) + i * .37, f = cyc % 1, a = x + 2 + chance(i + 40, Math.floor(cyc) % 997) * (wide - 4), v = y + 1 + (f < .45 ? f * .12 : .054 + (f - .45) * 1.7) * high; if (v > y + high) continue; g.globalAlpha = .55 * Math.min(1, w.rain * 2) * Math.min(1, f * 8); if (f > .45) rect(soft, a + .2, Math.max(y, v - 3.5), .35, 3.4); rect("#FFFFFF", a, v, .8, 1); }
     g.globalAlpha = 1;
   }
-  if (w.snow) for (let i = 0, k = Math.round(12 + w.snow * 28); i < k; i++) { const b = (T * (4 + i % 4 * 1.2) + i * 5.9) % (high + 2) - 1; rect("#FFFFFF", x + ((i * 4.31 + blown * 2 + Math.sin(T + i) * 1.2) % wide + wide) % wide, y + b, i % 3 ? FP * 2 : 1, i % 3 ? FP * 2 : 1); }
+  if (w.snow > .02) { const many = w.snow * 44; for (let i = 0; i < many; i++) { const [a, b, big] = flake(i, high + 2); g.globalAlpha = clamp(many - i, 0, 1); rect("#FFFFFF", x + ((a * wide + blown * 2 + Math.sin(T * .9 + i) * 1.2) % wide + wide) % wide, y + b - 1, big ? 1 : FP * 2, big ? 1 : FP * 2); } g.globalAlpha = 1; }
   if (w.wind >= 22 && w.snow < .05 && w.rain < .1) for (let i = 0; i < 4; i++) { const a = (T * 8 + blown * 5 + i * 13) % (wide + 10) - 5; rect(i % 2 ? "#D98E3F" : "#8DB35A", x + a, y + 8 + i * 3 + Math.sin(T * 5 + i * 2) * 2, 1.3, .9); }
   if (bolt > .02) { g.globalAlpha = bolt * .6; rect("#DDE6FF", x, y, wide, high); g.globalAlpha = near > .4 ? Math.min(1, bolt * 1.6) : 0; [[0, 2, 1.4, 4], [-1.4, 5.6, 1.4, 3.4], [-.2, 8.4, 1.4, 3.4], [-1.6, 11.4, 1.4, 3.6], [2, 8.6, 1.2, 2.6]].forEach(([a, b, c, d]) => rect("#FFF1A8", x + boltX + a, y + b, c, d)); g.globalAlpha = 1; }
 }

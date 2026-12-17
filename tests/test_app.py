@@ -160,6 +160,13 @@ def test_dust(b):
     fall = "(([p,d])=>{s.v={food:5,fun:5,study:5,rest:5,clean:5,health:5};s.asleep=false;s.poops=p?[[.3,.5]]:[];s.dust=Array.from({length:d},(_,i)=>[10+i*9,.5,1]);s.touch=Date.now();for(let i=0;i<10;i++)pass(60000,Date.now(),false);return 5-s.v.health})"
     a, c = g.evaluate(fall, [1, 0]), g.evaluate(fall, [1, 3]); check(c > a + .2, f"poop with dust bunnies takes more health than poop alone (10 min: {a:.2f}, {c:.2f})"); g.close()
 
+def test_snow(b):
+    g = page(b); r = g.evaluate("""(()=>{const t0=T,share=f=>{let worst=0,sum=0;for(let s=0;s<3000;s++){T=s*.7;const n=[0,0,0,0];for(let i=0;i<35;i++)n[Math.min(3,Math.floor(f(i)/6))]++;const m=Math.max(...n)/35;worst=Math.max(worst,m);sum+=m/3000}return [worst,sum].map(v=>+v.toFixed(2))};const now=share(i=>flake(i,24)[1]),old=share(i=>(T*(4+i%4*1.2)+i*5.9)%24);T=t0;return [now,old]})()""")
+    print("   flakes in the fullest quarter of the window [worst, usual]: now", r[0], "before 81:", r[1]); check(r[0][0] < .65 and r[0][1] < .4, "snow falls evenly, never in one clump")
+    shots = []; g.evaluate("s.wx='snow';skyAt=-9;hurry=T+20;0"); g.wait_for_timeout(5000)
+    for i in range(4): shot(g, shots, {"x": 215, "y": 195, "width": 160, "height": 160}); g.wait_for_timeout(1500)
+    sheet("snow", shots, 4, (320, 320)); g.close()
+
 def test_window(b):
     shots = []
     for when in ("2026-12-16T13:00", "2027-05-10T13:00", "2027-05-10T21:30"):
