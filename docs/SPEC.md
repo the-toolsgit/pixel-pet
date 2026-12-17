@@ -161,3 +161,8 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 ## 10. Settings
 
 Animal, house colors, holiday decorations (By date, Off, or one), weather (Game, Real, or one kind), two volume sliders, Use my location, then what it is really like outside with sunrise and sunset, and the version number.
+
+**Sounds (version 95).** Every small sound (`play`) and the little tunes of the window events (`ding`) are a "bloop" (`bloop`): a round sine that slides up into its note and fades fast, with a little room. Chosen by the owner out of four (`docs/designs/sounds.html`, option D). Happy, love, thinking, sad, healed, sleepy and the tap have new lower notes with soft chords (`MOTIF`). The skeleton keeps his xylophone; the music of the shows is unchanged.
+
+**Cooking for a friend (version 95).** Once a chef dinner was bought (`s.cooks`), one of the friend scenes is `cook`: my pet brings out the chef's cart (puff), puts on the chef's clothes, chops for 3 s, cooks in the pan for 4.4 s (the last second a big flame), brings the plate down in front of his friend, who eats it in 6 s, "Yum!", then he takes it all back and the cart goes. Only the friend eats; my pet gets Fun +.1. About 22 s. `kitchen` holds the cart and the plate; `drawCart` and `plateAt` are shared with the chef dinner.
+

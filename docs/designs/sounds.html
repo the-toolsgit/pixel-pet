@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pet sounds</title>
+<meta name="claude:search" content="A listening board of sound options for a pixel-art virtual pet app. Tap a button to hear each small sound (happy, love, thinking, sad, healing, sleepy, a tap, the pet's voice, a window jingle) played by four different modern instruments, and compare them with the current sounds.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d2240;--card:#2a3158;--ink:#f4f1ff;--soft:#b8b6d8;--acc:#ffb3c7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;padding:20px 16px 40px}
+h1{font:400 30px/1.1 Silkscreen,monospace;margin:4px 0 6px}
+p{color:var(--soft);margin:0 0 18px;max-width:60ch}
+main{max-width:900px;margin:auto;display:grid;gap:14px}
+section{background:var(--card);border-radius:18px;padding:16px}
+h2{font:400 19px/1.2 Silkscreen,monospace;margin:0 0 4px}
+section p{margin:0 0 12px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #4a5290;background:#1d2240;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc)}
+button.all{background:var(--acc);border-color:var(--acc);color:#2a1830;font-weight:800}
+.now{opacity:.8}
+</style></head><body><main>
+<div><h1>Pixel Pet sounds</h1><p>Each card plays the same small sounds with a different instrument: lower notes, fewer of them, soft chords instead of little bell runs. Pick a letter (or mix them).</p></div>
+<div id="cards"></div>
+</main>
+<script>
+{
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+// a small soft room for every option
+const out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
+const verb = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 1.6, ctx.sampleRate);
+for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
+verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .22; verb.connect(wet).connect(out);
+const send = n => { n.connect(out); n.connect(verb); };
+const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+const LP = f => { const b = ctx.createBiquadFilter(); b.type = "lowpass"; b.frequency.value = f; return b; };
+
+// the sounds: [time, midi note, length]; same notes for every instrument
+const S = {
+  happy: [[0, 57, .3], [0, 64, .3], [0, 73, .3], [.12, 76, .45]],
+  love: [[0, 53, .9], [.05, 57, .9], [.1, 64, .9], [.15, 67, .9], [.32, 72, .8]],
+  think: [[0, 62, .25], [.16, 67, .35]],
+  sad: [[0, 58, .4], [0, 65, .4], [.28, 57, .7], [.28, 64, .7]],
+  heal: [[0, 50, .6], [.1, 57, .6], [.2, 64, .6], [.3, 69, .8]],
+  sleep: [[0, 65, .5], [.3, 60, .5], [.6, 57, 1]],
+  tap: [[0, 74, .06]],
+  voice: [[0, 64, .12], [.1, 68, .2]],
+  window: [[0, 60, .5], [.12, 64, .5], [.24, 71, .5], [.36, 74, .8]],
+};
+const NAMES = { happy: "Happy", love: "Love", think: "Thinking", sad: "Sad", heal: "Healed", sleep: "Sleepy", tap: "Tap", voice: "Voice", window: "Window jingle" };
+
+const I = {
+  now(t, m, len, v) { // today's sound, for comparison: a square blip an octave up
+    const o = ctx.createOscillator(), g = G(0); o.type = "square"; o.frequency.value = hz(m + 12);
+    g.gain.setValueAtTime(.0005, t); g.gain.exponentialRampToValueAtTime(.05 * v, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + Math.min(len, .15) + .03);
+    o.connect(LP(900)).connect(g).connect(out); o.start(t); o.stop(t + .25);
+  },
+  pluck(t, m, len, v) { // soft synth pluck: two detuned saws, the filter closes fast
+    const f = LP(200), g = G(0); f.Q.value = 2;
+    f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(260, t + .25);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07 * v, t + .006); g.gain.setTargetAtTime(0, t + .02, len * .35 + .05);
+    for (const d of [-7, 7]) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = d; o.connect(f); o.start(t); o.stop(t + len + 1); }
+    f.connect(g); send(g);
+  },
+  keys(t, m, len, v) { // electric piano: a warm tine, the bright part fades first
+    const c = ctx.createOscillator(), mod = ctx.createOscillator(), mg = G(0), g = G(0);
+    c.frequency.value = hz(m); mod.frequency.value = hz(m); mg.gain.setValueAtTime(hz(m) * 1.4, t); mg.gain.exponentialRampToValueAtTime(hz(m) * .05, t + .5);
+    mod.connect(mg).connect(c.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09 * v, t + .004); g.gain.setTargetAtTime(0, t + .01, len * .5 + .15);
+    c.connect(LP(2600)).connect(g); send(g); for (const o of [c, mod]) { o.start(t); o.stop(t + len + 1.5); }
+  },
+  glass(t, m, len, v) { // airy pad: soft attack, slow fade, a little shimmer
+    const g = G(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045 * v, t + .06); g.gain.setTargetAtTime(0, t + len * .5, len * .45 + .12);
+    const f = LP(1800);
+    for (const [type, k, d, a] of [["triangle", 0, -5, 1], ["triangle", 0, 5, 1], ["sine", 12, 0, .35]]) { const o = ctx.createOscillator(), og = G(a); o.type = type; o.frequency.value = hz(m + k); o.detune.value = d; o.connect(og).connect(f); o.start(t); o.stop(t + len + 1.5); }
+    f.connect(g); send(g);
+  },
+  bloop(t, m, len, v) { // round modern blip: a sine that slides into the note, very short
+    const o = ctx.createOscillator(), g = G(0); o.type = "sine";
+    o.frequency.setValueAtTime(hz(m - 5), t); o.frequency.exponentialRampToValueAtTime(hz(m), t + .035);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11 * v, t + .008); g.gain.setTargetAtTime(0, t + .03, Math.min(len, .4) * .3 + .03);
+    o.connect(g); send(g); o.start(t); o.stop(t + len + .8);
+  },
+};
+const OPTS = [
+  ["A", "Soft pluck", "Synth pluck, warm and round, like a lo-fi beat.", "pluck"],
+  ["B", "Electric piano", "A mellow electric piano, like a cozy café playlist.", "keys"],
+  ["C", "Glass pad", "Airy chords that fade in and out, like phone notifications.", "glass"],
+  ["D", "Bloop", "Short round blips that slide into the note, clean and minimal.", "bloop"],
+  ["Now", "Today's sounds", "The current ones, for comparison.", "now"],
+];
+const playOne = (inst, name, at = 0) => { const t = ctx.currentTime + .05 + at; for (const [d, m, len] of S[name]) I[inst](t + d, m, len, 1); };
+document.getElementById("cards").innerHTML = OPTS.map(([k, n, d, inst]) => `<section class="${inst === "now" ? "now" : ""}" style="margin-bottom:14px"><h2>${k === "Now" ? "" : k + ". "}${n}</h2><p>${d}</p><div class="btns">${Object.keys(S).map(s => `<button data-i="${inst}" data-s="${s}">${NAMES[s]}</button>`).join("")}<button class="all" data-i="${inst}">Play all</button></div></section>`).join("");
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; ctx.resume();
+  if (b.dataset.s) playOne(b.dataset.i, b.dataset.s);
+  else Object.keys(S).forEach((s, i) => playOne(b.dataset.i, s, i * 1.25));
+});
+}
+</script></body></html>

@@ -52,3 +52,6 @@
 - Window events (91): the first 10 s after he goes to school or to sleep, then one every 20 s ("we will have to create many more"); from 94 every 30 s after the first.
 - Window events (92): 20 new ones from my list of ideas, all chosen by the owner.
 - Window events (93): rain scenes with umbrellas, more ghosts, and nothing important behind the window bars (the owner's rule, for old and new scenes).
+- Small sounds (95): the xylophone-like blips "sound like they are made for babies, very ugly". Four options; he chose D, Bloop ("beautiful").
+- Cooking for a friend (95): after the chef dinner is bought, my pet sometimes cooks for a visiting friend, who alone eats.
+

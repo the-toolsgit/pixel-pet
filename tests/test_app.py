@@ -98,10 +98,16 @@ def test_goods(b):
 
 def test_dinner(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.food=1;s.v.health=1;openSheet('shop');0"); check(g.evaluate("$('treats').querySelector('button').disabled"), "no chef while he is sick"); g.evaluate("s.v.health=5;showShop();window.__t=T;0")
-    g.locator("#treats button").first.click(); g.wait_for_function("!!dinner?.chef", timeout=5000); check(g.evaluate("!$('shop').open&&s.chef"), "bought: the chef comes at once"); g.wait_for_function("dinner.table&&dinner.noBed&&me.wear==='tux'", timeout=15000); check(True, "a table instead of the bed, and a tuxedo")
+    g.locator("#treats button").first.click(); g.wait_for_function("!!dinner?.chef", timeout=5000); check(g.evaluate("!$('shop').open&&s.chef&&s.cooks"), "bought: the chef comes at once, and from now on my pet can cook for a friend"); g.wait_for_function("dinner.table&&dinner.noBed&&me.wear==='tux'", timeout=15000); check(True, "a table instead of the bed, and a tuxedo")
     g.locator("nav button", has_text="Sleep").click(); check(g.evaluate("!s.asleep&&!!dinner"), "buttons do not interrupt it"); g.evaluate("save();0"); g.reload(); g.wait_for_function("!!dinner?.chef", timeout=8000); check(True, "after a restart the dinner starts again"); g.evaluate("window.__t=T;0")
     g.wait_for_function("dinner&&!dinner.chef", timeout=60000); t = g.evaluate("T-__t"); check(38 < t < 41.5, f"it takes 40 seconds ({t:.1f})"); check(g.evaluate("s.v.food>4.8&&!dinner.noBed&&!me.wear&&!s.chef"), "he is full, the bed is back, the tuxedo is off")
     g.wait_for_function("me.pose==='belly'", timeout=10000); a = g.evaluate("T"); g.wait_for_function("me.pose!=='belly'", timeout=40000); t = g.evaluate("T") - a; check(19 < t < 22, f"belly up for 20 seconds ({t:.1f})"); g.wait_for_timeout(300); check(g.evaluate("!dinner"), "then life goes on"); g.close()
+
+def test_cook(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(not g.evaluate("together(false).includes('cook')"), "no cooking before a chef dinner was bought"); g.evaluate("s.cooks=true;0"); check(g.evaluate("together(false).includes('cook')"), "then he sometimes cooks for a friend")
+    g.evaluate("for(const k in SCENES)if(k!=='cook')SCENES[k]=SCENES.cook;s.v.food=3;window.__t=T;0"); g.wait_for_function("!!kitchen&&me.wear==='chef'", timeout=60000); check(True, "a cooking cart comes out and he puts on the chef's clothes")
+    g.wait_for_function("kitchen?.fire>0", timeout=15000); check(True, "he cooks in the pan"); g.wait_for_function("kitchen&&kitchen.eaten>.3&&!kitchen.carried", timeout=20000); check(True, "and serves it to his friend, who eats")
+    g.wait_for_function("!kitchen", timeout=20000); check(g.evaluate("s.v.food<3.2&&me.wear===''"), "my pet does not eat it, and the cart and the clothes are gone"); g.evaluate("me.say=null;play('happy');play('pet');play('click');0"); g.wait_for_timeout(300); g.close()
 
 def test_tv(b):
     g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
