@@ -438,7 +438,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 84;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 85;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -557,7 +557,7 @@ function newDust() {
   for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || taken(x, y) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11) || s.poops.some(p => Math.abs(p[0] * W - x) < 10 && Math.abs(poopY(p) - y) < 8)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
 }
 const dropPoop = (fx, fy, cost = 1) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -cost); };
-const taken = (x, y) => [...(owns("tv") ? [[4, tvY()], [9, tvY() - 3], [27, tvY()]] : []), ...TOYS.filter(q => owns(q.key) && q.out).map(q => [q.x, floorY(q.f)]), ...(owns("bed") ? [[bed.x - 14, bed.y + 4], [bed.x + 14, bed.y + 4], [bed.x, bed.y + 8]] : [])].some(([a, b]) => Math.abs(x - a) < 9 && Math.abs(y - b) < 8);
+const taken = (x, y) => [...(owns("tv") ? [[4, tvY()], [9, tvY() - 3], [27, tvY()], [8, tvY() - 11], [8, tvY() - 19], [8, tvY() - 26]] : []), ...TOYS.filter(q => owns(q.key) && q.out).map(q => [q.x, floorY(q.f)]), ...(owns("bed") ? [[bed.x - 14, bed.y + 4], [bed.x + 14, bed.y + 4], [bed.x, bed.y + 8]] : [])].some(([a, b]) => Math.abs(x - a) < 9 && Math.abs(y - b) < 8);
 function freeSpot(x0, x1, y0, y1) { let q; for (let k = 0; k < 40; k++) { q = [rnd(x0, x1), rnd(y0, y1)]; const x = q[0] * W, y = poopY(q); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && q[1] > .76) || taken(x, y) || [...s.poops.map(p => [p[0] * W, poopY(p)]), ...(s.dust || []).map(dustAt)].some(([a, b]) => Math.abs(a - x) < 10 && Math.abs(b - y) < 8)) continue; break; } return q; }
 function catchUp() {
   const now = Date.now(); let gap = now - s.at;
@@ -746,11 +746,12 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if ((s.school || dinner) && !really) return; putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; me.aside = 0; dinner = null; };
+const run = (script, really) => { if ((s.school || dinner) && !really) return; leaveThing(); putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; me.aside = 0; dinner = null; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
-  if (!free) x = clamp(x, 13, W - 13); y = clamp(y, floorY(0), floorY(1)); let step = 0;
+  if (!free) x = clamp(x, 13, W - 13); y = clamp(y, floorY(0), floorY(1)); if (!free && owns("tv") && x < 25 && y > tvY() - 27 && y < tvY() - 1) x = 25;   // not behind the TV
+  let step = 0;
   const speed = (fast ? 38 : 12) * (cat === me && s.fat >= 3 ? .7 : 1);
   for (;;) {
     const dx = x - cat.x, dy = y - cat.y, d = Math.hypot(dx, dy); if (d < .8) break;
@@ -842,9 +843,13 @@ const TRAIN = { rest: .12, food: .1, clean: .1, health: .06 };   // what one of 
 // The open cabinet under the window keeps the radio, the weights and the toys. carry: what he has in his mouth on the way
 const STORE = ["radio", "duck", "weights", "car"], cabX = () => Math.min(winX() + 1.75, owns("roomba") ? 41 : 99), slotAt = key => { if (key === "headphones") return [cabX() + 6, horizon - 11.9]; if (key === "phone") return [cabX() + 17.6, horizon - 11.9]; const i = STORE.indexOf(key); return [cabX() + (i % 2 ? 16.65 : 5.85), horizon - 12 + (i < 2 ? 8.6 : 16.6)]; };
 let carry = null;
+// Called away while he uses something from the cabinet: he lays it on the floor beside him (left), and as soon as he is free he brings it back himself
+let left = null;
+function leaveThing() { const key = me.headset ? "headphones" : me.phone ? "phone" : me.arms && !me.light ? "weights" : carry && !TOYS.some(q => q.key === carry) ? carry : ""; if (key && owns(key)) left = { key, x: clamp(me.x + (me.x > W / 2 ? -13 : 13), 20, W - 10), y: clamp(me.y + 1, floorY(.1), floorY(1)) }; }
+function* bringBack() { const q = left; face({ eyes: "open", mouth: "calm" }); yield* go(clamp(q.x + (q.x > W / 2 ? -10 : 10), 13, W - 13), q.y); if (left !== q) return; cat.flip = q.x > cat.x; face({ pose: "sit", eyes: "down" }); yield* wait(.5); left = null; yield* putAway(q.key); }
 function putDown() { const q = TOYS.find(q => q.key === carry); if (q) { Object.assign(q, { x: clamp(me.x + (me.flip ? 11 : -11), 8, W - 8), f: clamp((me.y - floorY(0)) / (floorY(1) - floorY(0)), 0, 1), z: 3, vz: 0, v: 0, flip: !me.flip }); } carry = null; }
 function* atCabinet(key) { yield* go(slotAt(key)[0], floorY(.02)); cat.pose = "back"; yield* wait(.7); }
-function* fetchIt(key) { const q = TOYS.find(q => q.key === key); face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); if (q) q.out = true; carry = key; play("click"); cat.pose = "sit"; yield* wait(.3); }
+function* fetchIt(key) { if (left?.key === key) { const q = left; yield* go(clamp(q.x - 10, 13, W - 13), q.y); left = null; carry = key; play("click"); return; } const q = TOYS.find(q => q.key === key); face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); if (q) q.out = true; carry = key; play("click"); cat.pose = "sit"; yield* wait(.3); }
 function* putAway(key) { const q = TOYS.find(q => q.key === key); carry = key; face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); carry = null; if (q) q.out = false; play("click"); yield* wait(.3); cat.pose = "sit"; }
 // The TV stands at the far left, seen from the side, and shines to the right, where he sits. What is on shows in the color of the light and on his face
 const TVTIME = 120;   // he watches for 2 minutes, and a new program starts every 30 s
@@ -869,6 +874,7 @@ function tvSound() {
   if (tv.show === "spooky") { if (roll < .34) { bend(t, pick([220, 260]), pick([330, 180]), 1.5, .015 * loud, "sine", .035); return 1.7; } if (roll < .5) { for (const a of [0, .28]) bend(t + a, 130, 70, .16, .05 * loud); return 1; } return say2(pick([140, 225]), Math.floor(rnd(3, 6))) + rnd(.7, 1.6); }
   if (roll < .4) { q.tune.forEach((k, i) => { bend(t + i * .3, hz(k - 12), hz(k - 12), .7, .012 * loud); if (!i) bend(t, hz(k - 24), hz(k - 24), 1.3, .014 * loud); }); return 1.5; } return say2(pick([128, 205]), Math.floor(rnd(4, 9))) + rnd(.4, 1);
 }
+const tvWall = y => owns("tv") && !dinner && y > tvY() - 30 && y < tvY() + .8;   // here the TV stands in the way: nothing rolls behind it
 const tvHue = () => { const q = CHANNELS[tv.show]; return q.hues[Math.floor(chance(Math.floor(T / q.cut) % 9973, 5) * q.hues.length)]; };
 function* press(on) { yield* go(21, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side" }); cat.light = true; cat.arms = [1, null]; yield* wait(.45); if (tv.on !== on) switchTv(on); cat.arms = null; cat.light = false; yield* wait(.4); }
 function* react(i) {   // a few seconds in front of it, by what is on
@@ -1094,6 +1100,7 @@ function* idle() {
   if (s.school) return yield* schooling(false);
   if (s.asleep) return yield* sleeping();
   if (wantsPoop) return yield* pooping();
+  if (left && !owns(left.key)) left = null; if (left && !pal) return yield* bringBack();
   const kind = mood()[1], word = mood()[0], smile = word === "Happy" ? "smile" : "calm";
   if (unhappy() && T - lovedAt > 30 && Math.random() < .5) return yield* crying();
   if (isSick()) { face({ pose: "loaf", eyes: pick(["sad", "shut"]), mouth: "sad" }); above("germ"); return yield* wait(rnd(3, 5)); }
@@ -1121,7 +1128,8 @@ function* idle() {
 /* ---------- A friend comes to visit. He has a mind of his own ---------- */
 // The friend's script leads. For a scene that both are in he takes mine along (mate): a tap, a button or the thunder frees my animal at once, and the scene ends
 let mate = null;
-const canJoin = () => idling && !s.school && !s.asleep && !isSick() && !wantsPoop && !hold;
+const busy = () => !!(carry || me.headset || me.phone || me.broom || (me.arms && !me.light));   // he finishes with what he holds first
+const canJoin = () => idling && !busy() && !s.school && !s.asleep && !isSick() && !wantsPoop && !hold;
 const tell = (who, what, sec = 1.5, wait = 0) => { who.say = { what, from: T + wait, until: T + wait + sec }; };
 function* joint(scene) {
   const still = (function* () { for (;;) yield; })(); run(still); mate = still; yield* scene(); if (brain === still) brain = null; mate = null;
@@ -1176,8 +1184,8 @@ const SCENES = {
     const t0 = T; for (let i = 0; T - t0 < TVTIME && tv.on; i++) { if (wantsPoop || s.asleep || !(yield* both(react(i), react(i + 1)))) return; if (i % 6 === 5) as(pick([me, pal]), () => above("heart")); if (T - tv.from > 30 && T - t0 < TVTIME - 10) switchTv(true); }
     add("fun", .06); for (const q of [me, pal]) { q.aside = 0; q.eyes = "joy"; as(q, () => above("heart")); } if (tv.on) yield* both(press(false), wait(.5));
   },
-  *ring() {   // the two of them call a third friend, with or without a picture
-    const kind = pick(Object.keys(PETS).filter(k => k !== pal.kind && k !== as(me, kindOf))), video = Math.random() < .65, voice = () => as({ kind }, () => play("pet")), words = ["heart", "star", "note", "bowl2", "Hi!", "sun", PETS[kind].toy, PETS[pal.kind].toy];
+  *ring() {   // the two of them call a third friend, always with a picture
+    const kind = pick(Object.keys(PETS).filter(k => k !== pal.kind && k !== as(me, kindOf))), video = true, voice = () => as({ kind }, () => play("pet")), words = ["heart", "star", "note", "bowl2", "Hi!", "sun", PETS[kind].toy, PETS[pal.kind].toy];
     if (!(yield* both(fetchIt("phone"), take(W / 2 - 17, floorY(.6), true)))) return; if (!(yield* both(take(W / 2 + 4, floorY(.6), false), wait(.1)))) return; carry = null; me.light = true; me.arms = [null, 1]; me.phone = "back"; play("ring"); if (!(yield* both(wait(1.6), wait(1.6)))) return;
     if (video) ringing = { kind, talk: false, from: T, two: true }; else { me.phone = "ear"; me.arms = [null, 2]; } voice(); for (const q of [me, pal]) { tell(q, "Hi!", 1.5, q === me ? 0 : .5); q.eyes = "joy"; } if (!(yield* both(hops(1, 3), hops(2, 3)))) return; yield* wait(.8);
     for (let i = 0; i < 8; i++) {   // my pet, the one on the phone, the visitor, the one on the phone
@@ -1215,6 +1223,7 @@ function* stroll(x, y) { yield* go(clamp(x, 14, W - 14), y); }
 function* visiting(arrive) {   // runs with cat = pal
   if (arrive) {
     play("knock"); yield* wait(.5); const y = floorY(.55); face({ eyes: "open", mouth: "smile" });
+    if (owns("tv")) yield* go(27, doorY(), !s.asleep, true);
     if (s.asleep || gross()) yield* go(22, y);
     else if (isSick()) yield* go(22, y, true);
     else yield* joint(function* () {
@@ -1248,10 +1257,11 @@ function* leaving() {
     tell(pal, "Bye!"); tell(me, "Bye!", 1.6, .6); play("pet"); as(pal, () => play("pet")); if (!sick) { const bye = function* () { for (let i = 0; i < 7; i++) { cat.pose = "wave" + i % 2; yield* wait(.25); } cat.pose = "sit"; }; yield* both(bye(), bye()); } as(me, () => above("heart")); yield* wait(1.2);
   }); if (pal.x > 40) { /* he goes round, not through */ } }
   const watch = !s.asleep && !isSick() && idling; if (watch) as(me, () => run((function* () { me.flip = false; face({ pose: "sit", eyes: "open", mouth: "smile" }); for (let i = 0; i < 8; i++) { cat.tail = i % 2 ? "up" : "down"; yield* wait(.35); } })()));
-  face({ eyes: "open", mouth: "smile" }); yield* go(-18, clamp(pal.y + 3, floorY(0), floorY(1)), false, true); pal.gone = true;
+  face({ eyes: "open", mouth: "smile" }); if (owns("tv")) yield* go(27, doorY()); yield* go(-18, owns("tv") ? doorY() : clamp(pal.y + 3, floorY(0), floorY(1)), false, true); pal.gone = true;
 }
 const nextFriend = () => { if (!PETS[s.nextPal] || s.nextPal === (PETS[s.pet] ? s.pet : "cat")) s.nextPal = pick(Object.keys(PETS).filter(k => k !== (PETS[s.pet] ? s.pet : "cat") && k !== s.lastPal)); return s.nextPal; };
-const welcome = (kind, arrive) => { pal = { x: arrive ? -18 : 22, y: floorY(.55), z: 0, flip: true, pose: "sit", eyes: "open", mouth: "smile", tail: "up", shake: 0, kind, phase: arrive ? "coming" : "here" }; pal.brain = visiting(arrive); };
+const doorY = () => owns("tv") ? Math.min(tvY() + 4, floorY(1)) : floorY(.55);   // friends come in and leave in front of the TV, not behind it
+const welcome = (kind, arrive) => { pal = { x: arrive ? -18 : owns("tv") ? 28 : 22, y: arrive ? doorY() : floorY(.55), z: 0, flip: true, pose: "sit", eyes: "open", mouth: "smile", tail: "up", shake: 0, kind, phase: arrive ? "coming" : "here" }; pal.brain = visiting(arrive); };
 const goHome = () => { pal = null; mate = null; s.friend = null; };
 function stepFriend() { if (!pal) return; const done = as(pal, () => pal.brain.next()).done; if (done || pal.gone) { s.lastVisit = Date.now(); const then = pal.then; goHome(); save(); if (then && !s.asleep && !isSick()) then(); } }
 
@@ -1324,7 +1334,7 @@ function showShop() {
       const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement("button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
       card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; end.type = "button"; if (mine) end.className = "give"; end.setAttribute("aria-label", (mine ? "Put back " : "Get ") + q.name);
       card.addEventListener("click", () => {   // while the app is in development everything is free, and a thing can be put back
-        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (k === "tv") tv.on = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) s.owned = [...(s.owned || []), k];
+        if (mine) { s.owned = s.owned.filter(q => q !== k); const toy = TOYS.find(q => q.key === k); if (toy) toy.out = false; if (carry === k) carry = null; if (k === "roomba") bot.out = false; if (k === "tv") tv.on = false; if (["headphones", "phone", "broom"].includes(k) && brain && !s.school && !s.asleep) run(idle()); } else if (!owns(k)) { s.owned = [...(s.owned || []), k]; if (k === "tv" && !ball.carried && ball.x < 22) Object.assign(ball, { x: 20, y: floorY(.95), z: 0, vx: 0, vy: 0 }); }
         save(); showShop(); play(mine ? "click" : "happy"); });
       card.append(c, name, end); return card;
     }));
@@ -1626,7 +1636,7 @@ function drawBreeze() {
   g.globalAlpha = 1;
 }
 /* ---------- Things from the shop ---------- */
-const inStore = k => owns(k) && !(k === "weights" ? carry === k || (me.arms && !me.light) : TOYS.find(q => q.key === k)?.out), onTop = k => owns(k) && carry !== k && !(k === "phone" ? me.phone : me.headset), STOREK = { headphones: .5, phone: .9, radio: .62, weights: .62, duck: TOYK, car: TOYK };   // and how big each is there
+const inStore = k => owns(k) && left?.key !== k && !(k === "weights" ? carry === k || (me.arms && !me.light) : TOYS.find(q => q.key === k)?.out), onTop = k => owns(k) && left?.key !== k && carry !== k && !(k === "phone" ? me.phone : me.headset), STOREK = { headphones: .5, phone: .9, radio: .62, weights: .62, duck: TOYK, car: TOYK };   // and how big each is there
 // Each is drawn in small pixels, for the day and for the night: [width, height, paint(all, c, home)]. all(f) asks f(x, y) for the color of every small pixel, c() gives a color its tone for the hour
 // A book with a round spine: light on the left, dark on the right, a title and two gold lines. kind 0 to 2: how it is decorated. lean: it leans to the left
 const spine = (dot, c, x, y, w, h, k, kind = 0, lean = 0) => {
@@ -2021,6 +2031,7 @@ function paint() {
     ...dinnerThings(),
     ...(owns("tv") && !dinner?.noBed ? [[tvY(), () => { const y = tvY(); const at = (c, a, b, w, h) => rect(c, TVX + a * TVK, y - 25 * TVK + b * TVK, w * TVK, h * TVK); shade(4, y, 18); show("tv", TVX, y - 25 * TVK, false, TVK); if (tv.on) { g.globalAlpha = .9; at(tvHue(), 12.95, 6.2, .75, 8.6); at("#FFFFFF", 13.3, 7.6, .6, 5.8); g.globalAlpha = 1; } at(tv.on ? "#7CF0A0" : "#A83A44", 11.4, 14.8, .6, .6); }]] : []),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
+    ...(left && owns(left.key) ? [[left.y, () => { const z = STOREK[left.key], [w, h] = WARES[left.key]; shade(left.x, left.y, w * z); show(left.key, left.x - w * z / 2, left.y - h * z + .3, false, z); }]] : []),
     ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
     ...(owns("blanket") && tucked() ? [[me.y + .03, () => draw(ware("cover", 0), me.x - 14, me.y - me.z - 12.2 - AGE * .6 + Math.sin(T * 1.7) * .18)]] : []),
     ...(owns("bed") && !dinner?.noBed ? [me, ...(pal ? [pal] : [])].filter(q => (q.pose === "loaf" || q.pose === "belly") && Math.abs(q.x - bed.x) < 4 && Math.abs(q.y - bed.y - 1) < 2).map(q => [q.y + .05, () => draw(ware("bedFront", 0), bed.x - 20.5, bed.y - 13.2)]) : []),
@@ -2097,12 +2108,12 @@ function drawBubble(who) {
   if (word) { g.fillStyle = "#14213D"; g.font = `800 ${px(6.6)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.what, px(x + wide / 2), px(y + high / 2 + .4)); } else draw(c, x + (wide - c.width) / 2, y + (high - c.height) / 2);
   g.globalAlpha = 1;
 }
-// The roomba. It waits at its dock and cleans up poop, dust bunnies and spilled food when it is tapped, or by itself 20 to 80 s after there is a poop, spilled food or 2 dust bunnies
+// The roomba. It waits at its dock and cleans up poop, dust bunnies and spilled food when it is tapped, or by itself 5 to 25 s after there is a poop, spilled food or 2 dust bunnies
 const bot = { x: 70, y: 0, out: false, at: 0, flip: false }, dock = () => [70, horizon + 5];
 const startBot = () => { if (bot.out) return; if (!s.poops.length && !s.dust?.length && !s.crumbs?.length) { bot.hop = T; say("All clean", "clean"); play("robot"); return; } [bot.x, bot.y] = dock(); bot.out = true; play("robot"); };
 function botStep() {
   if (!owns("roomba")) return; const [hx, hy] = dock();
-  if (!bot.out) { bot.x = hx; bot.y = hy; if (!s.poops.length && !s.crumbs?.length && !(s.dust?.length >= 2)) bot.at = 0; else if (!bot.at) bot.at = T + rnd(20, 80); else if (T > bot.at) startBot(); return; }
+  if (!bot.out) { bot.x = hx; bot.y = hy; if (!s.poops.length && !s.crumbs?.length && !(s.dust?.length >= 2)) bot.at = 0; else if (!bot.at) bot.at = T + rnd(5, 25); else if (T > bot.at) startBot(); return; }
   const far = q => Math.hypot(q.x - bot.x, q.y - bot.y), job = [...s.poops.map(p => ({ p, x: clamp(p[0] * W, 6, W - 6), y: poopY(p) })), ...(s.dust || []).map(d => ({ d, x: d[0], y: floorY(d[1]) })), ...(s.crumbs?.length ? [{ c: true, x: bowl.x - 4, y: bowl.y + 3 }] : [])].sort((a, b) => far(a) - far(b))[0], to = job || { x: hx, y: hy }, d = far(to), m = Math.min(d, 15 * dt);
   if (d > .6) { if (Math.abs(to.x - bot.x) > 1) bot.flip = to.x < bot.x; bot.x += (to.x - bot.x) / d * m; bot.y += (to.y - bot.y) / d * m; return; }
   if (job?.d) poof(job.d); else if (job?.c) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-8, 8), vy: rnd(-10, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; save(); } else if (job) { s.poops = s.poops.filter(p => p !== job.p); add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", bot.x, bot.y - 3, { vx: rnd(-12, 12), vy: rnd(-14, -4), life: .6 }); save(); } else { bot.out = false; bot.at = 0; }
@@ -2119,12 +2130,12 @@ function physics() {
   passStep();
   if (tv.on && me.aside) add("study", -dt * .5 / TVTIME);   // TV makes him forget: half a mark of Smarts in the 2 minutes
   if (s.chef && !dinner) startDinner();
-  for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
+  for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); const edge = tvWall(floorY(q.f)) ? 19 : 7; if (q.x < edge || q.x > W - 7) { q.x = clamp(q.x, edge, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
   else if (!ball.held) {
     ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 130 * dt; ball.spin += ball.vx * dt / 4;
     if (ball.z <= 0) { ball.z = 0; if (ball.vz < -14) { if (ball.vz < -30) play("bounce"); ball.vz *= -.58; } else ball.vz = 0; const f = Math.exp(-1.6 * dt); ball.vx *= f; ball.vy *= f; }
-    if (ball.x < 4 || ball.x > W - 4) { ball.x = clamp(ball.x, 4, W - 4); ball.vx *= -.7; } if (ball.y < floorY(0) || ball.y > floorY(1)) { ball.y = clamp(ball.y, floorY(0), floorY(1)); ball.vy *= -.7; }
+    if (tvWall(ball.y) && ball.x < 17) { ball.x = 17; ball.vx = Math.abs(ball.vx) * .7; } if (ball.x < 4 || ball.x > W - 4) { ball.x = clamp(ball.x, 4, W - 4); ball.vx *= -.7; } if (ball.y < floorY(0) || ball.y > floorY(1)) { ball.y = clamp(ball.y, floorY(0), floorY(1)); ball.vy *= -.7; }
   }
   for (const b of bits) { b.age += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; } bits = bits.filter(b => b.age < b.life);
 }
@@ -2171,7 +2182,8 @@ addEventListener("resize", resize); addEventListener("orientationchange", () => 
  new ResizeObserver(resize).observe($("stage"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); audio?.suspend?.().catch(() => {}); } else { if (audio) wakeAudio(); keepWeather(); catchUp(); last = performance.now(); ui(); } });
 addEventListener("pagehide", save);
-resize(); ball.y = floorY(.5); cat.y = floorY(.45); if (s.school?.until > 8e15) s.school = null; if (s.friend && PETS[s.friend.kind] && Date.now() - s.at < 30 * 60000) welcome(s.friend.kind, false); else s.friend = null; catchUp(); { const d = new Date(); if (deco() === "auto" && d.getMonth() === 0 && d.getDate() === 1) say(`Happy ${d.getFullYear()}!`, mood()[1]); } ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
+resize(); if (owns("tv")) Object.assign(ball, { x: 20, y: floorY(.95) }); else ball.y = floorY(.5);   // the toy lies in front of the TV, a little to the right
+ cat.y = floorY(.45); if (s.school?.until > 8e15) s.school = null; if (s.friend && PETS[s.friend.kind] && Date.now() - s.at < 30 * 60000) welcome(s.friend.kind, false); else s.friend = null; catchUp(); { const d = new Date(); if (deco() === "auto" && d.getMonth() === 0 && d.getDate() === 1) say(`Happy ${d.getFullYear()}!`, mood()[1]); } ui(); keepWeather(); requestAnimationFrame(frame); setTimeout(() => document.documentElement.classList.add("ready"), 500);
 try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 // Offline support. When a newer version has arrived, the app saves and starts again with it, also after a long time in the background
 if ("serviceWorker" in navigator && /\.github\.io$|^localhost$/.test(location.hostname)) {

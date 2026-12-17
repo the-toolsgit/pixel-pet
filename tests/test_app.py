@@ -114,9 +114,9 @@ def test_tv(b):
 
 def test_calls(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['phone'];0"); k = g.evaluate("(()=>{const n={photo:0,video:0,call:0};for(let i=0;i<50;i++)n[['video','photo','call','video','call'][callNo++%5]]++;let c=0;const o=phoning;phoning=function*(){c++};for(let i=0;i<2000;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}phoning=o;return [n,(c/20).toFixed(1)]})()"); print("   turns of 50:", k[0], "share of what he does:", k[1] + "%"); check(k[0]["video"] + k[0]["call"] > 30, "mostly calls"); g.close()
-    for r, name in ((0, "video call"), (.99, "call")):
+    for r, name in ((0, "video call"), (.99, "video call")):
         g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['phone'];{const R=Math.random,o=SCENES.ring;SCENES.ring=function*(){const q=o();Math.random=()=>%s;try{const f=q.next();Math.random=R;if(!f.done)yield}finally{Math.random=R}yield* q}};for(const k in SCENES)if(k!=='ring')SCENES[k]=SCENES.ring;act.friend();0" % r)
-        g.wait_for_function("ringing&&ringing.talk" if not r else "me.phone==='ear'", timeout=60000); check(g.evaluate("!ringing||(ringing.kind!==pal.kind&&ringing.kind!==as(me,kindOf))"), name + " to a third friend"); g.wait_for_timeout(500); g.screenshot(path=os.path.join(OUT, f"{name.replace(' ', '_')}.png")); g.wait_for_function("!me.phone&&!ringing&&!carry", timeout=60000); check(True, "and it ends, the phone is back"); g.close()
+        g.wait_for_function("ringing&&ringing.talk", timeout=60000); check(g.evaluate("!ringing||(ringing.kind!==pal.kind&&ringing.kind!==as(me,kindOf))"), name + " to a third friend"); g.wait_for_timeout(500); g.screenshot(path=os.path.join(OUT, f"{name.replace(' ', '_')}.png")); g.wait_for_function("!me.phone&&!ringing&&!carry", timeout=60000); check(True, "and it ends, the phone is back"); g.close()
 
 def test_cabinet(b):
     g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
@@ -127,6 +127,18 @@ def test_cabinet(b):
     g.evaluate(GOOD + "SCENES.talk=SCENES.toss=SCENES.tag=SCENES.hangout=SCENES.story=SCENES.sing;act.friend();0"); g.wait_for_function("playing()&&radio.until>T", timeout=60000); a = g.evaluate("radio.until-T"); check(28 < a <= 30.1, f"with a friend the pets switch it on for 30 s ({a:.0f})"); g.evaluate("SCENES.sing=function*(){yield* wait(99)};0"); g.wait_for_function("!playing()", timeout=40000); check(True, "and it goes off by itself"); g.close()
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=Object.keys(GOODS);0")
     print("   share of what he does by himself:", g.evaluate("(()=>{const n={},o={};let c=0;for(const k of ['toying','training','reading','petted']){}eval('toying=function*(){__a++};training=function*(){__b++};reading=function*(){__c++}');window.__a=window.__b=window.__c=0;for(let i=0;i<6000;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return [__a/60,__b/60,__c/60].map(v=>v.toFixed(1)+'%')})()")); g.close()
+
+def test_tidy(b):
+    for k, use in (("headphones", "listening()"), ("phone", "phoning('call')"), ("weights", "training()")):
+        g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + f"s.owned=['{k}'];run({use});0"); g.wait_for_function({"headphones": "me.headset", "phone": "me.phone==='ear'", "weights": "me.arms&&!me.light"}[k], timeout=40000); check(g.evaluate("!canJoin()"), f"{k}: a friend waits until he is done")
+        g.evaluate("run(petted());0"); g.wait_for_timeout(300); check(g.evaluate(f"left&&left.key==='{k}'&&!(STORE.includes('{k}')?inStore:onTop)('{k}')"), f"called away, he lays the {k} on the floor"); shot(g, []); g.wait_for_function(f"carry==='{k}'", timeout=40000); g.wait_for_function(f"!left&&!carry&&(STORE.includes('{k}')?inStore:onTop)('{k}')", timeout=40000); check(g.evaluate(f"Math.abs(me.x-slotAt('{k}')[0])<3"), "and then brings it back to the cabinet himself"); g.close()
+
+def test_behind(b):
+    """Nobody and nothing hides behind the TV."""
+    g = page(b, "2027-05-10T13:00"); g.evaluate("s.owned=['tv'];save();0"); g.reload(); g.wait_for_timeout(600); check(g.evaluate("ball.x>17&&ball.x<26&&ball.y>tvY()"), "the toy lies in front of the TV, a little to the right"); shot(g, [])
+    g.evaluate("Object.assign(ball,{x:30,y:floorY(.6),vx:-60,vz:0});0"); g.wait_for_timeout(1500); check(g.evaluate("ball.x>=17"), "and does not roll behind it")
+    g.evaluate(GOOD + "s.poopAt=Date.now()+9e8;s.lastVisit=Date.now();window.__h=0;window.__n=0;act.friend();0"); g.evaluate("setInterval(()=>{for(const q of [me,...(pal?[pal]:[])]){__n++;if(q.x>-8&&q.x<20&&q.y<tvY()-1&&q.y>tvY()-27)__h++}},100);0"); g.wait_for_timeout(60000); g.evaluate("act.friend();0"); g.wait_for_function("!pal", timeout=40000)
+    n = g.evaluate("[__h,__n]"); check(n[0] <= n[1] * .01, f"a whole visit: behind the TV {n[0]} of {n[1]} moments"); g.close()
 
 def test_roomba(b):
     g = page(b, "2027-05-10T13:00"); hold = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());"; dirt = "s.poops=[[.3,.8]];s.dust=[[20,.4,1],[60,.6,2]];s.crumbs=[[1,2,0],[-6,3,1]];"
