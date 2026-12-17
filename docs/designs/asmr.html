@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pet ASMR</title>
+<meta name="claude:search" content="A listening board of ASMR sound options for a pixel-art virtual pet app: four mechanical keyboard typing sounds for a laptop, and four soft reading sounds with whispers, page turns and humming. Each plays as an endless, loopable soundscape.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d2240;--card:#2a3158;--ink:#f4f1ff;--soft:#b8b6d8;--acc:#ffb3c7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;padding:20px 16px 40px}
+h1{font:400 30px/1.1 Silkscreen,monospace;margin:4px 0 6px}
+h3{font:400 20px/1.2 Silkscreen,monospace;margin:26px 0 10px}
+p{color:var(--soft);margin:0 0 18px;max-width:62ch}
+main{max-width:760px;margin:auto}
+section{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;display:flex;gap:14px;align-items:center}
+section div{flex:1}
+h2{font:400 18px/1.2 Silkscreen,monospace;margin:0 0 4px}
+section p{margin:0;font-size:15px}
+button{font:inherit;font-weight:800;font-size:16px;min-width:96px;min-height:48px;border-radius:14px;border:0;background:var(--acc);color:#2a1830;cursor:pointer}
+button.on{background:#7CF0A0}
+button:focus-visible{outline:3px solid #fff}
+</style></head><body><main>
+<h1>Pixel Pet ASMR</h1>
+<p>All made inside the app, no recordings, so each one plays without end and never repeats exactly. Use headphones. Play one at a time.</p>
+<h3>Laptop typing</h3>
+<div id="keys"></div>
+<h3>Reading</h3>
+<p>Real words would need recorded voice files, which the app does not use. These whisper in a soft made-up language, like the pets' own voices, with the sounds of the book around them. Option R4 uses the phone's own voice, softly, which sounds different on every phone.</p>
+<div id="read"></div>
+</main>
+<script>
+{
+let ctx, out, room, timer = null, cur = "", stopSpeech = () => {};
+function setup() {
+  if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
+  room = ctx.createConvolver(); const ir = ctx.createBuffer(2, ctx.sampleRate * .9, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4; } room.buffer = ir; const w = ctx.createGain(); w.gain.value = .18; room.connect(w).connect(out);
+}
+let hissBuf; const hiss = () => { if (!hissBuf) { hissBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = hissBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(); s.buffer = hissBuf; return s; };
+const F = (type, f, q = .7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+const pan = x => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1); if (p.pan) p.pan.value = x; return p; };
+function burst(t, f, q, len, loud, type = "bandpass", x = 0) { const s = hiss(), z = F(type, f, q), v = G(0), p = pan(x); v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(z).connect(v).connect(p); p.connect(out); p.connect(room); s.start(t, Math.random() * 1.5); s.stop(t + len + .02); }
+function thud(t, f, len, loud, x = 0) { const o = ctx.createOscillator(), v = G(0), p = pan(x); o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .015); v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v).connect(p); p.connect(out); p.connect(room); o.start(t); o.stop(t + len + .02); }
+// a key: the press, then the release a little later. x: where on the board, left to right
+const SWITCH = {
+  thock: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 420 * r * (big ? .7 : 1), 1.4, .05, .5, "bandpass", x); thud(t, 150 * r * (big ? .75 : 1), .06, .22, x); burst(t + .07 + Math.random() * .03, 900 * r, 1.2, .03, .12, "bandpass", x); },
+  clack: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 2400 * r * (big ? .7 : 1), 2.5, .035, .32, "bandpass", x); burst(t, 700 * r, 1.5, .04, .2, "bandpass", x); burst(t + .06 + Math.random() * .03, 2900 * r, 3, .025, .14, "bandpass", x); },
+  cream: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 950 * r * (big ? .7 : 1), 1, .07, .32, "bandpass", x); thud(t, 220 * r, .05, .1, x); burst(t + .08 + Math.random() * .03, 1300 * r, 1, .04, .08, "bandpass", x); },
+  click: (t, x, big) => { const r = .95 + Math.random() * .1; burst(t, 4200 * r, 5, .012, .3, "bandpass", x); burst(t + .012, 3800 * r, 5, .01, .22, "bandpass", x); burst(t + .005, 1100 * r * (big ? .7 : 1), 1.4, .05, .2, "bandpass", x); burst(t + .07 + Math.random() * .03, 4000 * r, 5, .01, .12, "bandpass", x); },
+};
+// how somebody types: words of 2 to 9 keys, a space, sometimes a comma pause, an enter, or a long think
+function typing(kind) {
+  let at = ctx.currentTime + .1, word = 0, left = 3 + Math.floor(Math.random() * 6);
+  return () => { while (at < ctx.currentTime + .3) {
+    if (left > 0) { SWITCH[kind](at, Math.random() * 1.2 - .6, false); left--; at += .07 + Math.random() * .09 + (Math.random() < .08 ? .2 : 0); continue; }
+    word++; const r = Math.random();
+    if (r < .06) { SWITCH[kind](at + .05, .1, true); SWITCH[kind](at + .055, .15, true); at += .5 + Math.random() * .4; }   // enter
+    else if (r < .1) at += 1.4 + Math.random() * 2;   // thinking
+    else { SWITCH[kind](at, -.1 + Math.random() * .2, true); at += .12 + Math.random() * .12 + (r < .2 ? .35 : 0); }   // space
+    left = 2 + Math.floor(Math.random() * 8);
+  } };
+}
+// reading: whispered made-up words (noise shaped by vowel sounds), page turns, a soft breath, a hum
+const VOW = [[700, 1200], [400, 2000], [300, 2300], [500, 900], [350, 800], [600, 1700]];
+function whisper(t, syl, loud, x = 0) { let a = t; for (let i = 0; i < syl; i++) { const [f1, f2] = VOW[Math.floor(Math.random() * VOW.length)], len = .1 + Math.random() * .12, p = pan(x); for (const [f, g2] of [[f1, 1], [f2, .7], [2900, .35]]) { const s = hiss(), z = F("bandpass", f * (.95 + Math.random() * .1), 9), v = G(0); v.gain.setValueAtTime(0, a); v.gain.linearRampToValueAtTime(loud * g2, a + .03); v.gain.linearRampToValueAtTime(loud * g2 * .7, a + len * .7); v.gain.linearRampToValueAtTime(0, a + len); s.connect(z).connect(v).connect(p); s.start(a, Math.random()); s.stop(a + len + .02); }
+    if (Math.random() < .35) burst(a, 5500, 2, .06, loud * .5, "bandpass", x); p.connect(out); p.connect(room); a += len + (Math.random() < .2 ? .05 : .01); } return a; }
+function page(t) { const s = hiss(), z = F("bandpass", 1800, .6), v = G(0), p = pan(.3); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.05, t + .12); v.gain.linearRampToValueAtTime(.09, t + .3); v.gain.exponentialRampToValueAtTime(.001, t + .7); z.frequency.setValueAtTime(900, t); z.frequency.linearRampToValueAtTime(3200, t + .35); s.connect(z).connect(v).connect(p); p.connect(out); p.connect(room); s.start(t); s.stop(t + .8); burst(t + .55, 2500, 1, .08, .05, "bandpass", .3); }
+function breath(t) { const s = hiss(), z = F("bandpass", 900, .5), v = G(0); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.018, t + .7); v.gain.linearRampToValueAtTime(0, t + 1.6); s.connect(z).connect(v).connect(out); s.start(t); s.stop(t + 1.7); }
+function hum(t, k, len, loud) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), v = G(0), z = F("lowpass", 600); o.frequency.value = 440 * 2 ** ((k - 69) / 12); o2.frequency.value = o.frequency.value * 2; o2.connect(G(.15)).connect(z); o.connect(z); z.connect(v); v.connect(out); v.connect(room); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .15); v.gain.setValueAtTime(loud, t + len - .1); v.gain.linearRampToValueAtTime(0, t + len); for (const q of [o, o2]) { q.start(t); q.stop(t + len + .05); } }
+function reading(kind) {
+  let at = ctx.currentTime + .2, n = 0, tone = null;
+  if (kind === "cozy") { const s = hiss(), z = F("lowpass", 300), v = G(.03); s.loop = true; s.connect(z).connect(v).connect(out); s.start(); tone = s; }
+  const stop = () => { try { tone && tone.stop(); } catch {} };
+  const go = () => { while (at < ctx.currentTime + .5) { n++;
+    if (kind === "whisper" || kind === "cozy") { at = whisper(at, 1 + Math.floor(Math.random() * 3), .5, Math.sin(n * .3) * .5) + .08 + Math.random() * .15; if (n % 9 === 0) at += .6; if (n % 40 === 0) { page(at); at += 1.3; } if (n % 17 === 0) { breath(at); at += 1.4; } if (kind === "cozy" && Math.random() < .3) burst(at, 2200, 1, .02, .05, "bandpass", -.6); }
+    else if (kind === "pages") { if (n % 5 === 0) { page(at); at += 1.4; } else { for (let i = 0; i < 6; i++) burst(at + i * .09, 4500, 1.5, .04, .04, "bandpass", .5); at += 2.4 + Math.random() * 3; if (Math.random() < .4) { breath(at); at += 2; } } }
+  } };
+  go.stop = stop; return go;
+}
+function speakSoft() {
+  const lines = ["Once upon a time, in a little house by the woods, there lived a small bear who loved to read.", "Every evening, when the stars came out, he lit the fire and opened his favorite book.", "The pages smelled like rain and old paper, and the words were soft and warm.", "He read about the moon, and about the sea, and about a friend who came to visit.", "And when his eyes grew heavy, he closed the book, and smiled, and fell asleep."];
+  let i = 0, alive = true; const say = () => { if (!alive) return; const u = new SpeechSynthesisUtterance(lines[i++ % lines.length]); u.rate = .78; u.pitch = .9; u.volume = .35; u.onend = () => setTimeout(say, 1200); speechSynthesis.speak(u); };
+  say(); return () => { alive = false; speechSynthesis.cancel(); };
+}
+const KEYS = [["K1. Thock", "Deep, muffled and round, like a heavy board with lubed linear switches.", "thock"], ["K2. Clack", "Brighter and crisp, a plastic clack with a little ring.", "clack"], ["K3. Creamy", "Smooth and soft in the middle, between the two.", "cream"], ["K4. Clicky", "Sharp, quick clicks, like blue switches.", "click"]];
+const READ = [["R1. Whisper", "A soft whispered story in a made-up language, a breath now and then, a page turning.", "whisper"], ["R2. Whisper by the fire", "The same whisper, with a low warm room hum and tiny crackles.", "cozy"], ["R3. Pages only", "No voice: pages turning, fingers sliding on paper, calm breathing.", "pages"], ["R4. Phone voice", "The phone's own voice reads a short bedtime story, slowly and softly.", "voice"]];
+function play(id) {
+  setup(); ctx.resume(); clearInterval(timer); timer = null; stopSpeech(); stopSpeech = () => {};
+  if (cur === id) { cur = ""; draw(); return; } cur = id; draw();
+  const [group, k] = id.split(":"); if (k === "voice") { if ("speechSynthesis" in window) stopSpeech = speakSoft(); return; }
+  const step = group === "k" ? typing(k) : reading(k); if (step.stop) stopSpeech = step.stop; step(); timer = setInterval(step, 50);
+}
+const row = (g, [n, d, k]) => `<section><div><h2>${n}</h2><p>${d}</p></div><button data-id="${g}:${k}" class="${cur === g + ":" + k ? "on" : ""}">${cur === g + ":" + k ? "Stop" : "Play"}</button></section>`;
+function draw() { document.getElementById("keys").innerHTML = KEYS.map(q => row("k", q)).join(""); document.getElementById("read").innerHTML = READ.map(q => row("r", q)).join(""); }
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b) play(b.dataset.id); });
+draw();
+}
+</script></body></html>

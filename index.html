@@ -442,7 +442,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 96;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 97;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -613,9 +613,10 @@ function ambience(w) {
   }
   const t = audio.currentTime, soft = loudness(s.air) * (s.asleep ? .6 : 1), gust = .65 + .35 * Math.sin(T * .55) * Math.sin(T * .23 + 1);
   // the fire: a low murmur and small crackles, sometimes 3 or 4 close together
-  air.fire.gain.setTargetAtTime(heat * .05 * soft, t, .5);
+  const flame = dinner ? 0 : heat;   // quiet during the chef dinner and the shows (version 97)
+  air.fire.gain.setTargetAtTime(flame * .05 * soft, t, .5);
   air.hum.gain.setTargetAtTime(bot.out && owns("roomba") ? .02 * soft : 0, t, .3); air.whirr.frequency.setTargetAtTime(220 + 10 * Math.sin(T * 1.3), t, .4);   // the roomba at work
-  if (heat > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), heat * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
+  if (flame > .2 && soft) for (let i = 0, k = Math.random() < .12 ? 4 : Math.random() < .55 ? 1 : 0; i < k; i++) crackle(t + rnd(0, .25), flame * soft * (Math.random() < .1 ? rnd(.16, .24) : rnd(.03, .1)));
   if (soft && T > birdAt && birdsOut()) { birdAt = T + (Math.random() < .25 ? rnd(1.2, 2) : rnd(4.5, 11)); chirp(); }   // sometimes another one answers
   air.rain.gain.setTargetAtTime(w.rain * .011 * soft, t, .8); air.wind.gain.setTargetAtTime(clamp((w.wind - 18) / 32, w.snow ? .12 : 0, 1) * .012 * gust * soft, t, .9); air.howl.frequency.setTargetAtTime(300 + 260 * gust, t, .6);
 }
@@ -664,23 +665,18 @@ function thunder(near, kind) {
     o.connect(hi).connect(f).connect(v).connect(side).connect(audio.destination); o.start(t, rnd(0, 3)); o.stop(Math.max(end, last + .6) + .1);
   } catch {}
 }
-// The radio: three upbeat songs (city pop, house, future funk) played by a small band of drums, bass, chords and a lead, on the beat that he dances to. It plays only while it is switched on: by a tap until the next tap, or by the pets when a friend is here, for 30 seconds
-const radio = { on: false, until: 0, step: 0, at: 0, song: 0, band: null }, playing = () => owns("radio") && radio.on, BEAT = .54, STEP = BEAT / 4;   // 111 beats a minute, 16 steps in a bar
+// The radio: "Late train", deep house under strings and piano, 122 beats a minute, bittersweet. Chosen by the owner out of four (version 97, docs/designs/radio.html, option A). It plays only while it is switched on: by a tap until the next tap, or by the pets when a friend is here, for 30 seconds
+const radio = { on: false, until: 0, step: 0, at: 0, song: 0, band: null }, playing = () => owns("radio") && radio.on, BEAT = 60 / 122, STEP = BEAT / 4;   // 122 beats a minute, 16 steps in a bar
 const switchRadio = (on, sec = 0) => { Object.assign(radio, { on, until: sec ? T + sec : 0, step: 0, at: 0, song: radio.song + 1 }); if (radio.band && audio) radio.band.out.gain.setTargetAtTime(0, audio.currentTime, .05); play("click"); };
-// Each song: 4 bars of [bass, chord], the steps of kick, bass [step, half tones above, length] and chords [step, length], and the lead, bar by bar [step, note, length]
-const SONGS = [
-  { name: "city pop", bars: [[41, [57, 60, 64, 67]], [40, [56, 59, 62, 64]], [45, [55, 60, 64, 67]], [36, [58, 60, 64, 67]]], kick: [0, 7, 10], bass: [[0, 0, 2.6], [3, 0, 1], [6, 12, 1.2], [8, 0, 1.6], [11, 7, 1], [14, 10, 1.4]], stab: [[0, 2.5], [3, 1], [6, 3], [11, 1], [14, 1.4]],
-    lead: [[[0, 69, 2], [3, 72, 2], [6, 76, 3], [10, 74, 1.5], [12, 72, 3]], [[0, 71, 2], [3, 74, 2], [6, 71, 3], [10, 68, 4]], [[0, 69, 2], [3, 72, 2], [6, 76, 1.5], [8, 79, 2.5], [11, 76, 2], [14, 74, 2]], [[0, 72, 3], [4, 70, 1.5], [6, 67, 3], [10, 69, 4]]] },
-  { name: "house", bars: [[38, [60, 64, 65, 69]], [43, [59, 64, 65, 69]], [36, [59, 62, 64, 67]], [45, [55, 59, 60, 64]]], kick: [0, 4, 8, 12], bass: [[2, 0, 1.4], [3, 12, .8], [6, 0, 1.4], [7, 12, .8], [10, 0, 1.4], [11, 7, .8], [14, 12, 1.4]], stab: [[0, 1.2], [3, 1.2], [6, 1.6], [10, 1.2], [13, 1.2]],
-    lead: [[[2, 69, 1], [4, 72, 1], [6, 74, 3], [10, 77, 1.5], [12, 76, 3]], [[0, 74, 3], [4, 71, 1], [6, 74, 1], [8, 71, 1.5], [10, 69, 4]], [[2, 67, 1], [4, 71, 1], [6, 72, 3], [10, 76, 1.5], [12, 74, 3]], [[0, 72, 3], [4, 69, 3], [8, 67, 2], [11, 69, 4]]] },
-  { name: "future funk", bars: [[36, [64, 67, 71, 74]], [38, [62, 66, 69, 76]], [40, [62, 67, 71, 74]], [35, [62, 66, 69, 74]]], kick: [0, 4, 8, 12], bass: [[0, 0, 1.2], [2, 12, .8], [4, 0, .8], [6, 12, 1], [8, 0, 1.2], [9, 0, .8], [11, 7, .8], [12, 12, 1], [14, 10, 1.2]], stab: [[0, 3], [4, 1], [7, 2.5], [12, 1], [14, 1]],
-    lead: [[[0, 71, 2], [3, 74, 2], [6, 76, 1.5], [8, 74, 3], [12, 71, 3]], [[0, 69, 2], [3, 71, 2], [6, 74, 3], [10, 69, 4]], [[0, 71, 2], [3, 74, 2], [6, 79, 1.5], [8, 78, 3], [12, 76, 3]], [[0, 74, 3], [4, 71, 3], [8, 69, 2], [11, 66, 1], [12, 69, 3]]] },
-];
+// 4 chords of 2 bars each (Am9, Fmaj7, C, G6), their bass notes, and the piano tune over each chord: [step, note, length in steps]
+const LATE = { chords: [[57, 60, 64, 67, 71], [53, 57, 60, 64, 67], [55, 60, 64, 67, 72], [55, 59, 62, 64, 67]], roots: [33, 29, 36, 31],
+  tune: [[[0, 76, 3], [4, 72, 2], [6, 74, 2], [8, 76, 4], [14, 79, 2], [16, 76, 3], [20, 74, 2], [22, 72, 2], [24, 74, 6]], [[0, 72, 3], [4, 69, 2], [6, 71, 2], [8, 72, 4], [14, 76, 2], [16, 74, 6], [24, 72, 2], [26, 71, 2], [28, 69, 4]], [[0, 76, 3], [4, 79, 2], [6, 81, 2], [8, 79, 4], [14, 76, 2], [16, 74, 3], [20, 76, 2], [22, 79, 2], [24, 76, 6]], [[0, 74, 3], [4, 71, 2], [6, 74, 2], [8, 76, 4], [12, 74, 2], [14, 72, 2], [16, 71, 8], [28, 67, 2], [30, 69, 2]]] };
 const hz = key => 440 * 2 ** ((key - 69) / 12);
 function newBand() {   // the desk: everything but the drums dips a little on each kick, the lead has an echo, and all of it goes through one soft limiter
   const gain = v => { const q = audio.createGain(); q.gain.value = v; return q; }, out = gain(0), press = audio.createDynamicsCompressor(), soft = filter("lowpass", 7500), duck = gain(1), lead = gain(1), echo = audio.createDelay(1), back = gain(.34), wet = gain(.3);
   press.threshold.value = -20; press.ratio.value = 4; press.attack.value = .004; press.release.value = .12; echo.delayTime.value = STEP * 3; lead.connect(duck); lead.connect(echo); echo.connect(filter("lowpass", 2200)).connect(back).connect(echo); echo.connect(wet).connect(duck); duck.connect(soft); soft.connect(press).connect(out).connect(audio.destination);
-  const hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return { ctx: audio, out, soft, duck, lead, hiss };
+  const hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const hall = audio.createConvolver(), ir = audio.createBuffer(2, audio.sampleRate * 2.4, audio.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 2.6; } hall.buffer = ir; hall.connect(gain(.3)).connect(duck); return { ctx: audio, out, soft, duck, lead, hiss, hall };
 }
 // One note: kinds of oscillators through a filter that opens and closes, with a soft start and end
 function tone2(to, t, keys, long, loud, kinds, open, close, attack = .006) {
@@ -692,14 +688,23 @@ function hit(to, t, kind, loud) {
   const o = audio.createBufferSource(), [type, f, q, len] = { clap: ["bandpass", 1700, .8, .15], hat: ["highpass", 7200, .7, .035], open: ["highpass", 6400, .7, .14], shake: ["bandpass", 5200, .9, .05] }[kind], z = filter(type, f); z.Q.value = q; o.buffer = b.hiss;
   if (kind === "clap") { v.gain.setValueAtTime(0, t); for (const a of [0, .011, .022]) { v.gain.setValueAtTime(loud, t + a); v.gain.exponentialRampToValueAtTime(loud * .3, t + a + .009); } v.gain.setValueAtTime(loud * .8, t + .032); } else v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0004, t + len + (kind === "clap" ? .03 : 0)); o.connect(z).connect(v).connect(to); o.start(t, Math.random() * .7); o.stop(t + len + .06);
 }
-function groove(step, t) {   // all that sounds on this step. 16 bars: groove, hook, hook with more drums, a break with a build-up
-  const b = radio.band, q = SONGS[radio.song % SONGS.length], at = step % 16, bar = Math.floor(step / 16) % 16, [root, chord] = q.bars[bar % 4], part = bar < 2 ? "start" : bar < 12 ? "hook" : "break", rest = part === "break" && bar < 14, build = bar === 15, long = n => n * STEP;
-  if (q.kick.includes(at) && !rest && !(build && at > 7)) { hit(b.soft, t, "kick", .42); b.duck.gain.setValueAtTime(.5, t); b.duck.gain.linearRampToValueAtTime(1, t + .2); }
-  if ((at === 4 || at === 12) && !rest) hit(b.soft, t, "clap", .62); if (build && at > 7) hit(b.soft, t, "clap", .14 + (at - 8) * .04);
-  if (at % 4 === 2) hit(b.soft, t, at === 14 || radio.song % 3 === 1 ? "open" : "hat", .3); else if (at % 2 === 0 || bar >= 6 && !rest) hit(b.soft, t, at % 2 ? "shake" : "hat", at % 2 ? .13 : .17);
-  if (!rest) for (const [a, up, n] of q.bass) if (a === at) tone2(b.duck, t, [root + up], long(n) * .85, .165, [["sawtooth", 0, .7], ["square", -5, .4]], 1300, 320);
-  for (const [a, n] of q.stab) if (a === at) tone2(b.duck, t, chord, long(n) * .9, .08, [["sawtooth", -7, .5], ["triangle", 6, 1]], rest ? 900 + bar % 4 * 500 : 2600, 750, .008);
-  if (part === "hook" || rest) for (const [a, key, n] of q.lead[bar % 4]) if (a === at) tone2(b.lead, t, [key], long(n) * .8, rest ? .1 : .145, [["triangle", 0, 1], ["square", 4, .28]], 2600, 1200, .01);
+// One sound of the band: oscillators through a filter, a soft start, held, then let go; some of it into the hall
+function voice2(t, keys, len, loud, waves, cut, atk, rel, wet, cut2) {
+  const b = radio.band, f = filter("lowpass", cut), v = audio.createGain(); if (cut2) { f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(cut2, t + Math.max(.05, len)); }
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + atk); v.gain.setValueAtTime(loud, t + Math.max(atk, len)); v.gain.setTargetAtTime(0, t + Math.max(atk, len), rel / 3); f.connect(v); v.connect(b.duck); if (wet) { const w = audio.createGain(); w.gain.value = wet; v.connect(w).connect(b.hall); }
+  for (const k of keys) for (const [type, det, a, oct = 0] of waves) { const o = audio.createOscillator(), g2 = audio.createGain(); o.type = type; o.frequency.value = hz(k + oct); o.detune.value = det; g2.gain.value = a; o.connect(g2).connect(f); o.start(t); o.stop(t + len + rel + .2); }
+}
+function groove(step, t) {   // all that sounds on this step. A loop is 8 bars; 6 loops: intro, groove, the tune twice, a break with a build-up, the tune again
+  const b = radio.band, q = LATE, loop = Math.floor(step / 128) % 6, i = step % 128, at = i % 16, ch = Math.floor(i / 32), inBar = i % 32, brk = loop === 4, chord = q.chords[ch], root = q.roots[ch];
+  if (inBar === 0) voice2(t, chord, STEP * 30, .022, [["sawtooth", -9, .3], ["sawtooth", 9, .3], ["triangle", 0, .4]], 1400, .5, 1.2, .5);   // strings
+  if (!brk) {
+    if (at % 4 === 0) { hit(b.soft, t, "kick", .5); b.duck.gain.cancelScheduledValues(t); b.duck.gain.setValueAtTime(.45, t); b.duck.gain.linearRampToValueAtTime(1, t + .28); }
+    if (loop > 0 && at % 4 === 2) hit(b.soft, t, "open", .26); if (loop > 0 && (at === 4 || at === 12)) hit(b.soft, t, "clap", .5); if (loop > 1 && at % 2 === 1) hit(b.soft, t, "hat", .1);
+    if (loop > 0 && [0, 3, 6, 10, 12, 14].includes(at)) tone2(b.soft, t, [root + (at === 14 ? 12 : 0)], STEP * (at === 0 ? 2.5 : 1.5) * .8, .16, [["sawtooth", 0, .6], ["sine", 0, .9]], 520, 180);   // the bass
+  }
+  if (brk && i >= 96 && at % (i >= 112 ? 1 : 2) === 0) hit(b.soft, t, "clap", .06 + (i - 96) * .012);
+  if (loop > 0 && at % 2 === 0) { const tones = [...chord.slice(1), chord[1] + 12, chord[2] + 12]; voice2(t, [tones[[0, 2, 4, 1, 3, 5, 2, 4][at / 2]] + 12], .02, .035, [["sawtooth", -6, .5], ["sawtooth", 6, .5]], 3000, .004, .25, .35, 300); }   // the plucked arpeggio
+  if (loop >= 2 && !brk || loop === 5) for (const [a, k, n] of q.tune[ch]) if (a === inBar) { const piano = [["triangle", 0, .8], ["sine", 0, .4, 12], ["sine", 4, .12, 19]]; voice2(t, [k], .05, .09, piano, 3200, .004, Math.max(.6, n * STEP), .35, 900); }
 }
 function pluck(key, long, loud, kind = "triangle") {
   const t = audio.currentTime + .04, o = audio.createOscillator(), v = audio.createGain(); o.type = kind; o.frequency.value = hz(key); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(v).connect(filter("lowpass", 1100)).connect(audio.destination); o.start(t); o.stop(t + long + .05);
@@ -707,7 +712,7 @@ function pluck(key, long, loud, kind = "triangle") {
 function music() {
   partySong(); trickSong(); if (!radio.on) return; if (!owns("radio") || (radio.until && T > radio.until)) { switchRadio(false); return; }
   const loud = loudness(s.beeps) * (s.asleep ? .45 : 1); if (!loud || audio?.state !== "running") return; if (radio.band?.ctx !== audio) radio.band = newBand(); const now = audio.currentTime; radio.band.out.gain.setTargetAtTime(.12 * loud, now, .06);
-  if (radio.at < now) radio.at = now + .08; while (radio.at < now + .22) { groove(radio.step, radio.at + (radio.step % 2 ? STEP * .14 : 0)); radio.step++; radio.at += STEP; if (radio.step === 16 * 48) { radio.step = 0; radio.song++; } }   // a little ahead, so that the beat is steady. The off-beats come a touch late: swing
+  if (radio.at < now) radio.at = now + .08; while (radio.at < now + .22) { groove(radio.step, radio.at); radio.step++; radio.at += STEP; if (radio.step === 16 * 48) { radio.step = 0; radio.song++; } }   // a little ahead, so that the beat is steady
 }
 // The song of the dance party: "Skyline", uplifting trance, 136 beats a minute. Chosen by the owner out of eight (docs/designs/prototypes/party-music.html). Its parts are put in the order of the party: theme, dreamy break when the aliens land, drop when everybody dances, theme for the steps of all, drop for the conga
 const SKYLINE = {key:"sky",vol:.5,name:"Skyline",bpm:136,trance:1,bars:[[45,[57,60,64,69]],[41,[57,60,65,69]],[48,[55,60,64,67]],[43,[55,59,62,67]]],bass:"offbeat",arp:[0,2,3,1,2,3,0,2,3,1,2,3,0,2,3,2],lead:[[[0,76,2.8],[3,76,2.8],[6,74,1.8],[8,72,3.8],[12,74,3.8]],[[0,72,2.8],[3,72,2.8],[6,69,1.8],[8,72,3.8],[12,74,3.8]],[[0,76,2.8],[3,76,2.8],[6,79,1.8],[8,76,3.8],[12,74,3.8]],[[0,74,2.8],[3,71,2.8],[6,74,1.8],[8,79,5.6],[14,76,1.8]]]}, PBEAT = 60 / 136, PLAN = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 10, 11, 12, 13, 14, 15, 16, 17, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 28, 29];
@@ -1368,6 +1373,7 @@ SHOWS.movie.play = function* (d) {
     ...(d.machine ? [[floorY(.2), () => drawCorn(70, floorY(.2), d)]] : []),
   ], d.over = () => {
     const k = d.dim2; if (k > .01) { g.globalCompositeOperation = "multiply"; g.globalAlpha = k; g.fillStyle = "#3A2E58"; g.fillRect(0, 0, room.width, room.height); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
+    if (d.spook > .01) { g.globalCompositeOperation = "screen"; const p = d.spook * (1 + dim * .7) * (.7 + .3 * Math.sin(T * 6) * Math.sin(T * 2.3)); light(fire.x, horizon - 6, 12, "110,255,150", p); light(fire.x, horizon - 2, 26, "80,240,130", .6 * p); light(fire.x + 8, horizon + 8, 44, "70,230,120", .4 * p, .5); g.globalCompositeOperation = "source-over"; }   // green light out of the fireplace
     if (d.screen && d.glare > .01) { const c = rgb(d.screen).join(), y = tvY(), f = d.glare * (.85 + .15 * Math.sin(T * 23)) * (d.t > 48 && d.t < 70 && Math.random() < .08 ? 1.6 : 1); g.globalCompositeOperation = "screen"; light(14, y - 16, 12 + 10 * f, c, .8 * f); light(34, y - 12, 20 + 18 * f, c, .45 * f, .6); g.globalCompositeOperation = "source-over"; }
     if (d.black > .01) { g.globalAlpha = .97 * d.black; g.fillStyle = "#05030A"; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; }
   }, 1));
