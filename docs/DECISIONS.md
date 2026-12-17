@@ -49,6 +49,6 @@
 - View outside the window: the garden. The mountain lake was tried in versions 61 and 62 and taken back. The garden (version 60, again since 63): the same garden in finer pixels, the tree on the right; at night a few fireflies low down and stars that flicker at random, "nice and dreamy", not overdone. Flower garden, village and mountain lake were shown and not chosen.
 - The room gets dim and orange with the sunset (version 72): it used to stay "as bright as day" until 15 minutes after it. No shadow under either bed.
 - Holiday decoration: some, "nothing crazy".
-- Window events (91): the first 10 s after he goes to school or to sleep, then one every 20 s ("we will have to create many more").
+- Window events (91): the first 10 s after he goes to school or to sleep, then one every 20 s ("we will have to create many more"); from 94 every 30 s after the first.
 - Window events (92): 20 new ones from my list of ideas, all chosen by the owner.
 - Window events (93): rain scenes with umbrellas, more ghosts, and nothing important behind the window bars (the owner's rule, for old and new scenes).

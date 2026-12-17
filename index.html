@@ -442,7 +442,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 93;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 94;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -2091,7 +2091,7 @@ function drawCards() {
   }
 }
 /* ---------- Who goes by outside while he is at school or asleep ---------- */
-// 10 seconds after he leaves for school or falls asleep, then one every 20 seconds, each for 10 seconds, with sounds of their own (softer in his sleep, and he does not wake up). After sunset: four kinds of prowlers (they only walk around the house, nobody tries to come in), a flying saucer, small aliens on foot. Friends who chat and laugh come by day and night, the plane only by day. Also by day: ducks, a balloon, a squirrel, the ice cream truck, a pigeon; by night: raccoons, a ghost, a singer. Some have their season (SEASON): Santa, the snowman in the snow, Halloween, Valentine's Day, Easter
+// 10 seconds after he leaves for school or falls asleep, then one every 30 seconds, each for 10 seconds, with sounds of their own (softer in his sleep, and he does not wake up). After sunset: four kinds of prowlers (they only walk around the house, nobody tries to come in), a flying saucer, small aliens on foot. Friends who chat and laugh come by day and night, the plane only by day. Also by day: ducks, a balloon, a squirrel, the ice cream truck, a pigeon; by night: raccoons, a ghost, a singer. Some have their season (SEASON): Santa, the snowman in the snow, Halloween, Valentine's Day, Easter
 const PASS = 10, AFTERDARK = ["sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "tag", "sheet", "lantern", "fog", "singer", "owl", "sheep", "disco", "bat", "star", "mouse", "gnome", "moon", "robot", "waltz"], RAINY = ["umbrella", "flip", "zap", "share", "raincoat"], wet = () => weather && weather.rain > .25 && !(weather.snow > .3), BYDAY = ["friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon", "snail", "mail", "kite", "skate", "butterfly", "goose", "drone", "frogs", "bubbles", "hedgehog"],
   // kept for their season: [when by the calendar or the holiday in Settings, only after sunset, only by day, always from this side]
   SEASON = { santa: [() => new Date(Date.now()).getMonth() === 11 || holiday(Date.now()) === "xmas", true], snowman: [() => weather.snow > .3], witch: [() => holiday(Date.now()) === "halloween", true], treaters: [() => holiday(Date.now()) === "halloween"], skeleton: [() => holiday(Date.now()) === "halloween", true],
@@ -2108,7 +2108,7 @@ function startPasser(kind) {
 }
 function passStep() {
   sunk += clamp((passer ? 1 : 0) - sunk, -dt * .8, dt * .8);
-  if (passer && T - passer.from > PASS) { passer = null; passAt = T + 10; } if (passer) return;   // a new one every 20 seconds
+  if (passer && T - passer.from > PASS) { passer = null; passAt = T + 20; } if (passer) return;   // a new one every 30 seconds
   if (!outNow() && !s.asleep) { passAt = 0; return; } if (!passAt) passAt = T + 10; else if (T > passAt) startPasser();
 }
 const thump = (t, loud) => { bend(t, 135, 62, .17, loud); bend(t + .24, 120, 58, .15, loud * .6); };
