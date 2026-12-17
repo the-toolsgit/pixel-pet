@@ -19,11 +19,12 @@
   :root.night { --wall: #16233F; --floor: #245650; --ink: #EEF4FF; --soft: #EEF4FFC0; --disc: #123A36; --track: #EEF4FF33; }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
   .ready body, .ready #app, .ready nav, .ready .disc { transition: background-color 2s linear, fill 2s linear; }
+  .ready.veil body, .ready.veil #app { transition: none; }   /* a show darkens the top band at once, with the room */
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--wall); }
   body { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
   #app { position: relative; height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: var(--floor); overflow: hidden; }
   #stage { flex: 1; min-height: 0; position: relative; }
-  canvas#room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  canvas#room { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + var(--navh, 0px)); display: block; }   /* it goes on under the buttons */
   header { position: absolute; top: calc(env(safe-area-inset-top) + var(--top, 44px)); left: 20px; right: 20px; display: grid; grid-template-columns: 1fr auto; row-gap: 8px; pointer-events: none; }
   #word { font-size: 34px; line-height: 1.1; font-weight: 700; margin: 0; }
   #age { font-size: 15px; font-weight: 600; align-self: center; font-variant-numeric: tabular-nums; }
@@ -75,9 +76,7 @@
   header, #next, nav button { transition: color 1.4s; } .sky header { color: #EEF4FF; } .sky #next { color: #EEF4FFC0; } .sky:not(.night) #strip { filter: brightness(1.9); } .sky:not(.night) #gear canvas { filter: invert(1) hue-rotate(180deg) brightness(1.4); } .sky nav { background: #8E5BAE; } .sky nav button { color: #FFFFFF; } .sky #app, .sky body { background: #0B1038; }   /* during the last trick of the magician */
   .turned body { overflow: hidden; } .turned #app { position: fixed; left: 0; top: 0; margin: 0; width: 100vh; width: 100dvh; max-width: none; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: var(--turn); }
   .turned dialog { position: fixed; left: 0; top: 0; right: auto; bottom: auto; margin: 0; width: 100vh; width: 100dvh; max-height: calc(100vw - 38px); transform-origin: 0 0; transform: var(--turn) translateY(calc(100vw - 100%)); animation: none !important; }
-  nav { display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); background: var(--floor); position: relative; }
-  nav::before { content: ""; position: absolute; inset: 0; background: #0B1226; opacity: 0; pointer-events: none; }
-  .asleep nav::before { opacity: .34; }
+  nav { display: grid; grid-template-columns: repeat(6, 1fr); padding: 10px 10px calc(env(safe-area-inset-bottom) + 14px); background: none; position: relative; z-index: 1; }   /* the buttons float over the room */
   nav button { position: relative; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; touch-action: manipulation; }
   nav button:active .face { transform: scale(.9); }
   nav button:focus-visible .face, #gear:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
@@ -442,7 +441,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 100;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 101;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -836,7 +835,7 @@ function play(name) {
 
 /* ---------- The room: W wide, H tall, in art pixels ---------- */
 const room = $("room"), g = room.getContext("2d"), W = 76, raw = g.drawImage.bind(g); g.drawImage = (img, x, y, w, h) => raw(img.fine ? dense(img, w / unit * DK, h / unit * DK) : img, x, y, w, h);
-let H = 110, unit = 5, horizon = 60;
+let H = 110, unit = 5, horizon = 60, EX = 0;   // H: the height of the room above the buttons; EX: how far it goes on under them
 const floorY = f => horizon + 8 + (H - horizon - 12) * f, spot = () => [rnd(16, W - 16), floorY(rnd(.15, .85))];
 const me = { x: 34, y: 80, z: 0, flip: false, pose: "sit", eyes: "open", mouth: "calm", tail: "up", shake: 0 };
 let cat = me;
@@ -851,8 +850,8 @@ function upright() {
   turn = phone && innerWidth > innerHeight ? (angle === -90 || angle === 270 ? 1 : -1) : 0; const c = document.documentElement; c.classList.toggle("turned", !!turn); c.style.setProperty("--turn", turn < 0 ? "translateY(100vh) rotate(-90deg)" : "translateX(100vw) rotate(90deg)");
 }
 function resize() {
-  upright(); const r = { width: $("stage").clientWidth, height: $("stage").clientHeight }; if (!r.width || !r.height) return; const d = Math.min(3, devicePixelRatio || 1), old = [H, horizon];
-  room.width = Math.round(r.width * d); room.height = Math.round(r.height * d); unit = room.width / W; H = room.height / unit; horizon = Math.round(H * .56);
+  upright(); const r = { width: $("stage").clientWidth, height: $("stage").clientHeight }; if (!r.width || !r.height) return; const d = Math.min(3, devicePixelRatio || 1), old = [H, horizon], nh = $("keys").offsetHeight;
+  document.documentElement.style.setProperty("--navh", nh + "px"); room.width = Math.round(r.width * d); room.height = Math.round((r.height + nh) * d); unit = room.width / W; H = r.height * d / unit; EX = nh * d / unit; horizon = Math.round(H * .56);
   for (const o of [cat, ball]) o.y = clamp(horizon + (o.y - old[1]) * (H - horizon) / (old[0] - old[1]), floorY(0), floorY(1));
   document.documentElement.style.setProperty("--top", Math.round(9.6 * unit / d) + "px");
   bowl.y = floorY(.62); bed.y = floorY(.28); 
@@ -1868,7 +1867,7 @@ const lampOn = dark => outNow() ? !!s.school.lamp : s.lamp && s.lamp.dark === da
 let hold = null, pull = null, lift = 0;   // pull: a finger on the window. lift: how far the window is open, 0 to 1
 const at = e => {
   if (turn) { const [x, y] = turn < 0 ? [innerHeight - e.clientY, e.clientX] : [e.clientY, innerWidth - e.clientX]; return [x / room.clientWidth * W, y / room.clientHeight * H]; }
-  const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+  const r = room.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * (H + EX)];
 };
 room.addEventListener("pointerdown", e => {
   const [x, y] = at(e); touch(); room.setPointerCapture(e.pointerId);
@@ -2680,7 +2679,7 @@ function paint() {
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() && !(dinner?.spook > .05) ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);   // the fire dies during the scary film
   const tone = (a, b) => mix(a, b, dim), H2 = home(); g.imageSmoothingEnabled = false;
-  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1); for (const [k, a] of [[0, 1 - dim], [1, dim]]) if (a > .01) { g.globalAlpha = a; raw(stage(k), 0, 0); } g.globalAlpha = 1; dusky(COZY[0]);
+  rect(tone(...H2.wall), 0, 0, W, horizon); rect(tone(...H2.floor), 0, horizon, W, H + EX - horizon + 1); rect(tone(...H2.line), 0, horizon, W, 1); for (const [k, a] of [[0, 1 - dim], [1, dim]]) if (a > .01) { g.globalAlpha = a; raw(stage(k), 0, 0); } g.globalAlpha = 1; dusky(COZY[0]);
   // the window, with the sky as it is outside: the sun crosses it by day and goes down orange
   // warm light on the wall and the floor, behind everything that stands there
   const lx = lamp.x, ly = horizon - 28, breathe = 1 + Math.sin(T * 1.3) * .03; light(lx, ly + 3, 46, "255,176,84", glow * (.18 + .42 * dim) * breathe);
@@ -2885,7 +2884,10 @@ const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const was = AGE; AGE
 let shown = "", nightNow = null;
 function ui() {
   const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  const part = Math.round((dim ?? +dark) * 24) / 24, dress = [dark, home().name, part].join(); if (dress !== nightNow) { nightNow = dress; for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, k === "--disc" ? v[+dark] : mix(cozy(v[0]), v[1], part)); document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = mix(cozy(home().wall[0]), home().wall[1], part); }
+  // the band at the top follows the room, also when a show darkens it (the movie, the party lights, the blackout)
+  const part = Math.round((dim ?? +dark) * 24) / 24, veil = dinner ? [dinner.dim2 || 0, (dinner.dark2 || 0) * .5, dinner.black || 0].map(v => Math.round(v * 20) / 20) : [0, 0, 0], dress = [dark, home().name, part, veil].join();
+  if (dress !== nightNow) { nightNow = dress; const over = c => { let q = rgb(c); for (const [o, k] of [["#3A2E58", veil[0]], ["#6A5AA8", veil[1]]]) { const z = rgb(o); q = q.map((v, i) => v * (1 - k) + v * z[i] / 255 * k); } q = q.map(v => v * (1 - veil[2] * .97) + 5 * veil[2] * .97); return `rgb(${q.map(Math.round)})`; };
+    for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, k === "--disc" ? v[+dark] : over(mix(cozy(v[0]), v[1], part))); document.documentElement.classList.toggle("night", dark); document.documentElement.classList.toggle("veil", veil.some(v => v > 0)); document.querySelector("meta[name=theme-color]").content = over(mix(cozy(home().wall[0]), home().wall[1], part)); }
   document.documentElement.classList.toggle("asleep", s.asleep);
   set($("word"), f ? flash.word : word);
   const us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);

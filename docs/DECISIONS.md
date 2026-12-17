@@ -57,3 +57,4 @@
 - Version 96: always a little spilled food, more and wider when less smart; "he should get hungry a little faster": 45 to 39 minutes a mark (36 made a working day alone end sick). Movie night as he described it, step by step.
 - Radio (97): the three old songs went ("I don't like the current one"); he wanted catchy, melancholy but happy, orchestral and deep house, not for kids. Four options (docs/designs/radio.html); he chose A, Late train.
 - Version 100: the laptop types with option V3 of the typing sounds (from his own typing video, softer, slower, less bass); a banana on the lid, not a heart.
+- Version 101: "It should all be connected as one piece so whatever happens above will also happen there. Menu should float on top." The room runs under the buttons.

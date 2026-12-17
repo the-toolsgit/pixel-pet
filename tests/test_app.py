@@ -130,7 +130,7 @@ def test_laptop(b):
 def test_tv(b):
     g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
     check(g.evaluate(n, []) == 0 and g.evaluate(n, ["tv"]) > 40, "he watches TV only when there is one, and often"); check(not g.evaluate("together(false).includes('watch')||0") if g.evaluate("s.owned=[],1") else False, "friends watch only when there is one")
-    g.evaluate(GOOD + "s.owned=['tv'];Object.assign(ball,{x:66,y:floorY(.95),z:0,vx:0,vy:0,vz:0});run((function*(){cat.x=50;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+6/W*r.width,r.top+(tvY()-13)/H*r.height]})()")
+    g.evaluate(GOOD + "s.owned=['tv'];Object.assign(ball,{x:66,y:floorY(.95),z:0,vx:0,vy:0,vz:0});run((function*(){cat.x=50;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+6/W*r.width,r.top+(tvY()-13)/(H+EX)*r.height]})()")
     g.mouse.click(*q); check(g.evaluate("tv.on"), "a tap switches it on"); g.wait_for_function("me.aside&&Math.abs(me.x-30)<1", timeout=20000); check(True, "he comes, sits in front of it and looks at it"); shot(g, [])
     g.evaluate("act.feed();0"); g.wait_for_timeout(200); check(g.evaluate("!me.aside&&tv.on"), "a button calls him away"); g.evaluate(GOOD + "run((function*(){})());0"); g.wait_for_function("me.aside", timeout=40000); check(True, "he goes back while it is on")
     g.mouse.click(*q); check(not g.evaluate("tv.on"), "a tap switches it off"); g.evaluate("s.v.study=4;0"); a = g.evaluate("T"); check(done(g, "watching()", 170), "watching ends by itself"); a = g.evaluate("T") - a; check(118 < a < 140, f"after 2 minutes ({a:.0f} s with the way there)"); k = 4 - g.evaluate("s.v.study"); print(f"   Smarts lost, with the usual forgetting: {k:.2f}"); check(.95 < k < 1.25, "and it costs him Smarts"); check(not g.evaluate("tv.on"), "and he switches it off"); g.close()
@@ -157,12 +157,12 @@ def test_shows(b):
         g.wait_for_function("!s.show", timeout=150000); t = g.evaluate("T-__t"); check(abs(t - secs) < 1.5, f"it takes {secs} seconds ({t:.1f})"); check(g.evaluate(good), "and does him good"); g.wait_for_function("!dinner", timeout=15000); check(g.evaluate("!me.wear&&!me.extra&&!me.hidden&&!me.fluff&&!me.arms&&!gig&&!wand&&!document.documentElement.classList.contains('sky')"), "afterwards everything is as before")
         if key == "party":
             k = g.evaluate("s.litter.length"); g.wait_for_function(f"s.litter.length<{k}", timeout=60000); check(True, "he sighs and begins to clean up"); g.evaluate("run((function*(){cat.x=38;cat.y=floorY(.05);face({pose:'sit'});yield* wait(999)})());s.litter=[[20,.7,0],[50,.8,1]];0"); g.wait_for_timeout(200)
-            q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+20/W*r.width,r.top+(floorY(.7)-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("s.litter.length") == 1, "a tap takes a piece away"); g.evaluate("s.owned=['roomba'];s.poops=[];s.dust=[];s.crumbs=[];0"); g.wait_for_function("!s.litter.length", timeout=60000); check(True, "the roomba takes the rest")
+            q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+20/W*r.width,r.top+(floorY(.7)-2)/(H+EX)*r.height]})()"); g.mouse.click(*q); check(g.evaluate("s.litter.length") == 1, "a tap takes a piece away"); g.evaluate("s.owned=['roomba'];s.poops=[];s.dust=[];s.crumbs=[];0"); g.wait_for_function("!s.litter.length", timeout=60000); check(True, "the roomba takes the rest")
             g.evaluate("s.owned=['broom'];s.litter=[[20,.7,0],[50,.8,1]];0"); check(done(g, "tidying(3)", 90) and g.evaluate("!s.litter.length&&!me.broom"), "with the broom he sweeps it up and puts the broom back"); g.evaluate("s.litter=[[20,.7,0]];act.wash();0"); check(g.evaluate("!s.litter.length"), "Wash clears it too")
         g.close()
 
 def test_cabinet(b):
-    g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
+    g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/(H+EX)*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
     g.evaluate(GOOD + "s.owned=['radio','duck','car','weights','headphones','phone'];" + hold + "0"); g.wait_for_timeout(300); tap = lambda k: (g.mouse.click(*g.evaluate(spot, k)), g.wait_for_timeout(200))
     tap("radio"); check(g.evaluate("playing()&&!radio.until"), "a tap switches the radio on"); g.evaluate("window.__n=0;{const o=groove;groove=(...a)=>{__n++;o(...a)}};0"); g.wait_for_timeout(3000); n = g.evaluate("__n"); check(18 < n < 28, f"it plays music on a steady beat ({n} steps in 3 s)"); g.evaluate("T+=60;0"); g.wait_for_timeout(300); check(g.evaluate("playing()"), "and stays on")
     g.evaluate(hold + "0"); tap("radio"); g.evaluate("__n=0"); g.wait_for_timeout(1500); check(g.evaluate("!playing()&&__n===0"), "another tap switches it off")
@@ -186,14 +186,14 @@ def test_behind(b):
 def test_roomba(b):
     g = page(b, "2027-05-10T13:00"); hold = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());"; dirt = "s.poops=[[.3,.8]];s.dust=[[20,.4,1],[60,.6,2]];s.crumbs=[[1,2,0],[-6,3,1]];"
     g.evaluate(GOOD + hold + dirt + "0"); g.wait_for_timeout(500); check(not g.evaluate("bot.out"), "no robot before it is bought"); g.evaluate("s.owned=['roomba'];0"); g.wait_for_timeout(300)
-    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+bot.x/W*r.width,r.top+(bot.y-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("bot.out"), "a tap sends it off"); g.wait_for_timeout(1500); shot(g, [])
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+bot.x/W*r.width,r.top+(bot.y-2)/(H+EX)*r.height]})()"); g.mouse.click(*q); check(g.evaluate("bot.out"), "a tap sends it off"); g.wait_for_timeout(1500); shot(g, [])
     g.wait_for_function("!bot.out", timeout=40000); check(g.evaluate("!s.poops.length&&!s.dust.length&&!s.crumbs.length"), "it cleans poop, dust bunnies and spilled food and goes back to its dock")
     auto = "(([p,d,c])=>{s.crumbs=c?[[1,1,0]]:[];s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
     for args, want in (([0, 1, 0], False), ([0, 2, 0], True), ([1, 0, 0], True), ([0, 0, 1], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies, {args[2]} spilled food: " + ("starts by itself" if want else "stays"))
     g.close()
 
 def test_taps(b):
-    g = page(b); tap = lambda x, y: (g.mouse.click(*g.evaluate(f"(()=>{{const r=room.getBoundingClientRect();return [r.left+({x})/W*r.width,r.top+({y})/H*r.height]}})()")), g.wait_for_timeout(60))
+    g = page(b); tap = lambda x, y: (g.mouse.click(*g.evaluate(f"(()=>{{const r=room.getBoundingClientRect();return [r.left+({x})/W*r.width,r.top+({y})/(H+EX)*r.height]}})()")), g.wait_for_timeout(60))
     still = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());ball.x=8;ball.y=floorY(.9);"
     for side in (-1, 1):
         for dx, dy in ((0, 0), (-7, 0), (7, 0), (0, 4), (0, -8), (-6, -5), (6, -5)):
@@ -225,7 +225,7 @@ def test_snow(b):
 def test_window(b):
     shots = []
     for when in ("2026-12-16T13:00", "2027-05-10T13:00", "2027-05-10T21:30"):
-        g = page(b, when); g.evaluate(HOLD % ""); sky = g.evaluate("skyMode()"); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+(winX()+13)/W*r.width,r.top+(winY()+18)/H*r.height]})()")
+        g = page(b, when); g.evaluate(HOLD % ""); sky = g.evaluate("skyMode()"); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+(winX()+13)/W*r.width,r.top+(winY()+18)/(H+EX)*r.height]})()")
         def swipe(dy): g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0], q[1] + dy, steps=5); g.mouse.up(); g.wait_for_timeout(2600)
         swipe(-60); check(g.evaluate("s.ajar&&lift===1") and g.evaluate("skyMode()") == sky, "a swipe up opens the window and leaves the weather"); shot(g, shots); swipe(60); check(g.evaluate("!s.ajar&&lift===0"), "a swipe down shuts it"); shot(g, shots); swipe(0); check(g.evaluate("skyMode()") != sky, "a tap still changes the weather"); g.close()
     sheet("window", shots, 6, (264, 571))
@@ -246,7 +246,7 @@ def test_thunder(b):
 
 def test_toy(b):
     g = page(b); g.evaluate(GOOD + "s.v.fun=1.5;run((function*(){yield* wait(999)})());ball.x=40;ball.y=floorY(.5);0"); g.wait_for_timeout(200)
-    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+ball.x/W*r.width,r.top+(ball.y-3)/H*r.height]})()"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0] + 40, q[1] - 90, steps=4); g.mouse.up(); g.wait_for_timeout(9000)
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+ball.x/W*r.width,r.top+(ball.y-3)/(H+EX)*r.height]})()"); g.mouse.move(*q); g.mouse.down(); g.mouse.move(q[0] + 40, q[1] - 90, steps=4); g.mouse.up(); g.wait_for_timeout(9000)
     v = g.evaluate("s.v.fun"); check(1.5 < v < 1.9, f"a throw gives about a fifth of a mark (1.50 -> {v:.2f})"); g.close()
 
 def test_friend(b):
