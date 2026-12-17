@@ -442,7 +442,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 112;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 113;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -856,7 +856,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if ((s.school || dinner) && !really) return; leaveThing(); putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; me.aside = 0; me.extra = null; me.fluff = 0; me.hidden = false; me.laptop = 0; me.typing = false; dinner = null; kitchen = null; };
+const run = (script, really) => { if ((s.school || dinner) && !really) return; leaveThing(); putDown(); if (!really) me.pack = false; brain = script; idling = false; buzz = 0; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; me.aside = 0; me.extra = null; me.fluff = 0; me.hidden = false; me.laptop = 0; me.typing = false; dinner = null; kitchen = null; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -1011,11 +1011,12 @@ function* listening() {   // he puts on his headphones and sways to music that o
 let ringing = null, photo = null, callNo = Math.floor(Math.random() * 5), flashAt = -9;
 const snapshot = kinds => { flashAt = T; photo = { at: T, kinds, eyes: kinds.map(() => pick(["joy", "open", "joy"])) }; play("shutter"); };
 function* phoning(what) {
-  what ||= pal ? "photo" : ["video", "photo", "call", "video", "call"][callNo++ % 5]; yield* fetchIt("phone"); yield* go(W / 2 + rnd(-14, 2), floorY(rnd(.55, .85))); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); carry = null; cat.light = true; const stop = () => wantsPoop || s.asleep, kind = pick(Object.keys(PETS).filter(k => k !== kindOf())), other = { kind }, voice = () => as(other, () => play("pet"));
+  what ||= pal ? "photo" : ["video", "photo", "call", "incoming", "video", "call", "incoming"][callNo++ % 7]; const inc = what === "incoming"; if (inc) { what = Math.random() < .5 ? "call" : "video"; buzz = T; buzzAt = 0; face({ eyes: "open", mouth: "open" }); tell(cat, "!", 1.2); yield* wait(.9); }   // incoming: the phone rings on its stand and he runs to answer
+  yield* fetchIt("phone"); buzz = 0; yield* go(W / 2 + rnd(-14, 2), floorY(rnd(.55, .85))); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); carry = null; cat.light = true; const stop = () => wantsPoop || s.asleep, kind = pick(Object.keys(PETS).filter(k => k !== kindOf())), other = { kind }, voice = () => as(other, () => play("pet"));
   const words = ["heart", "star", "note", "bowl2", "sun", "moon", "Hi!", toyOf(), PETS[kind].toy];
   if (what === "photo") for (let i = 0; i < 2 && !stop(); i++) { cat.arms = [null, 1]; cat.phone = "back"; cat.eyes = pick(["open", "joy"]); cat.mouth = pick(["smile", "open"]); cat.lean = i ? .06 : -.06; yield* wait(1.3); snapshot([kindOf()]); yield* wait(2.8); cat.lean = 0; }
   else {
-    cat.phone = "back"; cat.arms = [null, 1]; play("ring"); yield* wait(1.6); if (what === "call") { cat.phone = "ear"; cat.arms = [null, 2]; } else ringing = { kind, talk: false, from: T }; voice(); yield* wait(.8);
+    cat.phone = "back"; cat.arms = [null, 1]; if (inc) { tell(cat, "Hi!", 1.2); yield* wait(.6); } else { play("ring"); yield* wait(1.6); } if (what === "call") { cat.phone = "ear"; cat.arms = [null, 2]; } else ringing = { kind, talk: false, from: T }; voice(); yield* wait(.8);
     for (let i = 0; i < 8 && !stop(); i++) {
       if (i % 2) { if (ringing) ringing.talk = true; voice(); cat.eyes = pick(["open", "side", "joy"]); cat.mouth = "smile"; if (!ringing) cat.tail = cat.tail === "up" ? "down" : "up"; yield* wait(rnd(1.5, 2.2)); if (ringing) ringing.talk = false; if (i % 4 === 3) { cat.eyes = "joy"; above("heart"); yield* hops(1, 2); } }
       else { tell(cat, pick(words), 1.9); play("pet"); for (let k = 0; k < 6; k++) { cat.mouth = k % 2 ? "smile" : "open"; yield* wait(.27); } cat.mouth = "smile"; yield* wait(.4); }
@@ -1993,6 +1994,7 @@ const outNow = () => s.school && Date.now() >= s.school.from && Date.now() < s.s
 const candleOn = () => { const dark = isDark(Date.now()); return outNow() ? !!s.school.candle : !s.asleep && (s.candle && s.candle.dark === dark ? s.candle.on : dark); };
 const fireOn = () => { if (outNow()) return !!s.school.fire; const dark = isDark(Date.now()); return s.fire && s.fire.dark === dark ? s.fire.on : dark || outside().t < 12; };
 const winY = () => Math.max(horizon - 40, 27);
+let buzz = 0, buzzAt = 0;   // the phone ringing on its stand: since when, and when it rings next
 let galaxy = 0, galaxyTo = 0;   // the view out of the window turned into the other planet, by the little planet from the birthday party
 const lampOn = dark => outNow() ? !!s.school.lamp : s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 // The drawer of keepsakes ("snippets"): one from each experience. Closed, only its handle shows at the left, low on the screen; a swipe to the right (or a tap on the handle) opens it across, a swipe to the left or a tap outside closes it. Option D of docs/designs/drawer.png: one slim shelf of light wood, a label under each cubby
@@ -2967,7 +2969,7 @@ function paint() {
   if (owns("broom") && !me.broom) { const [a, b] = broomAt(); g.save(); g.translate(px(a), px(b)); g.rotate(-.09); show("broom", -3.5, -22); g.restore(); }
   if (STORE.some(owns) || TOPS.some(owns)) {   // the cabinet under the window, and what is in it
     const x = cabX(), y = horizon - 12; shade(x + 11.2, y + 18, 24); show("cabinet", x, y); if (owns("laptop") && !me.laptop && carry !== "laptop" && left?.key !== "laptop") { const [a, b] = slotAt("laptop"), n = q => mix(q, "#2A2050", dim * .35); rect(n("#6E7690"), a - 4.8, b - .7, 9.6, .7); rect(n("#B4BCD4"), a - 4.6, b - 1.9, 9.2, 1.2); rect(n("#D7DCE8"), a - 4.6, b - 1.9, 9.2, .35); }   // the laptop, closed, lying on the left of the top of the cabinet
-    for (const k of TOPS) if (onTop(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k); show(k === "phone" ? "phoneBack" : k, a - w * z / 2, b - h * z - (k === "phone" ? .9 : 0), false, z); if (k === "phone") { banana(a, b - h * z / 2 - .9, 3, 1 - dim * .3, "#8C8F9C"); cradle(a, b, false); } }
+    for (const k of TOPS) if (onTop(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k); const sh = k === "phone" && buzz ? Math.sin(T * 70) * .3 : 0; show(k === "phone" ? "phoneBack" : k, a - w * z / 2 + sh, b - h * z - (k === "phone" ? .9 : 0), false, z); if (k === "phone") { banana(a + sh, b - h * z / 2 - .9, 3, 1 - dim * .3, "#8C8F9C"); cradle(a, b, false); if (buzz) { if (T > buzzAt) { buzzAt = T + 1.4; play("ring"); } const q = (T * 2.2) % 1; g.globalAlpha = 1 - q; for (const z2 of [-1, 1]) for (let j = 0; j < 3; j++) rect("#FFE58A", a + z2 * (3.2 + q * 2.5) - .3, b - h * z / 2 - 2.5 + j * 1.6 - .5, .6, .9); g.globalAlpha = 1; } } }   // ringing: it shakes, rings and sends little waves
     if (owns("phone") && !onTop("phone")) { const [a, b] = slotAt("phone"); cradle(a, b, true); } for (const k of STORE) if (inStore(k)) { const z = STOREK[k], [w, h] = WARES[k], [a, b] = slotAt(k), on = k === "radio" && playing(), hop = on ? Math.abs(Math.sin(T * Math.PI / BEAT)) * .35 : 0; show(k, a - w * z / 2, b - h * z - hop + (k === "radio" ? 0 : .2), false, z);
       if (on) { light(a + 2, b - 4, 6, "255,220,140", .55); if (Math.random() < dt * 1.2) bit(pick(["note", "noteN"]), a + rnd(-2, 3), b - 9, { vx: rnd(-3, 3), vy: rnd(-8, -5), life: 1.8 }); } }
   }
