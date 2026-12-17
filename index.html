@@ -427,12 +427,6 @@ const hearth = () => fitted("hearth", q => bake(30, 33, dot => {
   for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) dot("#2A1A1E", 8.5 + i * 3.4 + j % 2 * 1.4, 16 + j * 2.4, 2.4, FP);
   const [sa, sb] = q.stone; dot(sa, 0, 30, 30, 3); dot(sb, FP, 30, 30 - 2 * FP, 1); dot(lit(sb, .4), FP, 30, 30 - 2 * FP, FP); dot(low(sa, .25), 0, 33 - FP, 30, FP); for (let i = 0; i < 26; i++) dot(i % 2 ? low(sa, .14) : lit(sa, .14), grain(i, 1) * 29, 31 + grain(i, 2) * 1.6, FP * (1 + i % 3), FP); dot(low(sa, .22), 10, 31, FP, 2); dot(low(sa, .22), 20, 31, FP, 2);
 }));
-// Presents with a lid, a bow and a pattern: red with white dots, blue with snow, green with stripes
-const GIFTS = [
-  [["..G.G..", "..GyG..", "KKKyKKK", "KxxyxXK", "KDDgDDK", "KwXyXwK", "KXXyXDK", "KKKKKKK"], { K: "#4A1A2C", x: "#F4717A", X: "#E0454F", D: "#B02E45", w: "#FFE3E0", y: "#FFE08A", G: "#F2B632", g: "#C98A22" }],
-  [[".S.S.", "..s..", "KKsKK", "KxsXK", "KDtDK", "KXsDK", "KKKKK"], { K: "#1B2450", x: "#86A6F5", X: "#4F76DC", D: "#3553AE", w: "#DDE8FF", s: "#FFFFFF", S: "#D5DDF0", t: "#A9B4D0" }],
-  [["..r.r....", "KKKrKKKKK", "KxxRxxxXK", "KXwrXwXDK", "KKKKKKKKK"], { K: "#163F2B", x: "#8ADBA0", X: "#45B06C", D: "#2A8A50", w: "#C9F0D0", r: "#FF8A9A", R: "#E0455F" }],
-].map(([rows, c]) => sprite(rows, c));
 
 /* ---------- The cat's life ---------- */
 const HOUR = 3600000, MAX = 5, POOP_MS = 6 * 60000, KEY = "pixelpet.v1";
@@ -444,7 +438,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 78;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 79;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1611,7 +1605,7 @@ const FIR = bake(10, 13, dot => { const hue = ["#E0454F", "#FFD36B", "#6FB7F2", 
 function drawTree() {
   Object.assign(tree, { x: 6, y: horizon - 27 }); tree.jig = Math.max(0, tree.jig - dt * 1.3); const x = tree.x - 5 + Math.sin(T * 38) * tree.jig * .4, y = tree.y - 12.9; light(tree.x, y + 6, 11, "255,200,120", .1 + dim * .3); draw(FIR, x, y); if (dim > .01) { g.globalAlpha = dim * .18; rect("#1E1440", x + 2, y + 8, 6, 4); g.globalAlpha = 1; }
   [[4, 4, 0], [6, 5.6, 1], [3.3, 6.7, 2], [5.3, 7.7, 4], [2.4, 9, 1], [7.2, 8.9, 2]].forEach(([a, b, i], n) => light(x + a, y + b, 2.4, rgb(HOLIDAYS.xmas.hues[i]).join(), (.15 + .5 * dim) * (.5 + .5 * Math.sin(T * 2 + n * 1.9)))); light(x + 5, y + 1.1, 4, "255,221,120", .2 + .4 * dim);
-  shade(5, horizon + 9.3, 9); draw(GIFTS[0], 1, horizon + 1.6); shade(11.5, horizon + 11, 7); draw(GIFTS[1], 8.8, horizon + 4.4);
+  shade(5.2, horizon + 9.3, 11); draw(ware("gift", 0), .4, horizon - .9); shade(12.6, horizon + 11.4, 9); draw(ware("gift2", 0), 8.6, horizon + 2.6);
 }
 // Air that comes in through the open window, in short gusts with a pause between: a few faint streaks that are gone in under a second, and a leaf or two that fade soon after they are in. It all stays near the window, never as far as the fireplace. Snowflakes when it snows
 const LEAVES = [["#D98E3F", "#B56A2A"], ["#8DB35A", "#5F8A3A"], ["#C9653B", "#97432A"], ["#E0B24A", "#B5842C"]];
@@ -1645,6 +1639,16 @@ const shelfOf = gone => [9.3, 22, (dot, all, c) => {
   lying(dot, c, .33, 20, 5.33, 1.33, BOOK.plum); lying(dot, c, .67, 18.67, 4.67, 1.33, BOOK.clay); lying(dot, c, .33, 17.33, 4.33, 1, BOOK.sky); spine(dot, c, 6, 20, 1.67, 6.67, BOOK.rose, 0); spine(dot, c, 7.67, 20, 1.33, 5.67, BOOK.sage, 2);
   for (const [a, b, w, k] of [[1.33, 15, 2.33, "#E9EEF6"], [1.33, 14.67, 2.33, "#FFFFFF"], [1.67, 15.33, 1.67, "#E9EEF6"], [3.67, 15, .67, "#C9D3E3"]]) dot(c(k), a, b, w, k === "#FFFFFF" ? FP : b === 15 ? 1.33 : 1); dot(c("#C76A78"), 2, 15.33, .67, .67);   // a mug on the pile
 }];
+// A present: a box seen from its corner, with a lid, a satin ribbon around it and a big bow. hue and band: [light, middle, dark], motif(u, v): the pattern of the paper
+const present = (w, h, hue, band, motif) => (x, y) => {
+  const mid = w * .5, by = h * .3, u = x - mid, loop = [[-1, 0], [1, 0]].map(([z]) => { const a = u - z * w * .19, b = y - by * .56, p = a * .86 + z * b * .5, q = b * .86 - z * a * .5; return [Math.hypot(p / (w * .19), q / (by * .42)), Math.hypot((p + z * .1) / (w * .1), q / (by * .18)), z]; });
+  if (Math.hypot(u / .85, (y - by * .84) / .75) < 1) return u < -.2 && y < by * .84 ? band[0] : Math.hypot(u / .85, (y - by * .84) / .75) > .72 ? band[2] : band[1];
+  for (const [d, inside, z] of loop) if (d < 1) return d > .84 ? band[2] : inside < 1 ? band[2] : z < 0 ? (y < by * .5 ? band[0] : band[1]) : y < by * .42 ? band[0] : band[1];
+  for (const z of [-1, 1]) { const a = u - z * (y - by) * .55; if (y > by && y < by + 1.9 && Math.abs(a - z * .5) < .5) return z < 0 ? band[0] : band[1]; }   // the ends of the ribbon
+  const lid = y >= by && y < by + 2.1, out = lid ? 0 : .45; if (y < by || x < out || x > w - out || y > h - .05) return null; if (x < out + FP || x > w - out - FP || y > h - .4 || y < by + FP) return mix(hue[2], "#2A1030", .35);
+  const side = x > w * .76, at = side ? w * .88 : w * .4, half = side ? .42 : .75; if (Math.abs(x - at) < half) return side ? band[2] : x < at - half * .45 ? band[0] : x > at + half * .5 ? band[2] : band[1]; if (lid && y > by + 1.75) return mix(hue[2], "#2A1030", .2); if (!lid && y < by + 2.5) return hue[2];
+  const m = motif(x * (side ? 1.4 : 1), y); if (m) return side ? mix(m, hue[2], .45) : m; return side ? hue[2] : lid ? (y < by + .75 ? hue[0] : mix(hue[0], hue[1], .5)) : x < 1.3 ? hue[0] : hue[1];
+};
 const WARES = {
   art: [23, 16, (dot, all, c) => all((x, y) => {   // sunset over the mountain lake, in a golden frame
     const e = Math.min(x, y, 23 - x, 16 - y); if (e < FP) return "#7A4A1E"; if (e < 1.7) return e > 1.35 ? "#8A5A26" : x < y + .01 && x < 2 || y < 2 && y <= x ? (e < .7 ? "#FFE39A" : "#EDBB55") : e < .7 ? "#EDBB55" : "#C98F35"; if (e < 2.05) return "#FFF6E2";
@@ -1707,6 +1711,8 @@ const WARES = {
       if (x > 10.6) return m < .4 || y > 16.2 || x > 12.55 ? "#5A3A2C" : x < 11 ? "#B98A5C" : y < 5.3 ? "#F3D6A6" : "#E2BB84"; if (x < back || (x < 4.6 && (y < 6 || y > 15))) return null; if (x < back + .4 || m < .4 || y > 16.2 || (x < 5 && (y < 6.4 || y > 14.6))) return "#23504F"; if (x > 5.4 && x < 9.6 && y > 7.6 && y < 13.6 && Math.floor(y * 3) % 4 === 0) return "#23504F"; return y < 6.6 ? "#8CCDC2" : y > 13.8 ? "#3F8580" : "#5FAAA2"; }
     if (y >= 16.6 && y < 22.4 && x > 1.4 && x < 12.8) return y < 17.4 ? (y < 16.95 ? "#E0AE7C" : "#B98257") : x < 1.75 || x > 12.45 || y > 22 ? "#5A3426" : x > 3 && x < 11.2 && (Math.abs(y - 18.4) < .17 || Math.abs(y - 21.2) < .17 || ((x < 3.35 || x > 10.85) && y > 18.4 && y < 21.2)) ? "#7A4B2F" : grain(Math.floor(y * 3), 3) > .7 ? "#94603C" : "#A36C45";
     if (y >= 22.4) { const a = x - (2.9 - (y - 22.4) * .3), b = x - (10.6 + (y - 22.4) * .3); return a > 0 && a < 1.1 || b > 0 && b < 1.1 ? "#5A3426" : null; } return null; }, c); }],
+  gift: [9.6, 10.6, (dot, all, c) => all(present(9.6, 10.6, ["#F26A76", "#D93A4A", "#A82638"], ["#FFF3D6", "#F3D28E", "#C99A4A"], (u, v) => Math.hypot((u + 20) % 2.4 - 1.2, (v + (Math.floor((u + 20) / 2.4) % 2) * 1.2 + 20) % 2.4 - 1.2) < .42 ? "#FFE3E0" : null), c)],
+  gift2: [8, 9.2, (dot, all, c) => all(present(8, 9.2, ["#5F8FE0", "#3A62BE", "#274489"], ["#FFFFFF", "#E3E9F8", "#A9B6D8"], (u, v) => { const a = (u + 20) % 2.8 - 1.4, b = (v + (Math.floor((u + 20) / 2.8) % 2) * 1.4 + 20) % 2.8 - 1.4; return Math.abs(a) < .2 && Math.abs(b) < .75 || Math.abs(b) < .2 && Math.abs(a) < .75 ? "#D6E4FF" : null; }), c)],
   dock: [8, 4.6, (dot, all, c) => { dot(c("#14213D"), .4, 0, 7.2, 4.6); dot(c("#4A5878"), .7, FP, 6.6, 4); dot(c("#7F8BA0"), .7, FP, 6.6, FP); dot(c("#FFD34A"), 3.6, 1, .8, 1.2); dot(c("#FFD34A"), 3.3, 1.8, 1.2, .5); dot(c("#FFD34A"), 3.6, 2.2, .6, 1); }],
   bed: [41, 23, (dot, all, c, h) => all(bedOf(h, false), c)], bedCloth: [41, 23, (dot, all, c, h) => all(bedOf(h, false, true), c)], bedFront: [41, 23, (dot, all, c, h) => all(bedOf(h, true), c)],
 };
@@ -1754,6 +1760,69 @@ function drawCards() {
   if (photo) {   // the picture he just took
     const t = T - photo.at - .25, two = photo.kinds.length > 1, w = two ? 31 : 20, h = 22; if (t > 2.4) photo = null; else if (t > 0) { const f = Math.min(1, t * 6, (2.4 - t) * 5), mid = two && pal ? (me.x + pal.x) / 2 : me.x + 6, x = clamp(mid - w / 2, 2, W - w - 2), y = me.y - 27 - LIFT[AGE] - h + (1 - f) * 3; g.globalAlpha = Math.max(0, f); rect("rgba(20,20,50,.3)", x + .7, y + .9, w, h); rect("#FFFDF8", x, y, w, h); rect("#BFE3F2", x + 1.5, y + 1.5, w - 3, h - 6); rect("#F9D9DF", x + 1.5, y + 11, w - 3, h - 15.5); if (two) { faceIn(photo.kinds[0], x + 1.5, y + 1.5, 14, h - 6, .8, photo.eyes[0], "smile"); faceIn(photo.kinds[1], x + w - 15.5, y + 1.5, 14, h - 6, .8, photo.eyes[1], "smile"); } else faceIn(photo.kinds[0], x + 1.5, y + 1.5, w - 3, h - 6, .9, photo.eyes[0], "smile"); draw(ART.heart, x + w / 2 - ART.heart.width * .25, y + h - 3.8, .5); g.globalAlpha = 1; }
   }
+}
+/* ---------- Who goes by outside while he is at school ---------- */
+// Now and then, for 10 seconds, with sounds of their own. After sunset: four kinds of prowlers (they only walk around the house, nobody tries to come in), a flying saucer, small aliens on foot. Friends who chat and laugh come by day and night, the plane only by day
+const PASS = 10, AFTERDARK = ["sneak", "torch", "peek", "duo", "ufo", "aliens", "friends"], BYDAY = ["friends", "plane"], decks = { night: [], day: [] };
+let passer = null, passAt = 0;
+function startPasser(kind) {
+  const night = sky.up < -.8, name = night ? "night" : "day"; if (!kind) { if (!decks[name].length) { decks[name] = [...(night ? AFTERDARK : BYDAY)].sort(() => Math.random() - .5); if (decks[name].at(-1) === decks.last) decks[name].reverse(); } kind = decks[name].pop(); } decks.last = kind;
+  passer = { kind, from: T, dir: kind === "plane" || Math.random() < .5 ? 1 : -1, who: Object.keys(PETS).filter(k => k !== kindOf()).sort(() => Math.random() - .5).slice(0, 3) }; const loud = loudness(s.beeps); if (loud && audio?.state === "running") try { SCORES[kind](audio.currentTime + .1, loud); } catch {}
+}
+function passStep() {
+  if (passer && T - passer.from > PASS) { passer = null; passAt = T + rnd(60, 150); } if (passer) return;
+  if (!outNow()) { passAt = 0; return; } if (!passAt) passAt = T + rnd(15, 70); else if (T > passAt) startPasser();
+}
+const thump = (t, loud) => { bend(t, 135, 62, .17, loud); bend(t + .24, 120, 58, .15, loud * .6); };
+const SCORES = {   // t: when it starts
+  sneak(t, loud) { bend(t, 110, 104, 9.4, .014 * loud, "triangle", .012); [57, 60, 63, 60, 58, 61, 64, 61, 57, 60, 63, 66, 0, 0, 0, 0, 57, 60, 63, 60, 58, 55].forEach((k, i) => k && bend(t + .2 + i * .42, hz(k), hz(k) * .99, .13, .024 * loud)); bend(t + 5.2, hz(70), hz(69), 1.5, .012 * loud, "sine", .02); },
+  torch(t, loud) { for (let i = 0; i < 8; i++) thump(t + .3 + i * 1.15, .05 * loud); for (const [a, k] of [[0, 57], [3.1, 58], [6.2, 60]]) for (const z of [0, 1, 6]) bend(t + a, hz(k + z), hz(k + z) * 1.015, 3.2, .0055 * loud, "sawtooth", .006); bend(t + 4.5, hz(76), hz(77), 1.4, .011 * loud, "sine", .025); },
+  peek(t, loud) { [76, 75, 76, 71, 74, 72, 69, 0, 64, 65, 64, 63].forEach((k, i) => k && bend(t + .2 + i * .78, hz(k), hz(k), .75, .015 * loud, "sine")); for (const a of [1, 5.4]) bend(t + a, hz(58), hz(64), .5, .02 * loud, "sawtooth", .01); bend(t, 98, 92, 9, .016 * loud, "triangle", .01); },
+  duo(t, loud) { [45, 0, 44, 0, 45, 48, 44, 0, 45, 0, 44, 0].forEach((k, i) => k && bend(t + .1 + i * .38, hz(k + 12), hz(k + 12) * .98, .22, .022 * loud, "sawtooth")); bend(t + 4.9, 180, 520, .2, .03 * loud, "square"); bend(t + 5.15, 500, 160, .4, .024 * loud); mumble(t + 5.7, 105, 3, .05 * loud); mumble(t + 6.4, 260, 3, .04 * loud); for (let i = 0; i < 12; i++) bend(t + 7.1 + i * .2, hz(57 + i % 4 * 3), hz(57 + i % 4 * 3), .1, .022 * loud); },
+  ufo(t, loud) { bend(t, 260, 520, 2.4, .016 * loud, "sine", .03); bend(t + 2.4, 520, 470, 4.6, .015 * loud, "sine", .045); bend(t + 7, 470, 1500, 1.6, .016 * loud, "sine", .03); for (let i = 0; i < 20; i++) bend(t + 2.6 + i * .21, hz([64, 71, 68, 75][i % 4]), hz([64, 71, 68, 75][i % 4]), .1, .009 * loud); bend(t, 82, 78, 8.4, .03 * loud, "triangle", .03); },
+  aliens(t, loud) { for (let i = 0; i < 24; i++) bend(t + i * .4, hz(pick([69, 72, 75, 78])), hz(pick([66, 70, 74, 80])), .09, .012 * loud, "square"); bend(t, 180, 240, 9, .009 * loud, "sine", .06); for (const a of [2.2, 4.6, 7]) mumble(t + a, pick([420, 510]), 5, .035 * loud); },
+  friends(t, loud) { const ha = (a, p, n) => { for (let i = 0; i < n; i++) mumble(t + a + i * .17, p * (1.15 - i * .05), 1, .05 * loud); }; mumble(t + .6, 210, 7, .035 * loud); mumble(t + 2, 290, 6, .045 * loud); ha(3.1, 310, 5); ha(3.3, 220, 5); mumble(t + 4.5, 165, 8, .05 * loud); ha(5.9, 170, 6); ha(6, 300, 6); ha(6.3, 235, 4); mumble(t + 7.6, 250, 6, .035 * loud); ha(8.7, 290, 4); },
+  plane(t, loud) { const o = noise(true), f = filter("bandpass", 420), v = audio.createGain(), n = 32, up = new Float32Array(n); for (let i = 0; i < n; i++) up[i] = Math.sin(i / (n - 1) * Math.PI) ** 2 * .09 * loud; f.Q.value = .6; f.frequency.setValueAtTime(520, t); f.frequency.linearRampToValueAtTime(230, t + 9.8); v.gain.setValueCurveAtTime(up, t, 9.8); o.connect(f).connect(v).connect(audio.destination); o.start(t); o.stop(t + 9.9); for (const z of [1, 1.007]) bend(t, 196 * z, 150 * z, 9.8, .006 * loud, "sawtooth"); },
+};
+const TINTS = new Map(), tinted = (c, key, color, k) => { if (!TINTS.has(key)) { if (TINTS.size > 60) TINTS.clear(); const q = document.createElement("canvas"); q.width = c.width; q.height = c.height; const x = q.getContext("2d"); x.drawImage(c, 0, 0); x.globalCompositeOperation = "source-atop"; x.globalAlpha = k; x.fillStyle = color; x.fillRect(0, 0, q.width, q.height); TINTS.set(key, q); } return TINTS.get(key); };
+function drawPasser(x, y) {   // in small pixels: the view is 69 wide and 66 high, the lawn begins at about 50
+  if (!passer) return; const t = T - passer.from, { kind, dir } = passer, ink = "#0D0B1E", rim = "#343C6C", night = sky.up < -.8; if (t < 0 || t > PASS) return; g.save(); if (dir < 0) { g.translate(px(x * 2 + 23), 0); g.scale(-1, 1); }
+  const box = (c, a, b, w, h) => rect(c, x + Math.round(a) / 3, y + Math.round(b) / 3, Math.round(w) / 3, Math.round(h) / 3), oval = (c, a, b, rx, ry) => { for (let j = Math.ceil(-ry); j < ry; j++) { const w = rx * Math.sqrt(Math.max(0, 1 - ((j + .5) / ry) ** 2)); box(c, a - w, b + j, w * 2, 1); } };
+  const body = (c, a, b, rx, ry) => { oval(rim, a - .9, b - .9, rx, ry); oval(c, a, b, rx, ry); }, ear = (a, b, n, lean = 0) => { for (let i = 0; i < n; i++) box(ink, a - (n - i) / 2 + lean * i, b - i, n - i, 1); }, eyes = (a, b, gap, size, look = 0) => { if (T % 2.7 < .13) return; for (const z of [-1, 1]) { oval("#FFE58A", a + z * gap, b, size, size * 1.15); if (size > 1.6) box(ink, a + z * gap + look - .5, b - 1, 1.6, 2.4); } };
+  // somebody on the lawn, from head to feet. k: size, step: the walk, o: what he wears and carries
+  const figure = (a, foot, k, step, o = {}) => {
+    const up = Math.abs(Math.sin(step)) * 1.6 * k, w = 5.4 * k, top = foot - 33 * k - up, swing = Math.sin(step) * 4.4 * k; box(ink, a - 2.6 * k + swing, foot - 9 * k, 2.8 * k, 9 * k - Math.max(0, Math.cos(step)) * 2 * k); box(ink, a + .4 * k - swing, foot - 9 * k, 2.8 * k, 9 * k - Math.max(0, -Math.cos(step)) * 2 * k);
+    if (o.tail) for (let i = 0; i < 9; i++) oval(i % 3 === 2 ? rim : ink, a - w - i * 1.15 * k, foot - 12 * k - i * .9 * k + Math.sin(T * 4 + i * .5) * .8, 2.3 * k, 2.1 * k); if (o.sack) { body("#171330", a - 8.5 * k * o.sack, top + 13 * k, 7.5 * k * o.sack, 8 * k * o.sack); box(rim, a - 10 * k * o.sack, top + 9 * k, 2, 1); box(ink, a - 5 * k, top + 10 * k, 8 * k, 1.4 * k); }
+    body(ink, a, top + 18 * k, w, 9.5 * k); if (o.coat) for (let i = 0; i < 12 * k; i++) box(ink, a - w - i * .16, top + 14 * k + i, w * 2 + i * .32, 1); body(ink, a + 1.4 * k, top + 6 * k, 5.6 * k, 5 * k); box(ink, a + 5.4 * k, top + 6.6 * k, 3 * k, 2 * k); ear(a - 1.6 * k, top + 2.4 * k, 4 * k); ear(a + 4 * k, top + 2.4 * k, 4 * k);
+    if (o.hat === "brim") { box(ink, a - 6 * k, top + 2 * k, 15 * k, 1.5 * k); box(ink, a - 2.6 * k, top - 3 * k, 8 * k, 5 * k); box("#5C2A3E", a - 2.6 * k, top + .9 * k, 8 * k, 1); } if (o.hat === "cap") { oval("#231C40", a + 1.2 * k, top + 3 * k, 5.4 * k, 3.4 * k); oval("#231C40", a + .6 * k, top - .8 * k, 1.5 * k, 1.4 * k); box(rim, a - 4 * k, top + 3.4 * k, 10.5 * k, 1); } if (o.eye !== false && T % 2.7 > .13) box("#FFE58A", a + 4 * k, top + 5 * k, Math.max(1, 1.5 * k), Math.max(1, 1.9 * k)); return [a + 7 * k, top + 15 * k];
+  };
+  const glide = (a, b, from, to) => from + (to - from) * clamp((t - a) / (b - a), 0, 1);
+  if (kind === "sneak") {   // close to the window: tiptoes by with his sack, stops, looks at you, goes on
+    const a = t < 5.6 ? glide(0, 3.8, -30, 32) : glide(5.9, 10, 32, 104), still = t > 3.8 && t < 5.9, b = -16 - (still ? 0 : Math.abs(Math.sin(t * 3.7)) * 4); body("#171330", a - 18, 52 + b * .6, 13, 14); box(rim, a - 24, 44 + b * .6, 4, 1); box(rim, a - 21, 42 + b * .6, 4, 1); for (let i = 0; i < 14; i++) box(ink, a - 14 + i, 38 + b - i * .25, 2, 3); body(ink, a, 74 + b, 13, 37); body(ink, a + (still ? 3 : 6), 30 + b, 12, 10.5); if (!still) { box(ink, a + 15, 31 + b, 6, 4); box(rim, a + 20, 31 + b, 1, 2); } ear(a - 4, 23 + b, 7); ear(a + 10, 23 + b, 7);
+    oval("#231C40", a + 4, 22 + b, 10.5, 6); oval("#231C40", a + 3, 15 + b, 2.6, 2.4); box(rim, a - 6, 24 + b, 20, 1); for (const z of [0, 1]) { const c = Math.sin(t * 3.7 + z * 2.4) * 2; oval(ink, a + 14 + z * 4, 45 + b + c + z * 3, 5, 2.8); } if (still) eyes(a + 4, 30, 4.6, 2.6, t < 4.5 ? -1 : t < 5.2 ? 1 : 0); else if (T % 2.7 > .13) oval("#FFE58A", a + 11, 29 + b, 1.8, 2.2);
+  } else if (kind === "torch") {   // a long coat, a hat and a flashlight. Once the light sweeps into the room
+    const still = t > 4.1 && t < 6, a = t < 5 ? glide(0, 4.1, -14, 36) : glide(6, 10, 36, 90), [hx, hy] = figure(a, 66, .9, still ? 0 : t * 4.4, { hat: "brim", coat: true, tail: true }), turn2 = still ? Math.PI * .5 * Math.sin((t - 4.1) / 1.9 * Math.PI) : Math.sin(t * 1.7) * .35; box("#8C93B8", hx - 1, hy - 1, 4, 2); g.globalAlpha = .26; g.fillStyle = "#FFF2B8"; g.beginPath(); const X = v => px(x + v / 3), Y = v => px(y + v / 3); g.moveTo(X(hx + 2), Y(hy)); for (const z of [-.22, .22]) g.lineTo(X(hx + 2 + Math.cos(turn2 + z) * 60), Y(hy + Math.sin(turn2 + z) * 60)); g.fill(); g.globalAlpha = 1; if (still && turn2 > .7) { oval("#FFF2B8", hx + 2, hy, 4.5, 4.5); oval("#FFFFFF", hx + 2, hy, 2.6, 2.6); } else oval("#FFF6CF", hx + 3, hy, 1.5, 1.5);
+  } else if (kind === "peek") {   // a head that comes up from below, twice, and looks around
+    const rise2 = (a, b) => clamp(Math.min((t - a) * 1.4, (b - t) * 4), 0, 1), one = rise2(.9, 4.3), two = rise2(5.3, 8.9), u = one || two, a = t < 4.8 ? 19 : 48, b = 78 - u * u * (3 - 2 * u) * 27, look = Math.sin((t - (t < 4.8 ? .9 : 5.3)) * 2.6) * 2; if (u > 0) { body(ink, a, b + 8, 17, 17); body(ink, a, b, 15, 13); ear(a - 10, b - 8, 9); ear(a + 10, b - 8, 9); oval("#231C40", a, b - 9, 13, 7); oval("#231C40", a, b - 17, 3, 2.7); box(rim, a - 12, b - 6, 24, 1); oval("#2B2550", a, b + 1.5, 12, 4.4); eyes(a, b + 1, 5.6, 3.3, look); oval("#3A2A44", a, b + 7, 2, 1.4); }
+  } else if (kind === "duo") {   // a tall one and a small one with far too big a sack. He runs into the tall one, and both hurry off
+    const a = t < 5 ? glide(0, 4.3, -8, 46) : glide(7, 9.7, 46, 110), b = t < 5 ? glide(0, 4.95, -32, 33) : t < 7 ? 33 - Math.max(0, 1 - (t - 4.95) * 2) * 3 : glide(7.05, 10, 31, 98), fast = t > 7 ? 11 : 4.4, hit2 = t > 4.95 && t < 6.6; figure(a + (hit2 && t < 5.2 ? 3 : 0), 66, .9, t > 4.3 && t < 7 ? 0 : t * fast, { hat: "cap" }); figure(b, 66, .62, t > 4.95 && t < 7 ? 0 : t * fast * 1.5, { hat: "cap", sack: 1.35, tail: true }); if (hit2) for (let i = 0; i < 4; i++) { const q = t * 6 + i * 1.57; box("#FFE58A", b + 2 + Math.cos(q) * 7, 43 + Math.sin(q) * 2.4, 2, 2); }
+  } else if (kind === "ufo") {   // comes down, hangs there with its beam on, the pilot waves, and off it shoots
+    const a = t < 7.2 ? glide(0, 2.4, 92, 35) + Math.sin(t * 1.9) * 2.4 : 35 - ((t - 7.2) * 5.5) ** 2 * .6, b = t < 7.2 ? glide(0, 2.4, 3, 20) + Math.sin(t * 2.6) * 1.6 : 20 - (t - 7.2) ** 2 * 9, beam = clamp(Math.min((t - 2.8) * 2, (6.9 - t) * 2), 0, 1); if (beam > 0) { g.globalAlpha = .34 * beam * (.85 + .15 * Math.sin(T * 20)); for (let j = 0; j < 42; j++) { const w = 6 + j * .42; box(j % 6 === Math.floor(T * 14) % 6 ? "#E4FFE0" : "#9DF5B0", a - w, b + 6 + j, w * 2, 1); } g.globalAlpha = 1; const f = (t * .8) % 1; oval("#4FA557", a - 2, 60 - f * 30, 2.4, 2); oval("#F58AA5", a - 2, 57 - f * 30, 2, 2); }
+    oval("#A9E4F5", a, b - 4, 9, 8); oval("#D8F6FF", a - 3, b - 7, 2.6, 2.4); oval("#7ED67E", a, b - 4, 4.6, 5); for (const z of [-1, 1]) oval("#14213D", a + z * 2, b - 4.5, 1.3, 1.9); box("#7ED67E", a + 5, b - 6 - Math.abs(Math.sin(t * 7)) * 3, 1.6, 5); oval("#5E688C", a, b + 2.6, 20, 5); oval("#A9B4CE", a, b + 1.2, 20, 4); oval("#D5DDEC", a, b, 14, 2); for (let i = 0; i < 6; i++) box(["#FF6B7C", "#FFD95C", "#7CF0A0", "#7CC8FF"][(i + Math.floor(T * 6)) % 4], a - 15.5 + i * 5.9, b + 2.4, 2, 2);
+  } else if (kind === "aliens") {   // three small ones in a row, with their eyes aglow. The last one stops to wave
+    for (let i = 0; i < 3; i++) { const last = i === 2, stop = last && t > 4.2 && t < 6.6, a = last ? (t < 5.4 ? glide(0, 4.2, -48, 30) : glide(6.6, 10, 30, 98)) : glide(0, 8.2, -10 - i * 18, 100 - i * 8), up = stop ? 0 : Math.abs(Math.sin(t * 6 + i)) * 3, b = 49 - up - i % 2 * 3, sway = Math.sin(t * 6 + i) * 1.4; for (const z of [-2.4, 1]) box("#3E8F52", a + z, b + 9, 1.8, 6 + up * .5); oval("#5CBB6A", a, b + 6, 4, 5.4); oval("#86E08C", a, b - 3, 7.4, 6.2); oval("#B4F5B0", a - 2.6, b - 6, 2, 1.4); for (const z of [-1, 1]) { box("#5CBB6A", a + z * 3 + sway * .4, b - 13, 1, 5); oval(Math.floor(T * 4 + i) % 2 ? "#FFE58A" : "#FF8AB0", a + z * 3 + sway * .6, b - 13, 1.6, 1.6); oval("#14213D", a + z * 2.8 + (stop ? 0 : .8), b - 2.6, 2, 2.7); box("#FFFFFF", a + z * 2.8, b - 4, 1, 1); } if (stop) { box("#5CBB6A", a + 5, b - 1 - Math.abs(Math.sin(t * 8)) * 3, 1.8, 7); box("#14213D", a - 1.4, b + 1, 3, 1); } else box("#5CBB6A", a + 3.4, b + 4, 4, 1.6); }
+  } else if (kind === "friends") {   // three friends in a good mood
+    passer.who.forEach((k, i) => { const a = glide(0, 10, -14 - i * 24, 128 - i * 24), laugh = (t > 3 && t < 4.2) || (t > 5.8 && t < 7.2) || t > 8.6, talk = [[.5, 1.8], [1.9, 3], [4.4, 5.8]][i], open2 = laugh ? Math.floor(t * 7 + i) % 2 : t > talk[0] && t < talk[1] && Math.floor(t * 6) % 2, pose = "walk" + Math.floor(t * 3.4 + i * .5) % 2, eyes2 = laugh ? "joy" : "open", mouth = open2 ? "open" : "smile", pic2 = petPic(k, pose, eyes2, mouth, "up", false, false), c = night ? tinted(pic2, [k, pose, eyes2, mouth, AGE].join(), "#101536", .5) : pic2, z = .42, hop = laugh ? Math.abs(Math.sin(t * 10 + i)) * 1.6 : 0;
+      g.save(); g.translate(px(x + a / 3), px(y + (64 - hop) / 3)); g.scale(-1, 1); g.drawImage(c, px(-14 * z), px(-TALL * z), px(28 * z), px(TALL * z)); g.restore(); if (t > talk[0] && t < talk[1] && !laugh) { box(night ? "#C9CFEA" : "#FFFFFF", a - 5, 15, 13, 8); box(night ? "#C9CFEA" : "#FFFFFF", a, 23, 2, 2); for (let j = 0; j < 3; j++) box("#5A6790", a - 3 + j * 4, 18 - (Math.floor(t * 6) % 3 === j ? 1 : 0), 2, 2); } });
+  } else if (kind === "plane") {   // high up, with two white lines behind it
+    const a = glide(.3, 9.9, -16, 88), b = 21 - a * .09; for (let i = 0; i < 70; i++) { const q = a - 13 - i; if (q < -4) break; g.globalAlpha = .75 * (1 - i / 70); box("#FFFFFF", q, 21 - q * .09 - .5 - i * .012, 1, 1 + i * .022); box("#FFFFFF", q, 24 - q * .09 + i * .012, 1, 1 + i * .022); } g.globalAlpha = 1;
+    oval("#5D6C92", a, b + .6, 14, 3.4); oval("#F4F7FC", a, b, 14, 3); box("#FF7A6B", a - 12, b - .4, 22, 1); for (let i = 0; i < 6; i++) box("#4F6FA8", a - 6 + i * 3, b - 1.6, 1.4, 1.2); oval("#4F6FA8", a + 11, b - 1, 1.6, 1); for (let i = 0; i < 7; i++) { box("#E0525F", a - 14 + i * .5, b - 2 - i, 4 - i * .2, 1); box("#B9C5DC", a - 2 - i * 1.1, b + 1 + i * .9, 6 - i * .4, 1); } for (let i = 0; i < 4; i++) box("#CBD5E8", a + 1 - i * 1.1, b - 2.4 - i * .8, 4 - i * .5, 1); box("#7F8BA0", a - 2, b + 4, 4, 2); if (Math.floor(T * 2.4) % 2) box("#FF4A5A", a - 9, b - 8.6, 1.6, 1.6);
+  }
+  g.restore();
+}
+function passerLight(wx, wy) {   // what it does to the dark room
+  if (!passer) return; const t = T - passer.from; if (passer.kind === "ufo") { const k = clamp(Math.min((t - 1.6) * .8, (8 - t) * 2), 0, 1) * (.8 + .2 * Math.sin(T * 9)); light(wx + 13, wy + 12, 34, "130,255,170", .42 * k); light(wx + 6, horizon + 12, 26, "130,255,170", .3 * k, .45); }
+  if (passer.kind === "torch" && t > 4.1 && t < 6) { const q = (t - 4.1) / 1.9, k = Math.sin(q * Math.PI) ** 2; light(wx + 13 - (q - .5) * 46, horizon + 16, 15, "255,240,180", .75 * k, .5); light(wx + 13, wy + 14, 22, "255,240,180", .4 * k); } if (passer.kind === "aliens") light(wx + 13, wy + 18, 20, "130,255,170", .16 * clamp(Math.min(t, 9 - t), 0, 1));
 }
 // The light of the TV: a wide beam to the right that changes with the picture, a glow on the floor and on whoever sits there. Stronger in the dark
 let tvInk = null;
@@ -1806,13 +1875,14 @@ function paint() {
   light(lx, horizon + 12, 40, "255,190,104", glow * .5 * dim, .38);
   const flick = heat * (.86 + .1 * Math.sin(T * 9) + .06 * Math.sin(T * 23)); light(fire.x, horizon - 4, 44, "255,128,52", flick * (.12 + .42 * dim)); light(fire.x, horizon + 12, 36, "255,140,60", flick * (.15 + .45 * dim), .36);
   const wy = winY(), wx = winX(), frameC = tone(...H2.frame), up = sky.up, w = weather;
-  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); g.restore();
+  rect(frameC, wx, wy, 26, 25); g.save(); g.beginPath(); g.rect(px(wx + 1.5), px(wy + 1.5), px(23), px(22)); g.clip(); drawOutside(wx + 1.5, wy + 1.5, 23, 22, up, w, hol?.works); drawPasser(wx + 1.5, wy + 1.5); g.restore();
   const raise = s.ajar ? 1 : 0; lift = T < .1 ? raise : lift + clamp(raise - lift, -dt * 2.2, dt * 2.2); const gap = 22 * .3 * lift * lift * (3 - 2 * lift);   // the lower half slides up by 30% of the window, in front of the upper half
   rect(frameC, wx + 12.4, wy, 1.2, 12); rect(frameC, wx, wy + 11.9, 26, 1.2);
   if (gap > .05) { g.globalAlpha = .16 * lift; rect("#FFFFFF", wx + 1.5, wy + 12 - gap, 23, 11.5); g.globalAlpha = 1; rect(frameC, wx, wy + 11.9 - gap, 26, 1.2); rect(frameC, wx + 1.5, wy + 23.5 - gap, 23, 1.5); rect("rgba(20,33,61,.22)", wx + 1.5, wy + 25 - gap, 23, .5); }
   rect(frameC, wx + 12.4, wy + 12 - gap, 1.2, 12.5); rect(tone(...H2.sill), wx - 1.5, wy + 25, 29, 2);
   if (w.snow > .02) { g.globalAlpha = clamp(w.snow * 2.5, 0, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); g.globalAlpha = 1; }
   if (owns("curtains")) drawCurtains(wx, wy); if (owns("books")) show(book || tale ? "shelfOut" : "shelf", wx + 28.4, wy + 2); if (owns("art")) { const ay = Math.max(horizon - 52, 24); g.globalAlpha = .18; rect("#2A1030", fire.x - 11, ay + .8, 23, 16); g.globalAlpha = 1; show("art", fire.x - 11.5, ay); }
+  passerLight(wx, wy);
   if (bolt > .02) light(wx + 13, wy + 14, 46, "205,218,255", bolt * .5);
   if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
   // sun through the window: a patch on the floor, and a warm glow when it is low
@@ -1948,6 +2018,7 @@ function snooze() {
 function physics() {
   snooze(); botStep(); music();
   if (tv.on) { if (!owns("tv") || dinner || s.asleep || s.school) tv.on = false; else if (T > (tv.next || 0) || tv.next > T + 5) tv.next = T + tvSound(); }
+  passStep();
   if (tv.on && me.aside) add("study", -dt * .5 / TVTIME);   // TV makes him forget: half a mark of Smarts in the 2 minutes
   if (s.chef && !dinner) startDinner();
   for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }

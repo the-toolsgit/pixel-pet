@@ -217,6 +217,15 @@ def test_story(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.study=3;s.wx='sun';SCENES.talk=SCENES.toss=SCENES.tag=SCENES.hangout=SCENES.sing=SCENES.story;act.friend();0"); g.wait_for_function("!!tale", timeout=40000); check(True, "friends open a book together"); g.wait_for_timeout(2500); shot(g, []); a = g.evaluate("s.v.study")
     g.wait_for_function("!tale", timeout=60000); check(g.evaluate("s.v.study") > a, "a story makes him a little smarter"); g.wait_for_function("!!tale", timeout=60000); g.evaluate("act.feed();0"); g.wait_for_timeout(300); check(g.evaluate("brain !== mate"), "a button ends the story"); g.close()
 
+def test_passers(b):
+    go = "s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
+    for when, night in (("2027-05-10T22:00", True), ("2027-05-10T13:00", False)):
+        g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];for(let i=0;i<14;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
+        check(set(got) == (set(["sneak", "torch", "peek", "duo", "ufo", "aliens", "friends"]) if night else {"friends", "plane"}), ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); check(not night or all(x != y for x, y in zip(got, got[1:])), "never the same twice in a row")
+        for k in sorted(set(got)): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(700)
+        g.evaluate("passer=null;passAt=0;0"); g.wait_for_function("passAt>T", timeout=5000); check(15 <= g.evaluate("passAt-T") + 1 <= 72, "the first one comes within about a minute"); g.evaluate("passAt=T;0"); g.wait_for_function("!!passer", timeout=5000); a = g.evaluate("passer.from"); g.wait_for_function("!passer", timeout=15000); t = g.evaluate("T") - a; check(9.8 < t < 10.6, f"it lasts 10 seconds ({t:.1f})")
+        g.evaluate("s.school=null;passAt=0;run((function*(){yield* wait(99)})());0"); g.wait_for_timeout(500); check(g.evaluate("!passer&&!passAt"), "and nobody comes while he is at home"); g.close()
+
 def test_school(b):
     g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;s.owned=['lamp'];0"); g.wait_for_timeout(1200); check(g.evaluate("lampOn(true)&&glow>.9"), "the lamp is on in the evening"); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
     check(not g.evaluate("fireOn()||candleOn()||lampOn(true)"), "lamp, fire and candle are out while he is at school"); a = g.evaluate("s.v.study"); g.evaluate("for(let i=0;i<60;i++)pass(1000,Date.now(),false)"); check(abs(g.evaluate("s.v.study") - a - 1) < .1, "a mark of Smarts a minute")
