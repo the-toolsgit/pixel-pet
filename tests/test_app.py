@@ -76,10 +76,32 @@ def test_menu(b):
     for when in ("2026-12-16T13:00", "2026-12-16T20:00"):
         g = page(b, when, scale=2); snap = lambda: (g.wait_for_timeout(500), shot(g, shots)); snap(); g.locator("#gear").click(); snap(); g.locator("#to-panel").click(); check(g.evaluate("panel.open&&!$('menu').open"), "the menu opens Settings"); snap()
         g.locator("#panel .back").click(); check(g.evaluate("$('menu').open&&!panel.open"), "back to the menu"); g.locator("#to-shop").click(); snap()
-        g.evaluate("Object.assign(GOODS,{a:{name:'Ball',pic:()=>ART.ball},b:{name:'Party hat',pic:()=>ART.party},c:{name:'Bone',pic:()=>ART.bone},d:{name:'Honey',pic:()=>ART.honey}});showShop();0"); g.locator("#for-sale button").first.click(); g.locator("#for-sale button").nth(1).click(); snap()
-        check(g.evaluate("owns('a')&&!owns('b')&&owns('c')&&$('yours').children.length===2&&$('for-sale').children.length===2"), "what he gets moves to Already yours"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).owned.join()") == "a,c", "and is saved")
+        g.locator("#for-sale button").first.click(); g.locator("#for-sale .good").nth(1).click(position={"x": 20, "y": 20}); snap()
+        check(g.evaluate("owns('weights')&&!owns('books')&&owns('lamp')&&$('yours').children.length===2&&$('for-sale').children.length===Object.keys(GOODS).length-2"), "what he gets moves to Already yours"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).owned.join()") == "weights,lamp", "and is saved")
         g.locator("#shop .done").click(); check(g.evaluate("SHEETS.every(d=>!d.open)"), "Done closes it"); g.close()
     sheet("menu", shots, 5, (390, 844))
+
+def test_goods(b):
+    """Only what is bought is used and shown."""
+    g = page(b, "2027-05-10T13:00"); g.evaluate("for(const k of ['training','reading','dancing','toying'])eval('window.__'+k+'=0;{const o='+k+';'+k+'=function*(){__'+k+'++;yield* o()}}');0")
+    count = "(own=>{s.owned=own;__training=__reading=__dancing=__toying=0;for(let i=0;i<1500;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return [__training,__reading,__dancing,__toying].map(n=>n>0)})"
+    check(g.evaluate(count, []) == [False] * 4, "without anything bought: no weights, no books, no dancing, no new toys")
+    for i, own in enumerate((["weights"], ["books"], ["radio"], ["duck"])): r = g.evaluate(count, own); check(r == [j == i for j in range(4)], f"with {own[0]} only that is added")
+    can = "(own=>{s.owned=own;return ['sing','story'].map(k=>together(false).includes(k)).concat(together(true).includes('story'))})"
+    check([g.evaluate(can, o) for o in ([], ["radio"], ["books"])] == [[False] * 3, [True, False, False], [False, True, True]], "friends sing only with the radio and read only with the books")
+    check(g.evaluate("s.owned=[],!lampThere()") and g.evaluate("s.owned=['lamp'],lampThere()"), "the lamp is there when it is bought"); g.close()
+    g = page(b, "2026-12-16T13:00"); g.evaluate("s.owned=['lamp','duck','car','radio'];0"); check(g.evaluate("lampThere()&&festive(Date.now())"), "also beside the Christmas tree")
+    for script in ("toying()", "toying()", "toying()", "dancing()"): g.evaluate(GOOD); check(done(g, script), script + " ends")
+    g.close()
+
+def test_roomba(b):
+    g = page(b, "2027-05-10T13:00"); hold = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());"; dirt = "s.poops=[[.3,.8]];s.dust=[[20,.4,1],[60,.6,2]];"
+    g.evaluate(GOOD + hold + dirt + "0"); g.wait_for_timeout(500); check(not g.evaluate("bot.out"), "no robot before it is bought"); g.evaluate("s.owned=['roomba'];0"); g.wait_for_timeout(300)
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+bot.x/W*r.width,r.top+(bot.y-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("bot.out"), "a tap sends it off"); g.wait_for_timeout(1500); shot(g, [])
+    g.wait_for_function("!bot.out", timeout=40000); check(g.evaluate("!s.poops.length&&!s.dust.length"), "it cleans poop and dust bunnies and goes back to its dock")
+    auto = "(([p,d])=>{s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
+    for args, want in (([0, 2], False), ([0, 3], True), ([1, 0], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies: " + ("starts by itself" if want else "stays"))
+    g.close()
 
 def test_taps(b):
     g = page(b); tap = lambda x, y: (g.mouse.click(*g.evaluate(f"(()=>{{const r=room.getBoundingClientRect();return [r.left+({x})/W*r.width,r.top+({y})/H*r.height]}})()")), g.wait_for_timeout(60))

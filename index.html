@@ -420,7 +420,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 69;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 70;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -527,6 +527,7 @@ function pass(ms, now, away) {
   const ails = (v.food <= 2) + (!away && (v.clean <= 2 || s.poops.length > 0)) + (v.rest <= 2 && !s.asleep); const filth = s.poops.length > 0 && s.dust?.length >= 2 ? (away ? .75 : 1.5) : 0;   // poop and dust bunnies together make the home unhealthy
   add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3 + filth));
   if (company) { stir(ms / 60000 * 2); add("fun", h * (gross() ? -15 : unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
+  if (away && owns("roomba") && (s.poops.length || s.dust?.length >= 3) && Math.random() < ms / (20 * 60000)) { s.poops = []; s.dust = []; }   // the roomba also works while the app is closed
   while (s.due.length && s.due[0] <= now && (quiet || !s.asleep)) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
 }
 let wantsPoop = false;
@@ -535,10 +536,11 @@ const messy = () => clever() ? 1 : slow() ? .3 : .55, mostDust = () => clever() 
 const stir = minutes => { if (s.dustAt) s.dustAt -= minutes * 60000; };   // what happens in the room raises dust: the next one comes sooner by so much
 function newDust() {
   const all = s.dust || []; if (all.length >= mostDust()) return;
-  for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11) || s.poops.some(p => Math.abs(p[0] * W - x) < 10 && Math.abs(poopY(p) - y) < 8)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
+  for (let k = 0; k < 60; k++) { const x = rnd(5, 71), f = rnd(.06, .96), y = floorY(f); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && f > .76) || (x < 32 && f < .1) || taken(x, y) || all.some(d => Math.abs(d[0] - x) < 13 && Math.abs(floorY(d[1]) - y) < 11) || s.poops.some(p => Math.abs(p[0] * W - x) < 10 && Math.abs(poopY(p) - y) < 8)) continue; s.dust = [...all, [+x.toFixed(1), +f.toFixed(3), +rnd(0, 9).toFixed(1)]]; return; }
 }
 const dropPoop = (fx, fy, cost = 1) => { if (s.poops.length < 5) s.poops.push([fx, fy]); add("clean", -cost); };
-function freeSpot(x0, x1, y0, y1) { let q; for (let k = 0; k < 40; k++) { q = [rnd(x0, x1), rnd(y0, y1)]; const x = q[0] * W, y = poopY(q); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && q[1] > .76) || [...s.poops.map(p => [p[0] * W, poopY(p)]), ...(s.dust || []).map(dustAt)].some(([a, b]) => Math.abs(a - x) < 10 && Math.abs(b - y) < 8)) continue; break; } return q; }
+const taken = (x, y) => [...TOYS.filter(q => owns(q.key)).map(q => [q.x, floorY(q.f)]), ...(owns("radio") ? [[RADIO.x, floorY(RADIO.f)]] : []), ...(owns("weights") ? [[RACK.x, floorY(RACK.f)]] : []), ...(owns("roomba") ? [dock()] : []), ...(owns("bed") ? [[bed.x - 14, bed.y + 1], [bed.x + 14, bed.y + 1]] : [])].some(([a, b]) => Math.abs(x - a) < 9 && Math.abs(y - b) < 8);
+function freeSpot(x0, x1, y0, y1) { let q; for (let k = 0; k < 40; k++) { q = [rnd(x0, x1), rnd(y0, y1)]; const x = q[0] * W, y = poopY(q); if ((Math.abs(x - bed.x) < 21 && y > bed.y - 5 && y < bed.y + 13) || (Math.abs(x - bowl.x) < 11 && Math.abs(y - bowl.y) < 9) || (x > 60 && q[1] > .76) || taken(x, y) || [...s.poops.map(p => [p[0] * W, poopY(p)]), ...(s.dust || []).map(dustAt)].some(([a, b]) => Math.abs(a - x) < 10 && Math.abs(b - y) < 8)) continue; break; } return q; }
 function catchUp() {
   const now = Date.now(); let gap = now - s.at;
   if (gap < 0) s.at = now;
@@ -569,7 +571,7 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 
 /* ---------- Sound ---------- */
 let audio = null;
-const SONG = { cry: [[392, .14], [0, .04], [349, .14], [0, .04], [294, .26]], psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+const SONG = { squeak: [[620, .05], [880, .07], [0, .05], [560, .06]], vroom: [[150, .06], [175, .06], [200, .08], [185, .1]], robot: [[392, .08], [0, .03], [494, .08], [0, .03], [587, .12]], cry: [[392, .14], [0, .04], [349, .14], [0, .04], [294, .26]], psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
 function wakeAudio() { if (!s.beeps && !s.air) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume().catch(() => {}); } catch {} }
 // Rain and wind are soft noise through filters; thunder is a low rumble. Phones allow sound only after the first touch
 let air = null;
@@ -789,7 +791,7 @@ function* training() {   // a smart animal keeps fit: he lifts a pair of dumbbel
 }
 function* dancing() {   // smooth steps to one beat, feet on the floor: the body sways and the paws move with it. A note rises now and then
   yield* go(W / 2 + rnd(-6, 6), floorY(rnd(.5, .75))); cat.flip = false; const BEAT = .62, home = cat.x, stop = () => wantsPoop || s.asleep;
-  face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); cat.light = true; cat.arms = [0, 0]; play("tune"); yield* wait(.5);
+  face({ pose: "sit", eyes: "joy", mouth: "smile", tail: "up" }); cat.light = true; cat.arms = [0, 0]; play("tune"); tuned = T + 24; yield* wait(.5);
   // each move gets the beats since its start (u) and sets where he is: x, lean and dip come and go softly, so nothing jumps
   const swing = u => Math.sin(u * Math.PI / 2), MOVES = {
     step: u => { const a = swing(u); cat.x = home + a * 7; cat.lean = a * .09; cat.squat = .16 * (1 - Math.abs(a)); cat.arms = Math.abs(a) < .35 ? [1, 1] : a > 0 ? [0, 2] : [2, 0]; },
@@ -805,6 +807,17 @@ function* dancing() {   // smooth steps to one beat, feet on the floor: the body
     if (i === 1 && !stop()) { cat.arms = null; for (const pose of ["sit", "back", "back", "sit"]) { cat.pose = pose; cat.tail = cat.tail === "up" ? "down" : "up"; yield* wait(BEAT * .6); } cat.pose = "sit"; }   // one slow turn halfway
   }
   cat.arms = [2, 2]; cat.mouth = "open"; above("star"); yield* wait(1.1); cat.arms = null; cat.light = false; if (s.v.fun < 4) add("fun", .1); face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* wait(2);
+}
+// Toys from the shop. f: how far down the floor, z: how high it hops, v: how fast the car drives
+const TOYS = [{ key: "duck", x: 8, f: .7, z: 0, vz: 0, v: 0, flip: false }, { key: "car", x: 45, f: .97, z: 0, vz: 0, v: 0, flip: false }];
+const poke = (q, dir) => { q.flip = dir < 0; if (q.key === "duck") { q.vz = 26; q.v = dir * 5; play("squeak"); } else { q.v = dir * 34; q.vz = 8; play("vroom"); } };
+function* toying() {   // he squeaks the duck, or sends the car off and runs after it
+  const q = pick(TOYS.filter(q => owns(q.key))), beside = fast => go(clamp(q.x + (q.x > W / 2 ? -12 : 12), 13, W - 13), floorY(q.f) + .5, fast); face({ eyes: "open", mouth: "calm" }); yield* beside(); cat.flip = q.x > cat.x; face({ pose: "sit", eyes: "down", mouth: "smile", tail: "up" }); yield* wait(.8);
+  for (let i = 0, k = q.key === "duck" ? 5 : 3; i < k && !wantsPoop && !s.asleep; i++) {
+    const dir = q.x < 14 ? 1 : q.x > W - 14 ? -1 : cat.x < q.x ? 1 : -1; cat.light = true; cat.arms = cat.x < q.x ? [null, 1] : [1, null]; yield* wait(.3); poke(q, dir); cat.mouth = "open"; cat.arms = null; cat.light = false; yield* hops(1, 4); cat.mouth = "smile"; yield* wait(q.key === "duck" ? .7 : .9);
+    if (Math.abs(q.x - cat.x) > 15 || Math.abs(q.x - cat.x) < 8) { yield* beside(q.key === "car"); cat.flip = q.x > cat.x; face({ pose: "sit", eyes: "down", mouth: "smile" }); yield* wait(.4); }
+  }
+  if (s.v.fun < 4) add("fun", .1); save(); face({ eyes: "joy", mouth: "smile" }); above("heart"); yield* wait(2);
 }
 function* reading() {   // a smart animal puts on his reading glasses and sits down with a book, by the fire if it burns
   const [x, y] = fireOn() && Math.random() < .6 ? [fire.x + 20, floorY(.12)] : [W / 2 + rnd(-9, 5), floorY(rnd(.5, .8))];
@@ -905,13 +918,13 @@ function* idle() {
   if (n("fun") <= 2 && s.dust?.length && !pal && T - pokedAt > 24 && Math.random() < .9) return yield* poking();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []), "read", "read", "read", ...(s.dust?.length ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
-    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "sweep": yield* sweeping(); break; case "dust": yield* dusting(); break; case "singe": yield* singed(); break; case "read": yield* reading(); break;
-    case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", "note"]); break;
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []).filter(() => owns("weights")), ...(owns("books") ? ["read", "read", "read"] : []), ...(s.dust?.length ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length ? ["sweep", "sweep"] : []), ...(willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(owns("radio") && s.v.rest > 1 && word !== "Bored" ? ["dance", "dance", "dance"] : []), ...(s.v.rest > .8 && TOYS.some(q => owns(q.key)) ? ["toy", "toy", "toy"] : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance"].includes(k)))) {   // while he waits for you to play he starts nothing long{
+    case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "toy": yield* toying(); break; case "sweep": yield* sweeping(); break; case "dust": yield* dusting(); break; case "singe": yield* singed(); break; case "read": yield* reading(); break;
+    case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", owns("radio") ? "note" : "star"]); break;
     case "walk": yield* go(...spot()); break;
     case "zoom": if (s.v.rest > 1) for (let i = 0; i < 3; i++) yield* go(...spot(), true); break;
     case "ball": if (s.v.rest > .8) { yield* go(ball.x + (cat.x > ball.x ? 12 : -12), ball.y, true); ball.vx = (ball.x > cat.x ? 1 : -1) * rnd(14, 30); ball.vz = rnd(10, 26); play("bounce"); face({ pose: "sit" }); cat.mouth = "open"; yield* wait(.7); } break;
-    case "loaf": face({ pose: "loaf" }); yield* lounge(rnd(14, 30), ["open", "blink", "shut", "side"], ["note", PETS[kindOf()].toy]); break;
+    case "loaf": face({ pose: "loaf" }); yield* lounge(rnd(14, 30), ["open", "blink", "shut", "side"], [owns("radio") ? "note" : "heart", PETS[kindOf()].toy]); break;
     case "groom": face({ pose: "sit", eyes: "shut" }); for (let i = 0; i < 12; i++) { cat.mouth = i % 2 ? "open" : "calm"; yield* wait(.5); } break;
     case "look": face({ pose: "sit" }); for (const e of ["side", "open", "side", "open", "side"]) { cat.eyes = e; yield* wait(1.5); } break;
     default: face({ pose: "sit" }); for (let i = 0, k = pick([9, 14, 20]); i < k; i++) { cat.tail = i % 2 ? "up" : "down"; yield* wait(.8); if (wantsPoop || s.asleep) break; }
@@ -970,10 +983,10 @@ const SCENES = {
   },
   *hangout() {
     if (!(yield* meet(31, fireOn() ? floorY(.2) : floorY(.5)))) return; me.pose = pal.pose = "loaf"; me.flip = true; pal.flip = false;
-    for (let i = 0; i < 12; i++) { const q = i % 2 ? me : pal; q.eyes = i < 3 ? "joy" : pick(["shut", "shut", "joy", "blink"]); as(q, () => above(pick(["heart", "note", "z"]), { vy: -6, life: 2 })); if (wantsPoop || s.asleep || !(yield* both(wait(2.6), wait(2.6)))) return; } add("rest", .12);
+    for (let i = 0; i < 12; i++) { const q = i % 2 ? me : pal; q.eyes = i < 3 ? "joy" : pick(["shut", "shut", "joy", "blink"]); as(q, () => above(pick(["heart", owns("radio") ? "note" : "heart", "z"]), { vy: -6, life: 2 })); if (wantsPoop || s.asleep || !(yield* both(wait(2.6), wait(2.6)))) return; } add("rest", .12);
   },
   *sing() {
-    if (!(yield* meet(30))) return; play("tune"); for (let k = 0; k < 4; k++) { for (let i = 0; i < 5; i++) { const q = i % 2 ? me : pal; as(q, () => above("note", { vx: rnd(-5, 5), vy: -8, life: 1.7 })); q.eyes = "joy"; me.mouth = i % 2 ? "open" : "smile"; pal.mouth = i % 2 ? "smile" : "open"; me.tail = pal.tail = i % 2 ? "up" : "down"; if (!(yield* both(i % 2 ? hops(1, 3) : wait(.2), i % 2 ? wait(.2) : hops(1, 3)))) return; } yield* wait(.9); }
+    if (!(yield* meet(30))) return; play("tune"); tuned = T + 9; for (let k = 0; k < 4; k++) { for (let i = 0; i < 5; i++) { const q = i % 2 ? me : pal; as(q, () => above("note", { vx: rnd(-5, 5), vy: -8, life: 1.7 })); q.eyes = "joy"; me.mouth = i % 2 ? "open" : "smile"; pal.mouth = i % 2 ? "smile" : "open"; me.tail = pal.tail = i % 2 ? "up" : "down"; if (!(yield* both(i % 2 ? hops(1, 3) : wait(.2), i % 2 ? wait(.2) : hops(1, 3)))) return; } yield* wait(.9); }
   },
   *story() {   // one book for two: they take turns to read aloud, the other one listens and looks at the pictures
     if (!(yield* meet(23))) return; tell(me, "read", 1.5); yield* wait(1.5); const book2 = pick(TALES); tale = { pic: book2[0], turn: 0 }; play("click"); yield* wait(.8); let first = Math.random() < .5;
@@ -986,6 +999,8 @@ const SCENES = {
     yield* wait(.5); tale = null; add("study", .12); add("fun", .05); for (const q of [me, pal]) { q.eyes = "joy"; as(q, () => above("heart")); } play("pet"); yield* both(hops(2, 3), hops(2, 3)); yield* wait(.7);
   },
 };
+// What friends can do together: they sing only with the radio, and read only with the books
+const together = tired => [...(tired ? ["hangout", "talk"] : ["talk", "talk", "toss", "toss", "tag", "hangout", ...(owns("radio") ? ["sing"] : []), ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])]), ...(owns("books") ? ["story", ...(tired ? [] : ["story"])] : [])];
 function* stroll(x, y) { yield* go(clamp(x, 14, W - 14), y); }
 function* visiting(arrive) {   // runs with cat = pal
   if (arrive) {
@@ -1011,7 +1026,7 @@ function* visiting(arrive) {   // runs with cat = pal
       const side = me.x > W / 2 ? -1 : 1; face({ eyes: "sad", mouth: "sad" }); yield* stroll(me.x + side * 26, me.y + .5); cat.flip = side > 0 ? false : true; face({ pose: "sit", eyes: "sad", tail: "down" });
       for (let i = 0; i < 5 && unhappy() && !s.asleep; i++) { bit("broken", cat.x + rnd(-5, 5), cat.y - cat.z - rise() - rnd(20, 23), { vx: rnd(-2, 2), vy: rnd(-9, -6), life: 2.2 }); if (i === 1) tell(cat, WANTS[mood()[1]] || "?", 2.4); cat.eyes = i % 3 === 2 ? "blink" : "sad"; yield* wait(rnd(1, 1.6)); }
     }
-    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : tired ? pick(["hangout", "talk", "story"]) : pick(["talk", "talk", "toss", "toss", "tag", "hangout", "sing", "story", "story", ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])].filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = 0; pal.rested = T + rnd(5, 14); }
+    else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : pick(together(tired).filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = 0; pal.rested = T + rnd(5, 14); }
     else { const far = Math.abs(cat.x - me.x) < 24; if (far) yield* stroll(me.x > W / 2 ? rnd(14, me.x - 26) : rnd(me.x + 26, W - 14), floorY(rnd(.35, .8))); cat.flip = cat.x < me.x; face({ pose: "sit", eyes: pick(["open", "joy", "side"]), mouth: "smile" }); cat.tail = cat.tail === "up" ? "down" : "up"; if (Math.random() < .25) tell(cat, pick(["heart", "star", "note"]), 2); yield* wait(rnd(1.6, 3.2)); }
   }
 }
@@ -1086,12 +1101,13 @@ const SHEETS = ["menu", "shop", "panel"].map($), openSheet = id => { for (const 
 $("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEventListener("click", () => openSheet("shop")); $("to-panel").addEventListener("click", () => openSheet("panel"));
 for (const d of SHEETS) { d.querySelector(".done").addEventListener("click", () => d.close()); d.querySelector(".back")?.addEventListener("click", () => openSheet("menu")); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
 // The shop. GOODS: what there is, key: { name, pic: () => a canvas }. s.owned: the keys of what he has. He may use a thing only when owns(key)
-const GOODS = {}, owns = k => !!s.owned?.includes(k);
+function owns(k) { return !!s.owned?.includes(k); }
+const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(home()) : ware(k, 0) };
 function showShop() {
   for (const [id, mine, none] of [["for-sale", false, Object.keys(GOODS).length ? "You have everything!" : "The shelves are still empty. New things are coming soon."], ["yours", true, "Nothing yet."]]) {
     const all = Object.entries(GOODS).filter(([k]) => owns(k) === mine); $(id).replaceChildren(...all.map(([k, q]) => {
       const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement(mine ? "em" : "button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
-      card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; if (!mine) { end.type = "button"; end.setAttribute("aria-label", "Get " + q.name); end.addEventListener("click", () => { if (!owns(k)) s.owned = [...(s.owned || []), k]; save(); showShop(); play("happy"); }); }
+      card.className = mine ? "good got" : "good"; name.textContent = q.name; end.textContent = mine ? "✓ Yours" : "Get"; if (!mine) { end.type = "button"; end.setAttribute("aria-label", "Get " + q.name); card.addEventListener("click", () => { if (!owns(k)) s.owned = [...(s.owned || []), k]; save(); showShop(); play("happy"); }); }
       card.append(c, name, end); return card;
     }));
     if (!all.length) { const p = document.createElement("p"); p.textContent = none; $(id).append(p); }
@@ -1173,6 +1189,8 @@ room.addEventListener("pointerdown", e => {
   const i = s.poops.findIndex(p => Math.hypot(x - p[0] * W, y - (poopY(p) - 3)) < 7);
   if (fluff && !(i >= 0 && Math.hypot(x - s.poops[i][0] * W, y - (poopY(s.poops[i]) - 3)) < off(fluff))) { poof(fluff); say("Poof!", "clean"); play("bounce"); return; }
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
+  // the small things from the shop: the robot, the radio and the toys
+  const near2 = [...(owns("roomba") ? [[bot.x, bot.y - 2, startBot]] : []), ...(owns("radio") ? [[RADIO.x, floorY(RADIO.f) - 5, () => { if (s.school || s.asleep || isSick() || s.v.rest < 1) { tuned = T + 3; play("tune"); } else run(dancing()); }]] : []), ...TOYS.filter(q => owns(q.key)).map(q => [q.x, floorY(q.f) - q.z - 3, () => poke(q, x < q.x ? 1 : -1)])].map(([a, b, f]) => [Math.hypot(x - a, y - b), f]).filter(q => q[0] < 8).sort((a, b) => a[0] - b[0])[0]; if (near2) { near2[1](); return; }
   if (s.crumbs?.length && Math.abs(x - bowl.x) < 12 && y > bowl.y - 6 && y < bowl.y + 8 && !(Math.abs(x - me.x) < 12 && y < me.y)) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-10, 10), vy: rnd(-12, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; say("Swept up", "clean"); play("splash"); save(); return; }
   if (pal && Math.abs(x - pal.x) < 13 && y < pal.y + 2 && y > pal.y - pal.z - 23 - as(pal, rise) && !(Math.abs(x - me.x) < 12 && me.y > pal.y)) { tell(pal, pick(["heart", "star", "note", PETS[pal.kind].toy]), 1.3); as(pal, () => { play("pet"); above("heart"); }); return; }
   if (holiday(Date.now()) === "easter") {
@@ -1361,7 +1379,7 @@ const TREE = (() => {
 })();
 // the balls: [x, y, which color]
 const BALLS = [[11, 12, 0], [17, 13, 1], [8, 21, 2], [14, 21, 3], [20, 20, 0], [5, 29, 1], [12, 30, 4], [19, 30, 2], [24, 28, 3]];
-const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => festive(Date.now()) && spotOf().win || 45, lampThere = () => !(festive(Date.now()) && spotOf().lamp === null);
+const spotOf = () => SPOTS[s.spot] || SPOTS.corner, winX = () => owns("books") || (owns("lamp") && festive(Date.now())) ? 38 : festive(Date.now()) && spotOf().win || 45, lampThere = () => owns("lamp");   // the bookshelf needs the room right of the window
 function placeTree() { const q = spotOf(); tree.x = q.x; tree.k = q.k; tree.y = q.dy === null ? H - 5 : horizon + q.dy; }
 // Christmas at the fireplace: a thin fir garland along the mantel only, with a few warm lights, and two stockings
 function trimHearth() {
@@ -1395,6 +1413,68 @@ function drawBreeze() {
   }
   g.globalAlpha = 1;
 }
+/* ---------- Things from the shop ---------- */
+const RADIO = { x: 8, f: .3 }, RACK = { x: 25, f: .95 }; let tuned = -9;   // tuned: the radio plays until then
+// Each is drawn in small pixels, for the day and for the night: [width, height, paint(all, c, home)]. all(f) asks f(x, y) for the color of every small pixel, c() gives a color its tone for the hour
+const bookRow = (dot, c, y, set) => { for (const [x, w, h, k] of set) { dot(c(mix(k, "#1A0E20", .45)), x, y - h, w, h); dot(c(k), x + FP, y - h + FP, w - FP * 2, h - FP); dot(c(mix(k, "#FFFFFF", .35)), x + FP, y - h + FP, FP, h - FP); dot(c("#F6D98A"), x + FP, y - h + 1.3, w - FP * 2, FP); dot(c("#F6D98A"), x + FP, y - 1.3, w - FP * 2, FP); } };
+const shelfOf = gone => [9.3, 22, (dot, all, c) => {
+  for (const y of [9, 20]) { dot(c("#6B4130"), 0, y, 9.3, 1.6); dot(c("#B67C50"), 0, y, 9.3, 1); dot(c("#D9A06F"), 0, y, 9.3, FP); for (const x of [1, 7.3]) { dot(c("#6B4130"), x, y + 1.6, 1, 1); dot(c("#8A5638"), x, y + 1.6, FP, 1); } }
+  bookRow(dot, c, 9, [[.4, 1.7, 7.4, "#D9536B"], [2.1, 1.4, 6.4, "#3C8F86"], [3.5, 2, 8, "#5C6BC9"], [5.5, 1.3, 6.8, "#E9A23B"], [6.9, 1.9, 7.6, "#8A5FC0"]]);
+  bookRow(dot, c, 20, [[.4, 1.4, 6.6, "#E9A23B"], ...(gone ? [] : [[1.8, 2, 7.8, "#3C63CF"]]), [3.8, 1.4, 7, "#E88BA5"], [5.2, 1.7, 6.2, "#5BA35E"]]); dot(c("#C0563F"), 7.2, 18, 1.8, 2); dot(c("#E07F62"), 7.2, 18, 1.8, FP); dot(c("#3B8A3F"), 7.5, 16, 1.2, 2); dot(c("#6CC06F"), 7.2, 16.6, .7, .7); dot(c("#6CC06F"), 8.4, 16.2, .7, .7);
+}];
+const WARES = {
+  art: [23, 16, (dot, all, c) => all((x, y) => {   // sunset over the mountain lake, in a golden frame
+    const e = Math.min(x, y, 23 - x, 16 - y); if (e < FP) return "#7A4A1E"; if (e < 1.7) return e > 1.35 ? "#8A5A26" : x < y + .01 && x < 2 || y < 2 && y <= x ? (e < .7 ? "#FFE39A" : "#EDBB55") : e < .7 ? "#EDBB55" : "#C98F35"; if (e < 2.05) return "#FFF6E2";
+    const u = x - 11.5, hill = (a, b, k, h) => b - Math.max(0, h - Math.abs(x - a) * k) - grain(Math.floor(x * 3), 2) * .35, sun = Math.hypot(u + 2.2, y - 6.6);
+    if (y > 10.3) { const on = Math.abs(u + 2.2) < 1.5 + grain(Math.floor(y * 3), 4) * 1.4; return Math.floor(y * 3) % 2 && on ? "#FFE3A0" : y > 13 && grain(Math.floor(x * 1.5), Math.floor(y * 3)) > .6 ? "#5A5FA8" : y < 11.2 ? "#C98BB4" : "#8478BC"; }
+    if (y > hill(5, 10.4, .75, 4.6) || y > hill(17.5, 10.4, .8, 5.6)) { const top = Math.min(hill(5, 10.4, .75, 4.6), hill(17.5, 10.4, .8, 5.6)); return y - top < .9 ? "#FFE6DE" : (x < 5 || (x > 11 && x < 17.5)) ? "#8F6BAF" : "#6A4F94"; }
+    return sun < 1.9 ? "#FFF3C4" : sun < 2.6 ? "#FFD98A" : y < 3.6 ? "#E58CA0" : y < 5.4 ? "#F4A58F" : y < 7.6 ? "#FBC08A" : "#FFD9A0";
+  }, c)],
+  shelf: shelfOf(false), shelfOut: shelfOf(true),
+  books: [13, 10, (dot, all, c) => { bookRow(dot, c, 9.6, [[.6, 2.3, 8, "#D9536B"], [2.9, 1.9, 6.8, "#3C8F86"], [4.8, 2.6, 9, "#5C6BC9"], [7.4, 1.9, 7.4, "#E9A23B"], [9.3, 2.6, 8.2, "#8A5FC0"]]); }],
+  curtain: [8.5, 29, (dot, all, c, h) => { const [k, l, d] = h.bed, pale = mix(l, "#FFFFFF", .3); all((x, y) => {   // one side, tied back: folds that run into the tie and fall open again
+    const tie = 18.5, w = y < tie ? 8.2 - 4.6 * (y / tie) ** 2.2 : 3.6 + 2 * Math.min(1, (y - tie) / 5); if (x > w || y > 28.2 + Math.sin(x * 2.4) * .5) return null; if (Math.abs(y - tie) < .8) return Math.abs(y - tie) < .4 ? "#FFE3A0" : "#D9A24A";
+    const f = Math.sin(x / w * 17), rim = w - x < .5; return rim ? mix(l, k, .55) : y < 1.4 ? (f > 0 ? mix(l, k, .35) : mix(l, k, .6)) : f > .55 ? pale : f > -.35 ? l : f > -.8 ? mix(l, k, .4) : mix(l, k, .7); }, c); }],
+  curtains: [30, 29, (dot, all, c, h) => { dot("#8A5638", 0, 1, 30, 1); const one = ware("curtain", 0); all((x, y) => { const a = x < 15 ? x - 1 : 29 - x, i = (Math.floor(y * 3) * one.width + Math.floor(a * 3)) * 4, q = one.px ||= one.getContext("2d").getImageData(0, 0, one.width, one.height).data; return a >= 0 && a < 8.5 && q[i + 3] ? `rgb(${q[i]},${q[i + 1]},${q[i + 2]})` : null; }, c); }],
+  lamp: [14, 34, (dot, all, c, h) => { dot(h.pole[0], 6.4, 8, 1.2, 25); dot(h.pole[0], 3, 32, 8, 1.6); for (let i = 0; i < 9; i++) { const w = 3 + i * .4; dot(i === 8 ? "#FFB65C" : "#FFE3A3", 7 - w, i, w * 2, 1); } }],
+  weights: [15, 8, (dot, all, c) => { for (const [a, b] of [[3, 0], [0, 3]]) { dot(c("#7F8BA0"), a + 2, b + 1.8, 8, 1.1); dot(c("#E4EBF6"), a + 2, b + 1.8, 8, FP); for (const [x, w, h] of [[0, 1.4, 3.2], [1.4, 1.6, 4.6], [8.8, 1.6, 4.6], [10.4, 1.4, 3.2]]) { const y = b + 2.35 - h / 2; dot(c("#14213D"), a + x, y, w, h); dot(c("#3C63CF"), a + x + FP, y + FP, w - FP * 2, h - FP * 2); dot(c("#86A6F5"), a + x + FP, y + FP, w - FP * 2, .7); } } }],
+  radio: [14, 12.6, (dot, all, c) => { dot(c("#A9B4C6"), 10.6, 0, FP, 4); dot(c("#EEF4FF"), 10.4, 0, .7, .7); all((x, y) => {   // a small wooden radio: a speaker, a dial and two knobs
+    const v = y - 3.6; if (v < 0) return null; const cx = Math.max(1.4 - x, x - 12.6, 0), cy = Math.max(1.4 - v, v - 6.6, 0), q = Math.hypot(cx, cy); if (v > 8) return v < 9 && (Math.abs(x - 2.5) < .8 || Math.abs(x - 11.5) < .8) ? "#4A2418" : null; if (q > 1.4) return null; if (q > 1.05) return "#5A2A17";
+    const s1 = Math.hypot(x - 4.5, v - 4); if (s1 < 2.7) return s1 > 2.35 ? "#F6D98A" : (Math.floor(x * 3) + Math.floor(v * 3)) % 2 ? "#5A3A2A" : "#E8CFA4"; if (x > 8 && x < 12.4 && v > 1.5 && v < 3.7) return v < 1.9 || v > 3.3 ? "#F6D98A" : Math.abs(x - 10.6) < .2 ? "#D93A4A" : "#FFF3CF";
+    for (const a of [9, 11.4]) { const z = Math.hypot(x - a, v - 5.6); if (z < .95) return z > .6 ? "#5A2A17" : "#FFE9B8"; } return v < 1 ? "#E58A72" : v > 6.6 ? "#A8483F" : "#CC6253"; }, c); }],
+  duck: [9, 8.6, (dot, all, c) => all((x, y) => { const head = Math.hypot(x - 5.9, y - 2.7) / 2.5, body = Math.hypot((x - 4.2) / 4.1, (y - 6) / 2.5), tail = x < 1.8 && y > 2.9 && y < 5.6 && x > (5.6 - y) * .25; if (x > 7.7 && y > 2.5 && y < 4 && x < 9 - Math.abs(y - 3.2)) return y > 3.2 ? "#D9662B" : "#F58A2C";
+    if (head < 1) { if (Math.hypot(x - 6.7, y - 2.3) < .5) return "#2A1712"; return head > .85 ? "#B5791C" : y < 1.6 ? "#FFF0A0" : "#FFD34A"; } if (body < 1 || tail) { if (body > .87 || (tail && body > 1)) return "#B5791C"; const wing = Math.hypot((x - 3.6) / 2, (y - 5.8) / 1.2); return wing < 1 ? (wing > .7 ? "#D99A28" : "#FFDF70") : y > 7 ? "#E5AC35" : "#FFD34A"; } return null; }, c)],
+  car: [12.6, 7.4, (dot, all, c) => all((x, y) => { for (const a of [3, 9]) { const z = Math.hypot(x - a, y - 5.8); if (z < 1.6) return z < .6 ? "#EEF4FF" : "#26304A"; } const roof = y > .4 && y < 3 && x > 3 + (3 - y) * .5 && x < 8.8 - (3 - y) * .35, hull = y >= 2.8 && y < 5.9 && x > .6 && x < 11.6 - Math.max(0, 3.6 - y);
+    if (roof) return y < .9 ? "#8F2436" : x > 3.9 + (3 - y) * .5 && x < 8 && Math.abs(x - 6) > .3 && y > 1.1 ? "#BFE6FA" : "#D93A4A"; if (hull) return y > 5.5 || x < .95 ? "#8F2436" : x > 10.6 && y > 3.6 && y < 4.6 ? "#FFE3A0" : y < 3.4 ? "#F58A92" : Math.abs(y - 4.6) < .2 ? "#FFF4E3" : "#E04A5A"; return Math.hypot(x - .5, y - 3.8) < .8 ? "#D9A24A" : null; }, c)],
+  roomba: [12, 6.6, (dot, all, c) => all((x, y) => {   // a flat round robot, seen a little from above, with two friendly eyes
+    const top = Math.hypot((x - 6) / 5.9, (y - 2.7) / 2.6), low = Math.hypot((x - 6) / 5.9, (y - 3.9) / 2.6); if (top < 1) { if (top > .88) return "#AEBBD0"; if (Math.hypot(x - 6, (y - 1.8) * 1.6) < .9) return "#5FD0A0"; return y < 1.6 ? "#FFFFFF" : x > 8.8 ? "#CBD6E6" : "#E8EEF8"; }
+    if (low < 1 && y > 2.7) { for (const a of [4, 8]) if (Math.abs(x - a) < .55 && Math.abs(y - 5.2) < .7) return "#8FF0FF"; return low > .9 ? "#14213D" : "#3A4765"; } return null; }, c)],
+  dock: [8, 4.6, (dot, all, c) => { dot(c("#14213D"), .4, 0, 7.2, 4.6); dot(c("#4A5878"), .7, FP, 6.6, 4); dot(c("#7F8BA0"), .7, FP, 6.6, FP); dot(c("#FFD34A"), 3.6, 1, .8, 1.2); dot(c("#FFD34A"), 3.3, 1.8, 1.2, .5); dot(c("#FFD34A"), 3.6, 2.2, .6, 1); }],
+  bed: [41, 17, (dot, all, c, h) => { const [k, l, d] = h.bed, dark = mix(d, "#2A1030", .35), pale = mix(l, "#FFFFFF", .45); all((x, y) => {   // a big round plush bed: a padded rim with seams, a quilted cushion, a pillow and a striped blanket over the edge
+    const u = x - 20.5, out = Math.hypot(u / 20.3, (y - 8.4) / 8.2), inn = Math.hypot(u / 16, (y - 6.7) / 4.9), t = Math.atan2((y - 7.6) / 7, u / 19); if (out > 1) return null;
+    const bx = u - 10.5 + (y - 7) * .18, cloth = Math.abs(bx) < 4.4 && y > 3.4 && y < 15 - (Math.floor(bx * 1.5 + 20) % 2) * .6; if (cloth) return Math.abs(bx) > 4.05 ? "#D9B98C" : y > 14 ? "#FFF4E3" : Math.floor(y / 1.5) % 3 === 1 ? "#F08FA2" : Math.floor(y / 1.5) % 3 === 2 && y % 1.5 < .6 ? "#F6C66A" : grain(Math.floor(x * 3), Math.floor(y * 3)) > .8 ? "#FFE9D0" : "#FFF4E3";
+    if (inn < 1) { const p = Math.hypot((u + 10.2) / 5, (y - 5.4) / 2.6); if (p < 1) return p > .86 ? mix(pale, k, .35) : y < 4.2 ? "#FFFFFF" : pale; if (inn > .93) return dark; if (y < 3.4 + Math.abs(u) * .04) return mix(l, k, .55); const a = (u + y * 2.2 + 60) % 5, b = (u - y * 2.2 + 60) % 5; return a < .45 && b < .45 ? k : a < .35 || b < .35 ? mix(l, k, .38) : grain(Math.floor(x * 3), Math.floor(y * 3), 3) > .85 ? pale : l; }
+    if (out > .97) return dark; const seam = Math.abs(Math.sin(t * 8)) < .1; if (y > 12.6 && y < 13 && Math.floor(x * 1.5) % 2) return pale; return seam ? mix(k, d, .75) : y < 2 ? mix(k, l, .75) : y > 13.4 || u > 18 ? mix(k, d, .6) : out > .84 && y > 9 ? mix(k, d, .25) : grain(Math.floor(x * 3), Math.floor(y * 3), 5) > .86 ? mix(k, l, .45) : k; }, c); }],
+};
+const ware = (k, night) => { const key = "ware" + k + night; return fitted(key, h => { const [wide, high, how] = WARES[k], c = q => night ? mix(q, "#1E1440", .28) : q; return bake(wide, high, dot => how(dot, (f, tint = c) => { for (let y = FP / 2; y < high; y += FP) for (let x = FP / 2; x < wide; x += FP) { const q = f(x, y); if (q) dot(tint(q), x - FP / 2, y - FP / 2); } }, c, h)); }); };
+const show = (k, x, y, flip) => { draw(ware(k, 0), x, y, 1, flip); if (dim > .01) { g.globalAlpha = dim; draw(ware(k, 1), x, y, 1, flip); g.globalAlpha = 1; } };
+// The cloud rug: thick cream wool in small curls, with round puffs along the edge
+const PILES = new Map(), hash = (a, b, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+function pile(H2) {
+  const step = Math.round(dim * 16), key = [Math.round(heat * 4), step, H].join(); if (PILES.has(key)) return PILES.get(key); if (PILES.size > 24) PILES.clear();
+  const n = step / 16, RX = 30, RY = Math.round((H - horizon) * .24), w = RX * 2 + 10, h = RY * 2 + 12, c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"), dot = (q, a, b, i = 1, j = 1) => { x.fillStyle = q; x.fillRect(Math.round(a), Math.round(b), i, j); };
+  const cx = w / 2, cy = h / 2 - 1, night = n > .5, cream = mix("#FFF4E2", "#B3A497", n), warm = i => mix(cream, "#E8A060", night ? .16 * heat * clamp(1 - i / w, 0, 1) : 0), off = (a, b) => Math.hypot((a - cx) / RX, (b - cy) / RY);
+  const lite = (q, f) => mix(q, night ? "#FFEBD0" : "#FFFFFF", night ? f * .42 : f), deep2 = (q, f) => { const v = rgb(q), top = Math.max(...v); return mix(q, `rgb(${v.map(z => Math.round(z * .62 * z / top))})`, f * (night ? 1.3 : .95)); };
+  for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) if (off(a + .5, b + .5) <= .9) dot(deep2(warm(a), .1), a, b); else if (off(a + .5, b - 2) <= .9 && b + .5 > cy) dot(deep2(cream, .42), a, b);
+  for (let j = -RY, row = 0; j <= RY + 1; j += 3, row++) for (let i = -RX; i <= RX; i += 5) { const a = Math.round(cx + i + (row % 2) * 2.5 + hash(i, j) - .5), b = Math.round(cy + j + (hash(i, j, 2) > .7 ? 1 : 0)); if (off(a + .5, b) > .97) continue;
+    for (const [x0, y0, kind] of [[-1, -1, 2], [0, -1, 2], [1, -1, 1], [-2, 0, 1], [-1, 0, 1], [0, 0, 0], [1, 0, 0], [2, 0, 0], [-2, 1, 0], [-1, 1, 0], [0, 1, -1], [1, 1, -1], [2, 1, -2], [-1, 2, -2], [0, 2, -2], [1, 2, -2]]) { if (off(a + x0 + .5, b + y0 + .5) > .9) continue; const z = warm(a); dot(kind === 2 ? lite(z, .75) : kind === 1 ? lite(z, .35) : kind === 0 ? z : deep2(z, kind === -1 ? .12 : .24), a + x0, b + y0); } }
+  for (const t of Array.from({ length: 19 }, (_, k) => (k + .5) / 19 * 6.283).sort((u, v) => Math.sin(u) - Math.sin(v))) { const a = Math.round(cx + Math.cos(t) * (RX - 1.5)), b = Math.round(cy + Math.sin(t) * (RY - .5)), z = warm(a); for (const [y0, x0, len, f] of [[-3, -1, 3, .8], [-2, -3, 6, .5], [-1, -3, 7, .2], [0, -3, 7, 0], [1, -3, 7, -.1], [2, -2, 5, -.24], [3, -1, 3, -.4]]) dot(f > 0 ? lite(z, f) : f < 0 ? deep2(z, -f) : z, a + x0, b + y0, len, 1); dot(lite(z, 1), a - 2, b - 2, 2, 1); dot(deep2(z, .22), a + 3, b, 1, 2); }
+  PILES.set(key, c); return c;
+}
+function drawCurtains(x, y) {
+  rect(mix("#8A5638", "#4B3036", dim), x - 3.5, y - 2.4, 33, 1); rect(mix("#B67C50", "#6B4A48", dim), x - 3.5, y - 2.4, 33, FP); for (const a of [-4.3, 28.9]) disc(mix("#B67C50", "#6B4A48", dim), x + a + .4, y - 1.9, 1);
+  for (const side of [0, 1]) { const blow = lift * Math.sin(T * 1.7 + side) * .02 * (1 + weather.wind / 25); g.save(); g.translate(px(side ? x + 29 : x - 3), px(y - 2)); g.transform(side ? -1 : 1, 0, blow, 1, 0, 0); for (const n of [0, 1]) if (!n || dim > .01) { const c = ware("curtain", n); g.globalAlpha = n ? dim : 1; g.drawImage(c, 0, 0, px(c.aw), px(c.ah)); } g.globalAlpha = 1; g.restore(); }
+}
 function paint() {
   placeTree(); bed.x = festive(Date.now()) && spotOf().key === "window" ? 48 : 51;
   if (T - skyAt > 1) { skyAt = T; growUp(); sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
@@ -1418,6 +1498,7 @@ function paint() {
   if (gap > .05) { g.globalAlpha = .16 * lift; rect("#FFFFFF", wx + 1.5, wy + 12 - gap, 23, 11.5); g.globalAlpha = 1; rect(frameC, wx, wy + 11.9 - gap, 26, 1.2); rect(frameC, wx + 1.5, wy + 23.5 - gap, 23, 1.5); rect("rgba(20,33,61,.22)", wx + 1.5, wy + 25 - gap, 23, .5); }
   rect(frameC, wx + 12.4, wy + 12 - gap, 1.2, 12.5); rect(tone(...H2.sill), wx - 1.5, wy + 25, 29, 2);
   if (w.snow > .02) { g.globalAlpha = clamp(w.snow * 2.5, 0, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx - 1, wy + 24.2, 28, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 1.5, wy + 22.6, 9, 1); rect(tone("#FFFFFF", "#B9C6E4"), wx + 15, wy + 22.9, 8, .8); g.globalAlpha = 1; }
+  if (owns("curtains")) drawCurtains(wx, wy); if (owns("books")) show(book || tale ? "shelfOut" : "shelf", wx + 28.7, wy + 2); if (owns("art")) { const ay = Math.max(horizon - 52, 24); g.globalAlpha = .18; rect("#2A1030", fire.x - 11, ay + .8, 23, 16); g.globalAlpha = 1; show("art", fire.x - 11.5, ay); }
   if (bolt > .02) light(wx + 13, wy + 14, 46, "205,218,255", bolt * .5);
   if (hol?.works && dark && burst) for (const q of burst.shells) { const t = T % 1.5 - q.at - .35; if (t > 0 && t < .8) light(wx + q.x, wy + 14, 34, rgb(q.hue).join(), .3 * (1 - t / .8)); }
   // sun through the window: a patch on the floor, and a warm glow when it is low
@@ -1446,10 +1527,15 @@ function paint() {
   for (let i = 0; i < 9; i++) { const w = 3 + i * .38; rect(i === 8 ? lit(...H2.trim, "#FFB65C") : lit(...H2.shade, "#FFE3A3"), lx - w, ly - 3 + i, w * 2, 1.05); }
   light(lx, ly + 2, 13, "255,214,140", glow * .55); }
   // rug and bed
-  g.fillStyle = tone(...H2.rug); g.globalAlpha = .75; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill(); g.globalAlpha = 1;
-  shade(bed.x, bed.y + 3.5, 32); draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5);
+  if (owns("rug")) { const c = pile(H2); g.fillStyle = "rgba(10,30,50,.13)"; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5) + 3), px(31), px((H - horizon) * .24 + .6), 0, 0, 7); g.fill(); draw(c, W / 2 - c.width / 2, floorY(.5) - c.height / 2 + 1); } else { g.fillStyle = tone(...H2.rug); g.globalAlpha = .75; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (owns("bed")) { shade(bed.x, bed.y + 6, 42); draw(ware("bed", 0), bed.x - 20.5, bed.y - 9); } else { shade(bed.x, bed.y + 3.5, 32); draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5); }
+  if (owns("roomba")) { const [x, y] = dock(); show("dock", x - 4, y - 6.4); }
   for (const [a, b, c] of s.crumbs || []) { rect(["#8C5738", "#6B4130", "#D9A06F"][c], bowl.x + a, bowl.y + b, c === 2 ? 1 : 1.5, 1); }
   const things = [
+    ...(owns("radio") ? [[floorY(RADIO.f), () => { const y = floorY(RADIO.f), on = T < tuned, hop = on ? Math.abs(Math.sin(T * 5)) * .5 : 0; shade(RADIO.x, y, 15); show("radio", RADIO.x - 7, y - 12.6 - hop); if (on) { light(RADIO.x + 3, y - 6.5, 7, "255,220,140", .5); if (Math.random() < dt * 1.4) bit(pick(["note", "noteN"]), RADIO.x + rnd(-3, 5), y - 14, { vx: rnd(0, 4), vy: rnd(-8, -5), life: 1.8 }); } }]] : []),
+    ...(owns("weights") && !(me.arms && !me.light) ? [[floorY(RACK.f), () => { const y = floorY(RACK.f); shade(RACK.x, y, 15); show("weights", RACK.x - 7.5, y - 7.5); }]] : []),
+    ...TOYS.filter(q => owns(q.key)).map(q => [floorY(q.f), () => { const c = WARES[q.key], y = floorY(q.f); shade(q.x, y, c[0]); show(q.key, q.x - c[0] / 2, y - c[1] + .4 - q.z, q.flip); }]),
+    ...(owns("roomba") ? [[bot.y, () => { const shake = bot.out ? Math.sin(T * 30) * .12 : T - (bot.hop ?? -9) < .8 ? Math.sin(T * 30) * .5 : 0; shade(bot.x, bot.y, 12); show("roomba", bot.x - 6 + shake, bot.y - 5.8); light(bot.x, bot.y - 4, 3, bot.out ? "120,240,190" : "160,235,255", .3 + .3 * dim); }]] : []),
     [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(fitted("bowl" + bowl.fill, q => sprite(BOWLS[bowl.fill], { ...COLORS, B: q.bowl })), bowl.x - 5, bowl.y - 6); }],
     [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); const toy = ART[toyOf()], w = toy.width, h = toy.height; g.save(); g.translate(px(ball.x), px(ball.y - ball.z - h / 2)); g.rotate(toyOf() === "ball" || ball.z > .4 || Math.abs(ball.vx) > 5 ? ball.spin : Math.round(ball.spin / Math.PI) * Math.PI * (toyOf() === "bone" || toyOf() === "carrot" ? 1 : 2)); g.drawImage(toy, -px(w / 2), -px(h / 2), px(w), px(h)); g.restore(); }],
     ...(s.dust || []).map(d => [floorY(d[1]), () => { const [x, y] = dustAt(d), t = (T + d[2] * 1.7) % 5, hop = t < .5 ? Math.sin(t / .5 * Math.PI) * 2 : 0; shade(x, y, 8); draw(DUST[(T + d[2]) % 3.1 < .15 ? 1 : 0], x - 4.5 + Math.sin(T * 1.3 + d[2]) * .3, y - 8 - hop); }]),
@@ -1519,13 +1605,25 @@ function drawBubble(who) {
   if (word) { g.fillStyle = "#14213D"; g.font = `800 ${px(6.6)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.what, px(x + wide / 2), px(y + high / 2 + .4)); } else draw(c, x + (wide - c.width) / 2, y + (high - c.height) / 2);
   g.globalAlpha = 1;
 }
+// The roomba. It waits at its dock and cleans up poop and dust bunnies when it is tapped, or by itself 20 to 80 s after there is a poop or 3 dust bunnies
+const bot = { x: 70, y: 0, out: false, at: 0, flip: false }, dock = () => [70, floorY(.1)];
+const startBot = () => { if (bot.out) return; if (!s.poops.length && !s.dust?.length) { bot.hop = T; say("All clean", "clean"); play("robot"); return; } [bot.x, bot.y] = dock(); bot.out = true; play("robot"); };
+function botStep() {
+  if (!owns("roomba")) return; const [hx, hy] = dock();
+  if (!bot.out) { bot.x = hx; bot.y = hy; if (!s.poops.length && !(s.dust?.length >= 3)) bot.at = 0; else if (!bot.at) bot.at = T + rnd(20, 80); else if (T > bot.at) startBot(); return; }
+  const far = q => Math.hypot(q.x - bot.x, q.y - bot.y), job = [...s.poops.map(p => ({ p, x: clamp(p[0] * W, 6, W - 6), y: poopY(p) })), ...(s.dust || []).map(d => ({ d, x: d[0], y: floorY(d[1]) }))].sort((a, b) => far(a) - far(b))[0], to = job || { x: hx, y: hy }, d = far(to), m = Math.min(d, 15 * dt);
+  if (d > .6) { if (Math.abs(to.x - bot.x) > 1) bot.flip = to.x < bot.x; bot.x += (to.x - bot.x) / d * m; bot.y += (to.y - bot.y) / d * m; return; }
+  if (job?.d) poof(job.d); else if (job) { s.poops = s.poops.filter(p => p !== job.p); add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", bot.x, bot.y - 3, { vx: rnd(-12, 12), vy: rnd(-14, -4), life: .6 }); save(); } else { bot.out = false; bot.at = 0; }
+  play("click");
+}
 let zAt = 0, zTurn = 0;
 function snooze() {
   if (T < zAt || s.school || !(s.asleep || mood()[0] === "Sleepy")) return; zAt = T + (s.asleep ? .6 : .65); const big = [1, 0, 0, 1, 0][zTurn++ % 5], lie = me.pose === "loaf", side = me.flip ? 1 : -1;
   bits.push({ art: big ? "z" : "zs", x: me.x + side * (lie ? 5 : 2) + rnd(-1, 1), y: me.y - me.z - as(me, rise) - (lie ? 15 : 22), vx: rnd(2.5, 4.5), vy: rnd(-11, -10), g: 0, life: 2.6, age: 0 });
 }
 function physics() {
-  snooze();
+  snooze(); botStep();
+  for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
   else if (!ball.held) {
     ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 130 * dt; ball.spin += ball.vx * dt / 4;

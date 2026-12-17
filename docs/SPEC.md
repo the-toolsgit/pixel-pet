@@ -31,7 +31,21 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 - Top left: one word in 34 px bold (mood, or a short message for 2.2 s). Under it 5 small pixel marks for the need that matters now; for Fun they take the shape of the pet's toy. Top right: `Day 3, 9 lb` (kg outside the US), and under it `Fun 2 of 5`, or `Full in 2:15`, `Napping`, `Until morning`.
 - Buttons: Feed, Study, Sleep, Wash, Heal, Friend. Each is a disc with a pixel icon and a ring that shows its need. The one that he needs most nudges up and down, with a bold label. After an action small arrows rise over every ring that changed. Labels change: Wake, Home, Bye. Friend shows the head of the animal that will come. Heal is dim when health is full.
 - Three lines at the bottom right of the room (`#gear`) open the **menu**: Shop and Settings, each a sheet with a way back (`SHEETS`, `openSheet`).
-- **Shop** (`GOODS`, `showShop`): "For sale" with a Get button, and "Already yours" in green with a check mark. What he has is in `s.owned`; a thing may be used or shown only when `owns(key)`. Still empty, and no prices or money yet.
+- **Shop** (`GOODS`, `showShop`): "For sale" with a Get button, and "Already yours" in green with a check mark. What he has is in `s.owned`; a thing may be used or shown only when `owns(key)`. For now everything is free: a tap on a card gets it. Later coins, bought through the App Store.
+
+| Thing | Where | What it adds |
+| --- | --- | --- |
+| Weights | bottom left | he trains (`training`) |
+| Books | two shelves right of the window, which moves left to x 38 | he reads, friends read stories |
+| Floor lamp | x 37, also with the Christmas tree | light; a tap switches it |
+| Curtains | window | they sway a little when it is open |
+| Rubber duck, Toy car | `TOYS` | `toying`: squeaks the duck, runs after the car; a tap does the same without him |
+| Radio | left by the hearth | he dances, friends sing; a tap makes him dance |
+| Painting | over the fireplace | |
+| Roomba | dock at the top right of the floor | `bot`, `botStep`: cleans all poop and dust bunnies at a tap, or by itself 20 to 80 s after there is a poop or 3 dust bunnies; also while the app is closed (about 20 minutes after) |
+| Big bed, Cloud rug | replace the plain ones | |
+
+  Drawn by `WARES` / `ware` / `show` in small pixels, for day and night. Without the thing he never does what goes with it. He sweeps with the broom, plays with his own toy and goes to school as before.
 - A tap within 10 pixels of a dust bunny takes it away, before the pets, unless the toy or a poop is nearer.
 - Font: `ui-rounded, "SF Pro Rounded", system-ui`.
 

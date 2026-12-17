@@ -2,11 +2,11 @@
 
 ## Still to decide (designs exist, nothing is in the app)
 
-1. **A fluffy rug** in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
+1. **A fluffy rug** (decided: Cloud, sold in the shop since version 70) in place of the flat ellipse: 1 Shaggy, 2 Cloud, 3 Woolly rings, 4 Paw print. Asked again on 16 Dec 2026: not yet, keep the flat one. Prototype: `docs/designs/prototypes/rugs.html?rug=a` to `d`.
 
 ## Planned for later, not now
 
-- **Gadgets to buy**, first a mini roomba. The owner wants a reason to want them: that is why poop and dust gather while he is away. The roomba is meant to clean up all dust bunnies; poop could stay the owner's job. The shop itself is there since version 69 (menu, Shop), still empty: the owner will say what goes in, also some things the app already has. The pet uses a thing only once it is bought. Money and prices are not decided.
+- **Gadgets to buy**, first a mini roomba. The owner wants a reason to want them: that is why poop and dust gather while he is away. The roomba is meant to clean up all dust bunnies; poop could stay the owner's job. The shop is there since version 69 and has its first 11 things since 70 (list in SPEC). The pet, and his friends, use a thing only once it is bought. Later the owner of a pet buys coins through the App Store; while the app is in development a tap gets a thing for free. More things will follow.
 
 ## Chosen
 
