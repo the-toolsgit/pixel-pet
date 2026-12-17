@@ -50,6 +50,8 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | Phone | top of the cabinet, right | `phoning`, in turns: a picture of himself (`snapshot`, shown as a little photo), a video call (`ringing`: a friend on a big screen), a call. With a friend: pictures of the two (`SCENES.photo`) |
 | Blanket | on the bed | covers him when he lies in bed (`cover`, `tucked`) |
 
+  **Experiences** are bought each time and happen right away. **Chef dinner** (`s.chef`, `dining`, `dinner`, `dinnerThings`): 40 seconds, all on one clock (`cues` and the times in `dining`): 0 a chef rolls in with a cart, 2.6 the bed goes, 3.7 tuxedo, 5.4 table and chair, 5.6 chopping, 10 the pan, 14.6 a big flame, 18.6 the dish under a cover, 19.6 it opens, 20 to 26 salmon, 27 to 31 strawberry cake, 32 cleaning, 35 the table goes, 37 goodbye, 38 the bed is back. Then he walks to bed and lies there belly up (pose `belly`) for 20 seconds. Food full, Fun +1.5. Buttons and taps do not interrupt it; if the app closes it starts again. Not while he is sick, at school or with a friend. The chef is a bear, or a dog if my pet is a bear. Clothes: `dress` (`wear`: `tux`, `chef`).
+
   **Cabinet** (`STORE`, `cabX`, `slotAt`, `fetchIt`, `putAway`): open, under the window, there as soon as he has one of the four things in it. By himself (about 1 in 10 of the things he does for the toys, as often for the weights) or when you tap a thing, he goes there, takes it, uses it and puts it back. If he is called away, a toy stays on the floor until the next time.
 
   Drawn by `WARES` / `ware` / `show` in small pixels, for day and night. Without the thing he never does what goes with it. He sweeps with the broom, plays with his own toy and goes to school as before.

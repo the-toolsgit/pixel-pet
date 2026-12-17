@@ -70,7 +70,7 @@
   .good { border-radius: 16px; border: 2px solid var(--track); padding: 10px 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; text-align: center; }
   .good canvas { height: 48px; max-width: 100%; object-fit: contain; image-rendering: pixelated; } .good span { flex: 1; }
   .good button, .good em { width: 100%; height: 44px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; line-height: 44px; touch-action: manipulation; } .good button { background: var(--ink); color: var(--disc); } .good em { height: 30px; line-height: 30px; color: #1F7A4A; } .night .good em { color: #7FE0AE; }
-  .good .give { height: 30px; line-height: 30px; background: none; color: #1F7A4A; } .night .good .give { color: #7FE0AE; } .good.got { border-color: #1F7A4A; background: #1F7A4A1F; }
+  .good .give { height: 30px; line-height: 30px; background: none; color: #1F7A4A; } .night .good .give { color: #7FE0AE; } .good button:disabled { opacity: .55; font-size: 13px; padding: 0 2px; } .good.got { border-color: #1F7A4A; background: #1F7A4A1F; }
   #menu button:focus-visible, dialog h2 button:focus-visible, .good button:focus-visible { outline: 3px solid #2F86CC; outline-offset: 2px; }
   .turned body { overflow: hidden; } .turned #app { position: fixed; left: 0; top: 0; margin: 0; width: 100vh; width: 100dvh; max-width: none; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: var(--turn); }
   .turned dialog { position: fixed; left: 0; top: 0; right: auto; bottom: auto; margin: 0; width: 100vh; width: 100dvh; max-height: calc(100vw - 38px); transform-origin: 0 0; transform: var(--turn) translateY(calc(100vw - 100%)); animation: none !important; }
@@ -115,6 +115,7 @@
   <h2><button class="back" type="button" aria-label="Back to the menu">‹</button>Shop</h2>
   <h3>For sale</h3><div class="goods" id="for-sale"></div>
   <h3>Already yours<small>Tap a thing to put it back.</small></h3><div class="goods" id="yours"></div>
+  <h3>Experiences<small>Happens right away.</small></h3><div class="goods" id="treats"></div>
   <button class="done" type="button">Done</button>
 </dialog>
 <dialog id="panel" aria-labelledby="panel-title">
@@ -276,13 +277,24 @@ function richPet(grid, kind, F, eyes, mouth) {
 const CACHE = new Map(), UP = 16, TALL = 36;   // UP: rows above the head, for ears on two feet
 // He grows up: a puppy at first, young from day 7, mature from day 21, and his friends with him. AGE is 0, 1 or 2. The bodies below are for sitting, and LIFT is how much higher the head is
 let AGE = 0; const YOUNGAT = 7, MATUREAT = 21, LIFT = [0, 3, 5], dayOf = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }, dayNo = () => dayOf(Date.now()) - dayOf(s.born) + 1;
-const growUp = () => { const d = dayNo(); AGE = d >= MATUREAT ? 2 : d >= YOUNGAT ? 1 : 0; }, rise = () => cat.pose === "loaf" ? AGE : LIFT[AGE];
+const growUp = () => { const d = dayNo(); AGE = d >= MATUREAT ? 2 : d >= YOUNGAT ? 1 : 0; }, rise = () => cat.pose === "loaf" || cat.pose === "belly" ? AGE : LIFT[AGE];
 const BODIES = [null, ["...KOOOWW", "..KOOOWWW", "..KOOOWWW", "..KOOOWWW", "..KOOOOWW", ".KOOOOOOW", ".KOOKOOOK", "KOODKOOOK", "KOOOKfffK", ".KKKKKKKK"], ["...KOOOOWW", "..KOOOWWWW", ".KOOOOWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOOWWWW", ".KOOOOOWWW", "KOOOOOOOWW", "KOOOKOOOOK", "KOODKOOOOK", "KOOOKffffK", ".KKKKKKKKK"]];
 const UPRIGHT = [null, ["...KOOOWW", "..KOOOWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOWWWW", "..KOOOWWW", "..KOOOWWW", "...KOOOWW", "....KKOOO"], ["..KOOOOOWW", ".KOOOOWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOWWWWW", ".KOOOOWWWW", ".KOOOOWWWW", "..KOOOOWWW", "...KKOOOOO"]];
 const BIGTAIL = { cat: [18, 5, [".KKKK.", "KOOOOK", "KDDOOK", ".KKDDK", "..KOOK", "..KDDK", ".KOOOK", ".KDDOK", "KOOOK.", "OOOK.."]], dog: [19, 8, ["...KKK.", "..KOOOK", ".KOOWOK", ".KOOOWK", "KOOOOK.", "KOOOK..", "OOOK...", "OKK...."]], horse: [19, 7, ["KKKK...", "hhhhK..", "KhhhhK.", ".KhhhhK", "..KhhhK", "..KhhhK", ".KhhhhK", ".KhhhK.", "KhhhhK.", "KhhhK..", ".KKK..."]], bear: [20, 14, ["KKK.", "OOOK", "OOOK", "KKK."]], bunny: [20, 13, [".KKK.", "KWWWK", "WWWWK", "WWWWK", "KKKK."]], cow: [20, 9, ["KKK..", "..KK.", "...K.", "...K.", "..KDK", ".KDDK", ".KDDK", "..KK."]] };
+// Clothes go over the body, pixel by pixel: a tuxedo with a white shirt and a red bow tie, or a chef's jacket with a red scarf and gray trousers
+function dress(c, grid, kind, pose, wear) {
+  const x = c.getContext("2d"), k = c.width / 28, walk = pose.startsWith("walk"), by = (walk ? [8, 5, 3][AGE] : 13 - LIFT[AGE]) + UP, dot = (q, a, b) => { x.fillStyle = q; x.fillRect(a * k, b * k, k, k); };
+  for (let b = by; b < TALL; b++) for (let a = 2; a < 22; a++) {
+    const q = grid[b][a], d = a + .5 - 12, e = Math.abs(d), n = b - by; if (".Kf".includes(q) || (!walk && (a < (AGE === 2 ? 2 : 3) || a > (AGE === 2 ? 21 : 20))) || (kind === "dog" && n < 3 && e > 5) || (kind === "horse" && q === "h")) continue;
+    if (wear === "tux") dot(n < 7 && e < 3.4 - n * .45 ? (e < .6 && n % 2 ? "#26304A" : d > 1 ? "#E4E8F2" : "#FFFFFF") : n < 8 && e < 4.5 - n * .45 ? "#59628C" : d < -4.4 ? "#3F4770" : d > 4.4 ? "#232845" : "#2E3557", a, b);
+    else dot(walk && n > 7 ? (a + b) % 2 ? "#8E9AB2" : "#75819A" : (n === 2 || n === 4 || n === 6) && e > 1 && e < 2.1 ? "#26304A" : d > 3.4 ? "#D9DFEC" : d < -4.4 ? "#FFFFFF" : "#F4F6FB", a, b);
+  }
+  if (wear === "tux") for (const [a, b, q] of [[9, 0, 1], [10, 0, 0], [11, 0, 2], [12, 0, 2], [13, 0, 0], [14, 0, 1], [9, 1, 0], [10, 1, 0], [11, 1, 2], [12, 1, 2], [13, 1, 0], [14, 1, 0]]) dot(["#E0384E", "#FF7C8C", "#A81F38"][q], a, by + b);
+  else { for (let a = 8; a < 16; a++) dot(a % 3 ? "#E0384E" : "#B8263C", a, by); dot("#E0384E", 11, by + 1); dot("#B8263C", 12, by + 1); }
+}
 // One picture, 28 wide and TALL high with the feet at the bottom. pose: sit, walk0, walk1, loaf, eat0, eat1
-function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
-  const key = [AGE, kind, pose, eyes, mouth, tail, dirty, fat, pack].join(); if (CACHE.has(key)) return CACHE.get(key);
+function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack, wear = "") {   // wear: "tux" or "chef"
+  const key = [AGE, kind, pose, eyes, mouth, tail, dirty, fat, pack, wear].join(); if (CACHE.has(key)) return CACHE.get(key);
   const pet = PETS[kind], isCat = kind === "cat", grid = Array.from({ length: TALL }, () => Array(28).fill("."));
   const put = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== "." && grid[y + j + UP] && x + i < 28) grid[y + j + UP][x + i] = c; }));
   const body = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "d")), fur = rows => isCat ? rows : rows.map(r => r.replace(/D/g, "O"));
@@ -343,7 +355,13 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
     if (kind === "horse") put(7, y - (old ? 2 : 1), old ? ["KKKK..", "hhhhK.", "hhhhhK", "hhhhhh", "hhhhhh", "hhhhhh", "hhhhh.", ".hhh..", "..h..."] : ["KKKK", "hhhh", "hhhh", "hhhh", "hhhh", "hhh.", ".h.."]);
     if (kind === "cow") { if (old) { both0(0, y - 2, ["K.....", "nK....", "nnK...", "KnnK..", ".KnnK."]); put(6, y + 1, [".OOOO.", "OOOOOO", "OOdOdO", ".dOOd."]); } else both0(1, y - 1, ["KK", "KnK", ".KnK"]); }
   }
-  if (AGE) grownPic(); else if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
+  if (pose === "belly") {   // on his back after a big meal: the head like in "loaf", a round belly, the hind paws in the air
+    const H0 = 7.4 + AGE * .4, inn = (x, y) => Math.hypot((x + .5 - 16.6) / 8.9, (y + .5 - 13.2 + AGE * .3) / H0) < 1 && y < 20, pale = (x, y) => Math.hypot((x + .5 - 17) / 5.6, (y + .5 - 11.4 + AGE * .3) / 5) < 1;
+    for (const [x, y] of [[19, 2 - AGE], [23, 5 - AGE]]) put(x, y, [".KK.", "KffK", "KffK", "KOOK", "KOOK", "KOOK", "KOOK"]);
+    for (let y = -2; y < 20; y++) { let q = ""; for (let x = 6; x < 27; x++) q += !inn(x, y) ? "." : !inn(x - 1, y) || !inn(x + 1, y) || !inn(x, y - 1) || !inn(x, y + 1) ? "K" : pale(x, y) ? "W" : "O"; put(6, y, [q]); }
+    put(15, 9 - AGE, ["KKKK.", "OOffK", "OOffK", "KKKK."]); face(0, 7 - AGE); if (AGE) overLoaf(0, 7 - AGE); put(2, 19, ["KKKKKKKKKKKKKK"]);
+  }
+  else if (AGE) grownPic(); else if (pose === "sit") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); spot(fat ? 18 : 16, 16, ["DDD", ".DD"]); face(3, 0); if (dirty) put(8, 15, ["MM", ".MM"]); }
   else if (pose === "back") { const [x, y, rows] = pet.tail[tail]; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT).map(r => r.replace(/W/g, "O"))); spot(fat ? 3 : 5, 15, ["DD", "DDD", "DD"]); if (pet.mane) put(9, 12, ["hhhhhh", "hhhhhh", ".hhhh.", "..hh.."]); behind(3, 0); if (pet.mane) put(10, 2, ["hhhh", "hhhh", "hhhh", "hhhh", "hhhh", "hhhh", "hhhh", "hhhh", "hhhh", "hhhh"]); }
   else if (pose.startsWith("wave")) {   // sitting, one arm up
     const a = pose === "wave0", [x, y, rows] = pet.tail.down; put(x + (fat ? 4 : 3), y, rows); put(fat ? 1 : 3, 13, body(fat ? ROUND : SIT)); put(fat ? 21 : 20, a ? 6 : 7, a ? [".KKK.", "KfffK", "KOOOK", "KOOK.", "KOOK.", "KOOK.", "OOK..", "OK..."] : ["..KKKK", ".KfffK", ".KOOOK", "KOOOK.", "KOOK..", "OOK...", "OK...."]); face(3, 0);
@@ -359,9 +377,9 @@ function petPic(kind, pose, eyes, mouth, tail, dirty, fat, pack) {
   if (AGE) { /* straps and stripes are drawn in grownPic */ }
   else if (pack && pose.startsWith("walk")) { put(6, 8, ["KB", "KB", "KB", "KB", "KB"]); put(16, 8, ["BK", "BK", "BK", "BK", "BK"]); put(19, 7, ["KKK.", "BBBK", "BBBK", "GGBK", "BBBK", "KKK."]); }
   else if (pack) { for (const x of [7, 15]) put(x, 13, ["KBK".slice(0, 2), "KB", "KB", "KB", "KB"]); }
-  if (!AGE && isCat && pose !== "back" && pose !== "loaf" && !fat && !pose.startsWith("walk")) { put(5, 15, ["DD"]); put(17, 15, ["DD"]); put(4, 17, ["DD"]); put(18, 17, ["DD"]); }
+  if (!AGE && isCat && pose !== "back" && pose !== "loaf" && pose !== "belly" && !fat && !pose.startsWith("walk")) { put(5, 15, ["DD"]); put(17, 15, ["DD"]); put(4, 17, ["DD"]); put(18, 17, ["DD"]); }
   if (!AGE && isCat && pose.startsWith("walk") && !fat) { put(6, 11, ["DD"]); put(16, 11, ["DD"]); put(6, 13, ["D"]); put(17, 13, ["D"]); }
-  const c = richPet(grid, kind, F, eyes, mouth); CACHE.set(key, c); return c;
+  const c = richPet(grid, kind, F, eyes, mouth); if (wear) dress(c, grid, kind, pose, wear); CACHE.set(key, c); return c;
 }
 const ART = Object.fromEntries(Object.entries({
   bowl2: ["..FFFFFF..", ".FFFFFFFF.", "BBBBBBBBBB", ".BBBBBBBB.", ".BBBBBBBB.", "..BBBBBB.."],
@@ -421,7 +439,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 73;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 74;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -502,7 +520,7 @@ const isSick = () => n("health") <= 2;
 // Time passes. away: the app was closed, so needs fall half as fast. At night he sleeps and they barely fall
 function pass(ms, now, away) {
   const h = ms / HOUR, v = s.v, night = isNight(now);
-  if (night && !s.asleep && !s.school && now - s.touch > 10 * 60000) s.asleep = true;
+  if (night && !s.asleep && !s.school && !dinner && now - s.touch > 10 * 60000) s.asleep = true;
   if (s.asleep && !night && v.rest >= MAX) s.asleep = false;
   const pace = (s.asleep ? (night ? .12 : .5) : 1) * (away && !s.asleep ? .5 : 1);
   const company = pal && pal.phase !== "leaving" && !away && !s.asleep; for (const k of ["food", "fun", "clean"]) if (k !== "fun" || !company) add(k, -h * pace * (away && k === "fun" ? .05 : 1) / NEED[k].h);   // he wants to play again soon while you are there, but does not miss it much while you are away
@@ -529,9 +547,9 @@ function pass(ms, now, away) {
   add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3 + filth));
   if (company) { stir(ms / 60000 * 2); add("fun", h * (gross() ? -15 : unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
   if (away && owns("roomba") && (s.poops.length || s.crumbs?.length || s.dust?.length >= 2) && Math.random() < ms / (20 * 60000)) { s.poops = []; s.dust = []; s.crumbs = []; }   // the roomba also works while the app is closed
-  while (s.due.length && s.due[0] <= now && (quiet || !s.asleep)) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
+  while (s.due.length && s.due[0] <= now && (quiet || !s.asleep) && !dinner) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
 }
-let wantsPoop = false;
+let wantsPoop = false, dinner = null;
 // Anywhere on the floor, but not on the bed, at the bowl, under the menu button or next to another one
 const messy = () => clever() ? 1 : slow() ? .3 : .55, mostDust = () => clever() ? 5 : slow() ? 9 : 7;   // the less he knows, the sooner the next one comes and the more there can be
 const stir = minutes => { if (s.dustAt) s.dustAt -= minutes * 60000; };   // what happens in the room raises dust: the next one comes sooner by so much
@@ -572,7 +590,7 @@ const say = (word, kind) => { flash = { word, kind, until: performance.now() + 2
 
 /* ---------- Sound ---------- */
 let audio = null;
-const SONG = { shutter: [[900, .02], [0, .04], [600, .03]], ring: [[587, .09], [0, .04], [784, .09], [0, .3], [587, .09], [0, .04], [784, .09]], squeak: [[620, .05], [880, .07], [0, .05], [560, .06]], vroom: [[150, .06], [175, .06], [200, .08], [185, .1]], robot: [[392, .08], [0, .03], [494, .08], [0, .03], [587, .12]], cry: [[392, .14], [0, .04], [349, .14], [0, .04], [294, .26]], psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
+const SONG = { chop: [[260, .025]], shutter: [[900, .02], [0, .04], [600, .03]], ring: [[587, .09], [0, .04], [784, .09], [0, .3], [587, .09], [0, .04], [784, .09]], squeak: [[620, .05], [880, .07], [0, .05], [560, .06]], vroom: [[150, .06], [175, .06], [200, .08], [185, .1]], robot: [[392, .08], [0, .03], [494, .08], [0, .03], [587, .12]], cry: [[392, .14], [0, .04], [349, .14], [0, .04], [294, .26]], psst: [[740, .07], [0, .04], [932, .07], [0, .04], [1109, .11]], love: [[523, .1], [659, .1], [784, .14], [1047, .2]], tune: [[523, .12], [659, .12], [784, .12], [659, .12], [698, .12], [880, .12], [784, .22]], knock: [[190, .05], [0, .09], [190, .05], [0, .09], [230, .06]], spooky: [[220, .14], [208, .14], [220, .14], [156, .34]], click: [[700, .02], [420, .03]], bells: [[1319, .08], [1319, .08], [1319, .16], [1319, .08], [1319, .08], [1319, .16], [1319, .08], [1568, .08], [1047, .08], [1175, .08], [1319, .25]], eat: [[300, .05], [0, .05], [260, .05]], happy: [[520, .07], [660, .07], [880, .12]], sad: [[330, .12], [247, .2]], pet: [[440, .05], [554, .08]], splash: [[900, .04], [700, .04], [1000, .05]], sleep: [[440, .12], [349, .12], [262, .2]], think: [[600, .06], [0, .05], [750, .06]], poop: [[160, .09], [120, .14]], bounce: [[220, .04]], heal: [[392, .08], [494, .08], [587, .08], [784, .16]] };
 function wakeAudio() { if (!s.beeps && !s.air) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume().catch(() => {}); } catch {} }
 // Rain and wind are soft noise through filters; thunder is a low rumble. Phones allow sound only after the first touch
 let air = null;
@@ -697,7 +715,7 @@ const above = (art, o) => bit(art, cat.x + (cat.flip ? -1 : 1) * rnd(4, 11), cat
 
 /* ---------- What he does: scripts that run a frame at a time ---------- */
 let brain = null, idling = false;
-const run = (script, really) => { if (s.school && !really) return; putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; };
+const run = (script, really) => { if ((s.school || dinner) && !really) return; putDown(); if (!really) me.pack = false; brain = script; idling = false; book = false; ball.carried = false; shower = 0; me.shake = 0; me.z = 0; me.lean = me.squat = 0; me.broom = false; me.arms = null; me.light = false; me.specs = false; me.page = 0; me.headset = false; me.phone = null; ringing = null; me.wear = ""; dinner = null; };
 const face = o => Object.assign(cat, o);
 function* wait(sec, each) { for (let t = 0; t < sec; t += dt) { if (each) each(t); yield; } }
 function* go(x, y, fast, free) {   // free: also past the edge of the screen
@@ -854,6 +872,54 @@ function* dancing() {   // smooth steps to one beat, feet on the floor: the body
     if (i === 1 && !stop()) { cat.arms = null; for (const pose of ["sit", "back", "back", "sit"]) { cat.pose = pose; cat.tail = cat.tail === "up" ? "down" : "up"; yield* wait(BEAT * .6); } cat.pose = "sit"; }   // one slow turn halfway
   }
   cat.arms = [2, 2]; cat.mouth = "open"; above("star"); yield* wait(1.1); cat.arms = null; cat.light = false; if (s.v.fun < 4) add("fun", .1); face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* wait(2);
+}
+// The chef experience, from the shop. 40 seconds: a chef rolls in with his cart, the bed makes room for a table, my pet puts on his tuxedo; the chef chops and cooks, serves dinner and dessert, cleans up and goes. Then my pet lies in bed for 20 seconds, belly up.
+// Nothing can interrupt it. s.chef: it is paid for and not finished, so that it starts again after the app was closed. dinner: what stands where now, all by t, the seconds since the start
+const SHOW = 40, REST = 20, notNow = () => dinner ? "Now cooking" : s.school ? "At school now" : isSick() ? "He is sick now" : pal ? "Friend is here" : "";
+const tableY = () => floorY(.62), cartY = () => floorY(.76);
+function startDinner() { if (!s.chef || notNow()) return; s.asleep = false; wantsPoop = false; s.touch = Date.now(); radio.on = false; run(dining()); }
+const TUNE = [60, 67, 64, 67, 72, 67, 64, 62, 59, 65, 62, 65, 71, 65, 62, 64];
+function* dining() {
+  const t0 = T, chef = { kind: s.pet === "bear" ? "dog" : "bear", x: -24, y: 0, z: 6, flip: true, pose: "sit", eyes: "open", mouth: "smile", tail: "up", shake: 0, wear: "chef", light: true }, d = dinner = { chef, cart: -24, table: false, noBed: false, dish: "", eaten: 0, cover: 0, fire: 0, food: null, cloth: false };
+  const mid = W / 2, ease = u => u * u * (3 - 2 * u), seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1)), from = [me.x, me.y], dust = (x, y, w, n = 14) => { for (let i = 0; i < n; i++) bit("puff", x + rnd(-w, w), y + rnd(-8, 2), { vx: rnd(-9, 9), vy: rnd(-9, -2), life: rnd(.5, .9) }); }, shine = (x, y, n = 6) => { for (let i = 0; i < n; i++) bit("star", x + rnd(-11, 11), y + rnd(-6, 3), { vx: rnd(-4, 4), vy: rnd(-12, -6), life: 1.2 }); };
+  if (Math.abs(ball.x - mid) < 24) Object.assign(ball, { x: 70, y: floorY(.95), z: 0, vx: 0, vy: 0 });
+  const cues = [
+    [0, () => { say("The chef!", "food"); play("knock"); face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); }], [1, () => { play("happy"); above("heart"); }], [1.6, () => tell(chef, "Hi!", 1.6)],
+    [2.6, () => { dust(bed.x, bed.y, 17); d.noBed = true; play("bounce"); }], [3.7, () => { dust(me.x, me.y - 5, 9, 10); me.wear = "tux"; play("happy"); shine(me.x, me.y - 14, 5); }],
+    [5.4, () => { dust(mid, tableY(), 15); d.table = true; play("bounce"); say("Cooking", "food"); }], [7, () => tell(me, "bowl2", 2)], [10.4, () => play("pet")], [15, () => { tell(me, "Wow!", 1.6); play("happy"); above("star"); }],
+    [16.2, () => { d.held = "cloche"; play("click"); }], [18.6, () => { d.held = ""; d.dish = "main"; d.cover = 1; play("click"); }], [19.6, () => { play("bells"); say("Bon appetit", "food"); shine(mid, tableY() - 30, 6); above("heart"); }],
+    [26.6, () => { d.dish = "cake"; d.eaten = 0; play("love"); say("Dessert!", "food"); shine(mid, tableY() - 30, 4); }], [31.4, () => { d.dish = ""; const was = { ...s.v }; add("food", MAX); add("fun", 1.5); s.fat = Math.min(MAX, s.fat + .4); save(); arrows(was); say("So good!", "food"); play("love"); for (let i = 0; i < 3; i++) above("heart"); d.cloth = d.clean = true; }],
+    [35.2, () => { dust(mid, tableY(), 15); d.table = false; d.cloth = false; play("bounce"); say("All clean", "clean"); }], [36.7, () => { tell(chef, "Bye!", 1.8); play("pet"); }], [37.2, () => { tell(me, "heart", 1.8); above("heart"); }], [38.2, () => { dust(bed.x, bed.y, 17); d.noBed = false; play("bounce"); }], [39.2, () => { dust(me.x, me.y - 5, 9, 8); me.wear = ""; }],
+  ]; let next = 0, chewed = 0, beat = 0;
+  for (;;) {
+    const t = T - t0; if (t >= SHOW) break; while (next < cues.length && cues[next][0] <= t) cues[next++][1]();
+    // the chef
+    const roll = seg(t, .4, 4) * 37 - seg(t, 37.6, 40) * 42; d.cart = -24 + roll; let cx = d.cart, cy = cartY() - 3, cz = 6; chef.flip = t < 37.4; chef.pose = "sit"; chef.arms = null; chef.lean = chef.squat = 0; chef.mouth = "smile"; chef.eyes = "open";
+    if (t < 4 || t > 37.6) cz = 6 + Math.abs(Math.sin(t * 7)) * .7;
+    if (t > 5.6 && t < 9.6) { const u = t * 2.6 % 1; chef.eyes = "down"; chef.arms = [0, u < .5 ? 1 : 0]; if (Math.floor(t * 2.6) !== beat) { beat = Math.floor(t * 2.6); play("chop"); bits.push({ art: "crumb", x: d.cart + 5 + rnd(-2, 3), y: cartY() - 13, vx: rnd(-6, 6), vy: rnd(-16, -9), g: 60, life: .45, age: 0 }); } }
+    d.fire = t > 9.8 && t < 15.6 ? (t > 14.6 && t < 15.5 ? 3 : 1) : 0; d.food = null;
+    if (d.fire) { const u = (t - 10.2) % 1.6 / .95, toss = t < 14.6 && u >= 0 && u < 1; chef.eyes = toss ? "open" : "down"; chef.arms = [toss && u < .3 ? 2 : 1, null]; chef.mouth = d.fire > 1 ? "open" : "smile"; d.food = toss ? Math.sin(u * Math.PI) * 15 : 0; if (Math.random() < dt * 5) bit("puff", d.cart - 5 + rnd(-2, 2), cartY() - 17, { vx: rnd(-2, 2), vy: rnd(-10, -6), life: 1 }); if (air && audio?.state === "running" && Math.random() < dt * 22) crackle(audio.currentTime, loudness(s.air) * rnd(.02, .06)); }
+    const serve = seg(t, 16.4, 18.4), over2 = seg(t, 20.2, 22.2), wipe = seg(t, 31.8, 35), back = seg(t, 35.3, 36.5); if (serve > 0 && back < 1) { const x1 = d.cart + serve * 8.5, x2 = x1 + (over2 - wipe) * 42; cx = x2 + (d.cart - x2) * back; cy = cartY() - 3 + serve * (tableY() + 3 - cartY() + 3); cz = 6 * (1 - serve) + 6 * back; cy += (cartY() - 3 - cy) * back; cy -= over2 * (1 - wipe) * Math.max(0, (over2 - wipe) * 2 - 1) * 4; if (wipe > 0) chef.flip = false; if (over2 === 1 && wipe === 0) chef.flip = false; const going = (serve < 1 || (over2 > 0 && over2 < 1) || (wipe > 0 && wipe < 1) || (back > 0 && back < 1)); if (going) chef.pose = "walk" + Math.floor(t * (back ? 8 : 5)) % 2; if (back > 0) chef.flip = false; }
+    if (t > 18.6 && t < 19.9) { chef.arms = [null, 1]; } if (t > 19.6 && t < 31.4) { chef.eyes = t % 5 < 2.5 ? "joy" : "open"; chef.arms = t % 5 < 1.2 ? [1, 1] : null; }
+    if (d.cloth) { chef.eyes = "down"; if (Math.random() < dt * 4) bit("star", chef.x - rnd(14, 20), tableY() - 11, { vx: -3, vy: -5, life: .5 }); }
+    if (t > 36.6 && t < 37.4) { chef.lean = .22 * Math.sin((t - 36.6) / .8 * Math.PI); chef.squat = .2; chef.eyes = "shut"; }
+    Object.assign(chef, { x: cx, y: cy, z: cz });
+    d.cover = d.cover ? Math.max(0, 1 - clamp((t - 19.5) / .5, 0, 1)) : 0;
+    // my pet, very excited
+    me.arms = null; me.light = false; me.flip = false; me.lean = 0; me.z = 0;
+    if (t < 5.4) { const u = seg(t, 1.9, 3.5); me.x = from[0] + (mid - from[0]) * u; me.y = from[1] + (tableY() + 2 - from[1]) * u; me.pose = u > 0 && u < 1 ? "walk" + Math.floor(t * 8) % 2 : "sit"; me.eyes = t > 3.7 || t > 1 && t < 1.9 ? "joy" : "open"; me.mouth = t < 1.9 ? "open" : "smile"; me.z = u === 0 || u === 1 ? Math.abs(Math.sin(t * 8)) * 4 : 0; }
+    else if (t < 35.2) {
+      Object.assign(me, { x: mid, y: tableY() - 2, z: 9, pose: "sit" }); const eats = d.dish && !d.cover && (t > 20.2 && t < 26.4 || t > 27.3 && t < 31.2); me.tail = Math.floor(t * 3) % 2 ? "up" : "down";
+      if (eats) { const a = t < 26.5 ? (t - 20.2) / 6.2 : (t - 27.3) / 3.9, n = Math.floor(a * 9); d.eaten = clamp(n / 9, 0, 1); const u = a * 9 % 1; me.eyes = u < .3 ? "down" : "joy"; me.mouth = u < .3 || u > .5 && u < .75 ? "open" : "smile"; me.z = 9 - (u < .3 ? Math.sin(u / .3 * Math.PI) * 1.6 : 0); me.arms = u < .45 ? [null, 1] : null; me.light = true; if (n !== chewed) { chewed = n; play("eat"); if (n % 3 === 1) above("heart"); bit("crumb", mid + rnd(-4, 4), tableY() - 14, { vx: rnd(-5, 5), vy: -9, g: 40, life: .5 }); } if (a > .97) d.eaten = 1; }
+      else { const joy = t > 14.6 && t < 15.6 || t > 19.6 && t < 20.2 || t > 26.6 && t < 27.3 || t > 31.4; me.eyes = joy ? "joy" : t < 16 ? "side" : "open"; if (t < 16) me.flip = false; me.mouth = joy || t % 3 < .5 ? "open" : "smile"; me.z = 9 + Math.abs(Math.sin(t * (joy ? 9 : 5))) * (joy ? 3 : t % 4 < 1.3 ? 1.6 : 0); }
+    } else { Object.assign(me, { x: mid, y: tableY() + 1 }); const bye = t > 36.6 && t < 39; me.pose = bye ? "wave" + Math.floor(t * 4) % 2 : "sit"; me.eyes = "joy"; me.mouth = "smile"; me.z = t < 35.5 ? 9 * (1 - (t - 35.2) / .3) : t > 39.2 ? Math.abs(Math.sin(t * 9)) * 3 : 0; }
+    if (t > 5 && t < 37 && Math.floor(t / .42) !== d.note) { d.note = Math.floor(t / .42); const loud = loudness(s.beeps); if (loud && audio?.state === "running") { const key = TUNE[d.note % 16]; pluck(key, .9, .006 * loud); if (d.note % 4 === 0) pluck(key - 12, 1.3, .007 * loud); } }
+    yield;
+  }
+  // full and happy, belly up in bed
+  Object.assign(d, { chef: null, table: false, noBed: false }); s.chef = false; save(); Object.assign(me, { wear: "", arms: null, light: false, lean: 0, z: 0 }); face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* go(bed.x, bed.y + 1); me.flip = false; face({ pose: "belly", eyes: "joy", mouth: "smile" }); me.z = 1.5; play("pet"); say("So full", "food");
+  for (let i = 0; i < REST; i += 2) { me.eyes = pick(["joy", "shut", "joy"]); me.mouth = i % 4 ? "smile" : "calm"; if (i % 4 === 0) above("heart", { vy: -6, life: 2 }); if (i === 4 || i === 12) tell(me, i === 4 ? "bowl2" : "heart", 2.4); yield* wait(2); }
+  dinner = null; me.z = 0; face({ pose: "sit", eyes: "joy", mouth: "smile" }); play("happy"); yield* hops(2, 4); yield* wait(.8);
 }
 // Toys from the shop. f: how far down the floor, z: how high it hops, v: how fast the car drives
 const TOYS = ["duck", "car"].map(key => ({ key, x: 40, f: .7, z: 0, vz: 0, v: 0, flip: false, out: false })), TOYK = .78;   // out: not in the cabinet
@@ -1134,7 +1200,7 @@ for (const k of ORDER) {
   const icon = document.createElement("canvas"); b.querySelector(".face").append(icon); $("keys").append(b);
   keys[k] = { b, arc: b.querySelector(".arc"), lab: b.querySelector(".lab"), delta: b.querySelector(".delta"), icon, L, art: "" };
   b.addEventListener("click", () => {
-    touch(); if (s.school && k !== "study") { say("At school", "study"); play("click"); ui(); return; }
+    touch(); if (dinner) { say(dinner.chef ? "Dinner time" : "So full", "food"); play("click"); return; } if (s.school && k !== "study") { say("At school", "study"); play("click"); ui(); return; }
     if (k === "health" && s.v.health >= MAX - .05) { say("All well", "health"); ui(); return; }
     const was = { ...s.v }; act[NEED[k].act](); save(); ui(); arrows(was);
   });
@@ -1164,6 +1230,11 @@ for (const d of SHEETS) { d.querySelector(".done").addEventListener("click", () 
 function owns(k) { return !!s.owned?.includes(k); }
 const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"], ["lights", "String lights"], ["broom", "Broom"], ["headphones", "Headphones"], ["phone", "Phone"], ["blanket", "Blanket"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(0) : ware(k, 0) };
 function showShop() {
+  {   // the chef comes at once, so it can be bought only when my pet has time for it
+    const why = s.chef ? "On his way" : notNow(), card = document.createElement("div"), pic = document.createElement("canvas"), name = document.createElement("span"), b = document.createElement("button"), from = petPic("bear", "sit", "joy", "smile", "up", false, false, false, "chef"), hat = ware("toque", 0);
+    pic.width = 54; pic.height = 54; const x = pic.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(from, 2 * from.width / 28, (UP - LIFT[AGE]) * from.height / TALL, 20 * from.width / 28, 13 * from.height / TALL, 0, 19, 54, 35); x.drawImage(hat, 0, 0, hat.width, hat.height, 9, 0, 36, 25);
+    card.className = "good"; name.textContent = "Chef dinner"; b.type = "button"; b.textContent = why || "Get"; b.disabled = !!why; b.setAttribute("aria-label", why ? "Chef dinner: " + why : "Get a chef dinner"); if (!why) card.addEventListener("click", () => { s.chef = true; save(); $("shop").close(); startDinner(); }); card.append(pic, name, b); $("treats").replaceChildren(card);
+  }
   for (const [id, mine, none] of [["for-sale", false, Object.keys(GOODS).length ? "You have everything!" : "The shelves are still empty. New things are coming soon."], ["yours", true, "Nothing yet."]]) {
     const all = Object.entries(GOODS).filter(([k]) => owns(k) === mine); $(id).replaceChildren(...all.map(([k, q]) => {
       const card = document.createElement("div"), name = document.createElement("span"), end = document.createElement("button"), from = q.pic(), c = document.createElement("canvas"); c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0);
@@ -1525,6 +1596,21 @@ const WARES = {
   cover: [28, 14, (dot, all, c) => all((x, y) => {   // over him in bed: flat under his chin, round over his body
     const X = x - 14, up = X < 1 ? 0 : X < 5 ? Math.sin((X - 1) / 4 * Math.PI / 2) ** 2 : X < 8 ? 1 : Math.sqrt(Math.max(0, 1 - ((X - 8) / 5.4) ** 2)), low = X < -10 ? (-10 - X) ** 2 * .12 : 0, top = 10.2 + low - up * 8.3 + Math.sin(X * 1.1) * .12; if (X > 13.3 || X < -13 || y < top || y > 13.2 - low * .6) return null; const d = y - top; if (d < .95) return d < .34 ? "#FFFFFF" : "#FFEFD6";
     const s2 = (X + 30 + (y - 12) * .25) % 6, base = s2 < 2 ? "#FFF6E8" : s2 < 4 ? "#EF9AAB" : "#F3C777"; return y > 12.5 ? mix(base, "#7A4A6A", .32) : X > 10.5 || y > 11.4 ? mix(base, "#7A4A6A", .16) : d < 2.4 && X > 4 ? mix(base, "#FFFFFF", .28) : Math.abs(Math.sin(X * .8 + y * .3)) < .08 ? mix(base, "#7A4A6A", .12) : base; }, c)],
+  toque: [15, 10.4, (dot, all, c) => all((x, y) => { const u = x - 7.5, puff = [[-4, 3.8, 3.2], [0, 3, 3], [4, 3.8, 3.2], [-2, 5, 3], [2, 5, 3]].reduce((m, [a, b, z]) => Math.min(m, Math.hypot(u - a, y - b) / z), 9); if (y > 6.6 && Math.abs(u) < 5.1) return y > 10 || Math.abs(u) > 4.77 ? "#8793AE" : y < 7.3 ? "#C9D1E2" : u > 2.6 ? "#DDE3EF" : "#FFFFFF"; if (puff < 1 && y < 7) return puff > .89 ? "#8793AE" : u > 3.4 || y > 5.6 ? "#E3E8F2" : "#FFFFFF"; return null; }, c)],
+  table: [33, 16, (dot, all, c) => all((x, y) => {   // a round table with a white cloth
+    const u = x - 16.5, top = Math.hypot(u / 16, (y - 3.2) / 3), hem = 13.6 + Math.sqrt(Math.max(0, 1 - (u / 16.4) ** 2)) * 1.9 - Math.abs(Math.sin(u * .55)) * .6; if (top < 1) return top > .93 ? "#D5CCE0" : top > .78 && top < .84 ? "#E7A9B7" : "#FFFDFA"; if (y < 3.2 || Math.abs(u) > 16 || y > hem) return null; const f = Math.sin(u * .95 + Math.sin(y * .3) * .4); return hem - y < .7 ? "#D98CA0" : hem - y < 1.3 ? "#FFF3F2" : f > .6 ? "#FFFFFF" : f < -.55 ? "#CFC6DC" : f < -.1 ? "#E6E0EC" : "#F5F1F6"; }, c)],
+  chair: [17, 24, (dot, all, c) => { for (const x of [.6, 14.6]) { dot(c("#7A4B2A"), x, 2, 1.8, 22); dot(c("#B67C50"), x, 2, .67, 22); } all((x, y) => { const u = x - 8.5, top = Math.abs(u) ** 2 * .035; if (Math.abs(u) > 7.9 || y < top || y > 14) return null; return y < top + .6 || y > 13.4 || Math.abs(u) > 7.4 ? "#7A4B2A" : y < top + 1.8 ? "#C98F60" : Math.hypot((u + 100) % 3.4 - 1.7, (y % 3.4) - 1.7) < .4 ? "#A8344C" : "#D9536B"; }, c); }],
+  cart: [23, 14, (dot, all, c) => { dot(c("#7F8BA0"), 0, 0, 23, .67); dot(c("#EEF2F8"), 0, 0, 23, .34); dot(c("#B4BECF"), 0, .67, 23, 1); all((x, y) => { if (x < .8 || x > 22.2 || y < 1.67 || y > 11.6) return null; if (x < 1.2 || x > 21.8 || y > 11.1) return "#8E2F3E"; if (y > 4.2 && y < 4.7) return "#FFE3A0"; if (y < 4.2) return Math.floor(x / 2.2) % 2 ? "#FFF6EE" : "#E0525F"; return Math.hypot(x - 11.5, y - 7.9) < 2.3 ? (Math.hypot(x - 11.5, y - 7.9) > 1.95 ? "#FFE3A0" : Math.abs(x - 11.5) < .34 || (y < 7.6 && Math.abs(Math.abs(x - 11.5) - .7) < .25) ? "#FFF6EE" : "#B8364A") : "#CC4457"; }, c); for (const x of [4, 19]) { dot(c("#26304A"), x - 1.3, 11.4, 2.6, 2.6); dot(c("#A9B4C6"), x - .5, 12.2, 1, 1); } }],
+  cloche: [16, 9, (dot, all, c) => all((x, y) => { const u = x - 8, k = Math.hypot(u / 6.8, (y - 7.6) / 5.9); if (Math.hypot(u, y - 1) < .95) return "#E9B84A"; if (y > 7.6) return Math.abs(u) < 7.9 - (y - 7.6) * 1.5 ? (y < 8 ? "#FFFFFF" : "#BCC6D8") : null; if (k < 1) return k > .93 ? "#7F8BA0" : Math.hypot(u + 2.8, (y - 4) * .8) < 1.1 ? "#FFFFFF" : u > 3 ? "#A3AFC4" : u > .6 ? "#C6CFDE" : "#DEE5EF"; return null; }, c)],
+  main: [18, 8, (dot, all, c) => { const plate = (x, y) => Math.hypot((x - 9) / 8.8, (y - 5.2) / 2.6); all((x, y) => {   // glazed salmon on greens, with lemon, tomatoes and a swirl of sauce
+      const p = plate(x, y), fish = Math.hypot((x - 8.6) / 4.6, (y - 3.7) / 1.9), n = grain(Math.floor(x * 3), Math.floor(y * 3)); for (const [a, b] of [[14, 4.2], [12.8, 5.3], [15, 5.4]]) { const z = Math.hypot(x - a, y - b); if (z < .85) return z < .3 && x < a ? "#FFD0C8" : z > .6 ? "#B8263C" : "#E8434F"; }
+      const le = Math.hypot(x - 10.4, (y - 2) * 1.1); if (le < 1.35 && y < 2.9) return le > 1.05 ? "#F2C22E" : Math.abs(Math.sin(Math.atan2(y - 2, x - 10.4) * 3)) < .25 ? "#FFF6C0" : "#FFE36A"; if (Math.abs(x - 6.4 - (y - 1.4) * .5) < .3 && y > .6 && y < 3 || Math.hypot(x - 6, y - 1) < .7 || Math.hypot(x - 7.1, y - 1.6) < .55) return "#3B8A3F";
+      if (fish < 1) return fish > .86 ? "#B34F2E" : y < 2.7 ? "#FFC49A" : Math.abs(Math.sin((x - y * .7) * 1.5)) < .18 ? "#FFD9BE" : "#F2875A"; if (Math.hypot((x - 8) / 6, (y - 5) / 1.7) < 1 && n > .12 && y > 3.2) return n > .66 ? "#8FCF6A" : n > .36 ? "#5BA84E" : "#3F8A3F"; if (p < 1 && Math.abs(Math.hypot((x - 9) / 8.8, (y - 5.2) / 2.6) - .78) < .05 && x < 7) return "#C9455A"; return p < 1 ? (p > .93 ? "#B9C3D6" : p > .85 ? "#E9B84A" : "#FFFFFF") : null; }, c); }],
+  empty: [18, 8, (dot, all, c) => all((x, y) => { const p = Math.hypot((x - 9) / 8.8, (y - 5.2) / 2.6); return p < 1 ? (p > .93 ? "#B9C3D6" : p > .85 ? "#E9B84A" : p < .55 && p > .5 ? "#E6EAF3" : grain(Math.floor(x * 3), Math.floor(y * 3)) > .965 ? "#D98A4A" : "#FFFFFF") : null; }, c)],
+  cake: [18, 9.4, (dot, all, c) => all((x, y) => { const p = Math.hypot((x - 9) / 8.8, (y - 6.6) / 2.6), b = Math.hypot((x - 8.4) / 1.5, (y - 1.6) / 1.5); if (b < 1 && y > .7) return grain(Math.floor(x * 3), Math.floor(y * 3)) > .8 ? "#FFE08A" : b > .8 ? "#B8263C" : "#E8434F"; if (y <= .9 && Math.abs(x - 8.4) < 1.1 && y > .2) return "#4FA557";
+      if (x > 4.4 && x < 12.8 && y > 2.6 && y < 7.6) { const drip = 4 + Math.abs(Math.sin(x * 1.7)) * .9; return x < 4.75 || x > 12.45 || y > 7.25 ? "#A0586A" : y < drip ? (y < 3 ? "#FFFFFF" : "#FFE6EC") : y > 5.1 && y < 5.8 ? "#FFF6E8" : y > 5.8 ? "#E8A0AE" : "#F3B6C0"; } if (Math.hypot(x - 14.6, (y - 6.2) * 1.2) < .9 || Math.hypot(x - 3, (y - 6.6) * 1.2) < .7) return "#5C6BC9"; return p < 1 ? (p > .93 ? "#B9C3D6" : p > .85 ? "#E9B84A" : "#FFFFFF") : null; }, c)],
+  candles: [4, 9, (dot, all, c) => { dot(c("#E9B84A"), .6, 7.9, 2.8, 1); dot(c("#C98F35"), 1.3, 7, 1.4, 1); dot(c("#FFF6E8"), 1.3, 2.4, 1.4, 4.7); dot(c("#E8D3BC"), 2.4, 2.4, .34, 4.7); }],
+  glass: [4, 7, (dot, all, c) => all((x, y) => { const u = Math.abs(x - 2), w = 1.75 * Math.sqrt(Math.max(0, 1 - ((y - 1.6) / 2.4) ** 2)); if (y < 4 && u < w) return y > 1.5 ? (x < 1.4 ? "#FF9DB0" : "#D9455F") : x < 1.2 ? "#FFFFFF" : "#DCE8F6"; return y >= 4 && y < 6.4 && u < .3 || y >= 6.4 && u < 1.4 ? "#C9D6E8" : null; }, c)],
   dock: [8, 4.6, (dot, all, c) => { dot(c("#14213D"), .4, 0, 7.2, 4.6); dot(c("#4A5878"), .7, FP, 6.6, 4); dot(c("#7F8BA0"), .7, FP, 6.6, FP); dot(c("#FFD34A"), 3.6, 1, .8, 1.2); dot(c("#FFD34A"), 3.3, 1.8, 1.2, .5); dot(c("#FFD34A"), 3.6, 2.2, .6, 1); }],
   bed: [41, 23, (dot, all, c, h) => all(bedOf(h, false), c)], bedCloth: [41, 23, (dot, all, c, h) => all(bedOf(h, false, true), c)], bedFront: [41, 23, (dot, all, c, h) => all(bedOf(h, true), c)],
 };
@@ -1572,6 +1658,24 @@ function drawCards() {
   if (photo) {   // the picture he just took
     const t = T - photo.at - .25, two = photo.kinds.length > 1, w = two ? 31 : 20, h = 22; if (t > 2.4) photo = null; else if (t > 0) { const f = Math.min(1, t * 6, (2.4 - t) * 5), mid = two && pal ? (me.x + pal.x) / 2 : me.x + 6, x = clamp(mid - w / 2, 2, W - w - 2), y = me.y - 27 - LIFT[AGE] - h + (1 - f) * 3; g.globalAlpha = Math.max(0, f); rect("rgba(20,20,50,.3)", x + .7, y + .9, w, h); rect("#FFFDF8", x, y, w, h); rect("#BFE3F2", x + 1.5, y + 1.5, w - 3, h - 6); rect("#F9D9DF", x + 1.5, y + 11, w - 3, h - 15.5); if (two) { faceIn(photo.kinds[0], x + 1.5, y + 1.5, 14, h - 6, .8, photo.eyes[0], "smile"); faceIn(photo.kinds[1], x + w - 15.5, y + 1.5, 14, h - 6, .8, photo.eyes[1], "smile"); } else faceIn(photo.kinds[0], x + 1.5, y + 1.5, w - 3, h - 6, .9, photo.eyes[0], "smile"); draw(ART.heart, x + w / 2 - ART.heart.width * .25, y + h - 3.8, .5); g.globalAlpha = 1; }
   }
+}
+function dinnerThings() {
+  const d = dinner; if (!d) return []; const mid = W / 2, ty = tableY(), cy = cartY(), all = [], cooked = d.food !== null;
+  if (d.table) all.push([ty - 3, () => { shade(mid, ty, 38); show("chair", mid - 13.4, ty - 27, false, 1.35); }], [ty, () => {
+    show("table", mid - 16.5, ty - 14.5); show("candles", mid - 13.5, ty - 20); const u = ty - 18.4; light(mid - 11.5, u, 13, "255,200,110", .3 + .3 * dim); disc("#FFB43A", mid - 11.5, u + Math.sin(T * 12) * .15, .62, 1.3); disc("#FFF0B0", mid - 11.5, u + .2, .33); show("glass", mid + 10, ty - 18);
+    if (d.dish) { const full = WARES[d.dish], x = mid - 9, y = ty - 11.4 - full[1] + 2.6; show("empty", x, ty - 16.8); if (d.eaten < 1) { g.save(); g.beginPath(); g.rect(px(x), px(y - 1), px(2 + 14.5 * (1 - d.eaten)), px(full[1] + 2)); g.clip(); show(d.dish, x, y); g.restore(); } if (d.eaten < .2) for (let i = 0; i < 3; i++) { const v = (T * .5 + i / 3) % 1; g.globalAlpha = .35 * Math.sin(v * Math.PI); disc("#FFFFFF", mid - 3 + i * 3 + Math.sin(T * 2 + i) * .8, y - v * 8, .8); g.globalAlpha = 1; }
+      if (d.cover > 0 || T < (d.lidUntil || 0)) { g.globalAlpha = d.cover; show("cloche", mid - 8, ty - 20.2 - (1 - d.cover) * 9); g.globalAlpha = 1; } }
+  }]);
+  if (d.chef) {
+    const c = d.chef; all.push([c.y, () => { as(c, drawCat); if (d.held) show("cloche", c.x + 3.5, c.y - c.z - 17); if (d.cloth && c.pose.startsWith("walk")) { const v = Math.sin(T * 9) * 2.4; rect("#FFFFFF", c.x - 13 + v, c.y - 13.5, 5, 2.4); rect("#F08FA2", c.x - 13 + v, c.y - 11.8, 5, .5); } }], [cy, () => {
+      shade(d.cart, cy, 25); show("cart", d.cart - 11.5, cy - 14); const top = cy - 14, t = cooked;
+      rect("#8A5638", d.cart + 2, top - .9, 8, 1); rect("#C98F60", d.cart + 2, top - .9, 8, .4); if (!d.dish && !t && !d.held && !d.clean) { for (const [a, k] of [[3, "#E8434F"], [4.6, "#5BA84E"], [6.2, "#F5A03A"], [7.8, "#8FCF6A"]]) disc(k, d.cart + a + .4, top - 1.6, .8); if (c.eyes === "down") { const v = T * 2.6 % 1 < .5 ? 2.2 : 0; rect("#E4EBF6", d.cart + 6.4, top - 4.2 - v, 3.6, 1.6); rect("#5A2A17", d.cart + 9.8, top - 4.2 - v, 2, .9); } }
+      rect("#26304A", d.cart - 9, top - .7, 7, .7); rect("#3F4C74", d.cart - 9.5, top - 2.4, 8, 1.8); rect("#6C7BA6", d.cart - 9.5, top - 2.4, 8, .4); rect("#26304A", d.cart - 1.6, top - 2.2, 3.6, .8);
+      if (d.fire) { light(d.cart - 5.5, top - 3, 9 + d.fire * 4, "255,150,60", .5); for (let i = 0; i < 7; i++) { const h = (1.2 + Math.abs(Math.sin(T * 11 + i * 2)) * 1.6) * d.fire; rect("#F58A2C", d.cart - 9 + i, top - (d.fire > 1 ? 2.4 : 0) - h * (d.fire > 1 ? 1.3 : .5), .9, h * (d.fire > 1 ? 1.3 : .5)); rect("#FFD35A", d.cart - 8.8 + i, top - (d.fire > 1 ? 2.4 : 0) - h * .5, .5, h * .5); } }
+      if (cooked) { const v = d.food; g.save(); g.translate(px(d.cart - 5.5), px(top - 3 - v)); g.rotate(v / 15 * 5); const q = (k, a, b, w, h) => { g.fillStyle = k; g.fillRect(px(a), px(b), px(w), px(h)); }; q("#B34F2E", -2.7, -.9, 5.4, 1.9); q("#F2875A", -2.4, -.7, 4.8, 1.2); q("#FFC49A", -1.8, -.6, 1.2, .5); q("#FFC49A", .6, -.6, 1.2, .5); g.restore(); }
+    }]);
+  }
+  return all;
 }
 function drawCurtains(x, y) {
   rect(mix("#8A5638", "#4B3036", dim), x - 3.5, y - 2.4, 33, 1); rect(mix("#B67C50", "#6B4A48", dim), x - 3.5, y - 2.4, 33, FP); for (const a of [-4.3, 28.9]) disc(mix("#B67C50", "#6B4A48", dim), x + a + .4, y - 1.9, 1);
@@ -1636,14 +1740,15 @@ function paint() {
   }
   // rug and bed
   if (owns("rug")) { for (const n of [0, 1]) if (!n || dim > .01) { const c = pile(n); g.globalAlpha = n ? dim : 1; draw(c, W / 2 - 33, floorY(.5) - (H - horizon) * .245 - 1.5); } g.globalAlpha = 1; } else { g.fillStyle = tone(...H2.rug); g.globalAlpha = .75; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (owns("bed")) draw(ware(owns("blanket") && !tucked() ? "bedCloth" : "bed", 0), bed.x - 20.5, bed.y - 13.2); else { draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5); if (owns("blanket") && !tucked()) draw(ware("blanket", 0, .72), bed.x + 3.5, bed.y - 6.5); }
+  if (dinner?.noBed) { /* the bed makes room for the table */ } else if (owns("bed")) draw(ware(owns("blanket") && !tucked() ? "bedCloth" : "bed", 0), bed.x - 20.5, bed.y - 13.2); else { draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5); if (owns("blanket") && !tucked()) draw(ware("blanket", 0, .72), bed.x + 3.5, bed.y - 6.5); }
   if (owns("roomba")) { const [x, y] = dock(); show("dock", x - 4, y - 6.4); }
   for (const [a, b, c] of s.crumbs || []) { rect(["#8C5738", "#6B4130", "#D9A06F"][c], bowl.x + a, bowl.y + b, c === 2 ? 1 : 1.5, 1); }
   const things = [
+    ...dinnerThings(),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
     ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
     ...(owns("blanket") && tucked() ? [[me.y + .03, () => draw(ware("cover", 0), me.x - 14, me.y - me.z - 12.2 - AGE * .6 + Math.sin(T * 1.7) * .18)]] : []),
-    ...(owns("bed") ? [me, ...(pal ? [pal] : [])].filter(q => q.pose === "loaf" && Math.abs(q.x - bed.x) < 4 && Math.abs(q.y - bed.y - 1) < 2).map(q => [q.y + .05, () => draw(ware("bedFront", 0), bed.x - 20.5, bed.y - 13.2)]) : []),
+    ...(owns("bed") && !dinner?.noBed ? [me, ...(pal ? [pal] : [])].filter(q => (q.pose === "loaf" || q.pose === "belly") && Math.abs(q.x - bed.x) < 4 && Math.abs(q.y - bed.y - 1) < 2).map(q => [q.y + .05, () => draw(ware("bedFront", 0), bed.x - 20.5, bed.y - 13.2)]) : []),
     ...(owns("roomba") ? [[bot.y, () => { const shake = bot.out ? Math.sin(T * 30) * .12 : T - (bot.hop ?? -9) < .8 ? Math.sin(T * 30) * .5 : 0; shade(bot.x, bot.y, 12); show("roomba", bot.x - 6 + shake, bot.y - 5.8); light(bot.x, bot.y - 4, 3, bot.out ? "120,240,190" : "160,235,255", .3 + .3 * dim); }]] : []),
     [bowl.y, () => { shade(bowl.x, bowl.y, 11); draw(fitted("bowl" + bowl.fill, q => sprite(BOWLS[bowl.fill], { ...COLORS, B: q.bowl })), bowl.x - 5, bowl.y - 6); }],
     [ball.y, () => { shade(ball.x, ball.y, 8 - Math.min(4, ball.z / 10)); const toy = ART[toyOf()], w = toy.width, h = toy.height; g.save(); g.translate(px(ball.x), px(ball.y - ball.z - h / 2)); g.rotate(toyOf() === "ball" || ball.z > .4 || Math.abs(ball.vx) > 5 ? ball.spin : Math.round(ball.spin / Math.PI) * Math.PI * (toyOf() === "bone" || toyOf() === "carrot" ? 1 : 2)); g.drawImage(toy, -px(w / 2), -px(h / 2), px(w), px(h)); g.restore(); }],
@@ -1666,7 +1771,7 @@ function paint() {
     light(wx + 6, horizon + 14, 46, "255,196,110", (.2 + .35 * shine) * (1 - dim)); g.globalCompositeOperation = "source-over"; light(wx + 4, horizon + 10, 34, "255,214,150", .2 * shine * (1 - dim), .6);
   }
   if (!dark && up < 9) { const q = clamp((9 - up) / 7, 0, 1) * (.45 + .55 * shine); g.globalCompositeOperation = "soft-light"; g.globalAlpha = .42 * q; const ink = sky.noon < 0 ? "240,138,120" : "240,122,48", z = g.createLinearGradient(0, px(horizon), 0, room.height); z.addColorStop(0, `rgba(${ink},1)`); z.addColorStop(.45, `rgba(${ink},.8)`); z.addColorStop(1, `rgba(${ink},0)`); g.fillStyle = z; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; light(wx + 6, horizon + 12, 40, sky.noon < 0 ? "255,170,150" : "255,140,60", .34 * q, .7); }   // the low sun colors the whole room, less and less toward the buttons, so that no edge shows there
-  drawBreeze(); for (const who of pal ? [pal, me] : [me]) drawBubble(who); drawCards();
+  drawBreeze(); for (const who of [...(pal ? [pal] : []), ...(dinner?.chef ? [dinner.chef] : []), me]) drawBubble(who); drawCards();
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36 - rise(), 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 - rise() + (T * 60 + i * 11) % (32 + rise()), .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
   g.globalCompositeOperation = "soft-light"; light(lx, ly + 14, 60, "255,190,110", glow * dim * .55); light(fire.x, horizon + 6, 56, "255,150,70", flick * (.15 + .5 * dim)); g.globalCompositeOperation = "source-over";
@@ -1683,12 +1788,13 @@ const armPic = (kind, high) => ARMS[kind + high] ||= (() => {
 function drawCat() {
   const mine = cat === me, load = mine ? s.fat : .6, asleep = mine && s.asleep;
   let eyes = cat.eyes; cat.blinkAt ??= T + 2; if (T > cat.blinkAt) { if (["open", "side"].includes(eyes)) eyes = "blink"; if (T > cat.blinkAt + .13) cat.blinkAt = T + rnd(1.2, 4); }
-  const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, mine && n("clean") <= 1, load >= 3, !!cat.pack), lie = cat.pose === "loaf";
+  const c = petPic(kindOf(), cat.pose, eyes, cat.mouth, cat.tail, mine && n("clean") <= 1, load >= 3, !!cat.pack, cat.wear), lie = cat.pose === "loaf" || cat.pose === "belly";
   // breathing: the feet stay, the top moves a little
   const br = 1 + Math.sin(T * (asleep ? 1.7 : 3)) * (lie ? .03 : .012), fat = 1 + load * .035, w = 28 * fat, h = TALL * br * (1 + load * .015);
   shade(cat.x, cat.y, 24 * fat); g.save(); g.translate(px(cat.x + cat.shake), px(cat.y - cat.z)); if (cat.flip) g.scale(-1, 1); if (cat.lean) g.rotate(cat.lean); if (cat.squat) g.scale(1 + .1 * cat.squat, 1 - .24 * cat.squat); if (cat.pose.startsWith("walk")) g.rotate(cat.pose === "walk0" ? -.045 : .045); g.drawImage(c, -px(w / 2), -px(h), px(w), px(h));
   const worn = HOLIDAYS[holiday(Date.now())]?.hat, hat = ART[worn === "bunnyEars" && kindOf() === "bunny" ? "blossoms" : worn];   // the bunny has ears of its own: flowers for it
-  if (hat && !(mine && (shower || cat.headset))) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? (AGE ? 5 : 4) : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - rise() - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
+  if (cat.wear === "chef") { const c = ware("toque", 0), up = cat.pose.startsWith("walk") ? -5 : 0; g.drawImage(c, px(-2 - c.aw / 2), px(up - 22 - LIFT[AGE] - c.ah + 2.6), px(c.aw), px(c.ah)); }
+  if (hat && !cat.wear && !(mine && (shower || cat.headset))) { const [hx, hy] = cat.pose === "sit" || cat.pose === "back" || cat.pose.startsWith("wave") ? [12, 2] : cat.pose.startsWith("walk") ? [12, -3] : cat.pose.startsWith("eat") ? [12, cat.pose === "eat0" ? (AGE ? 5 : 4) : 3] : [9, 9], kx = w / 28, ky = h / TALL; g.drawImage(hat, px((hx - 14 - hat.width / 2) * kx), px((hy + 3.4 - 22 - rise() - hat.height) * ky), px(hat.width * kx), px(hat.height * ky)); }
   if (cat.headset) { const c = ware("headphones", 0), kx = w / 28, ky = h / TALL; g.drawImage(c, px((1 - 14) * kx), px((-1.4 - 22 - rise()) * ky), px(c.aw * kx), px(c.ah * ky)); }
   if (cat.specs && cat.pose === "sit") {   // reading glasses: two round frames over the eyes, a bridge and a shine
     const e = PETS[kindOf()].eye, kx = w / 28, ky = h / TALL, bar = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(px((x - 14) * kx), px((y - 20 - rise()) * ky), px(a * kx), px(b * ky)); };
@@ -1710,7 +1816,7 @@ function drawCat() {
 // A speech bubble with a small picture or a word
 function drawBubble(who) {
   const q = who.say; if (!q || T > q.until || T < q.from) return; const f = Math.min(1, (T - q.from) * 9, (q.until - T) * 7), word = typeof q.what === "string" && !ART[q.what], c = word ? null : ART[q.what], wide = word ? 6 + q.what.length * 3.6 : Math.max(13, c.width + 5), high = 12;
-  const tall = as(who, () => kindOf() === "bunny" ? (who.pose.startsWith("walk") ? 32 : 27) : who.pose.startsWith("walk") ? 27 : who.pose === "loaf" ? 14 : 21) + as(who, rise), hx = who.x + (who.pose !== "loaf" ? 0 : who.flip ? 5 : -5), out = pal ? (who.x < (who === me ? pal : me).x ? -6 : 6) : who.flip ? 5 : -5, x = clamp(hx - wide / 2 + out, 1.5, W - wide - 1.5), y = who.y - who.z - tall - high - 1.5 + (1 - f) * 3;
+  const tall = as(who, () => kindOf() === "bunny" ? (who.pose.startsWith("walk") ? 32 : 27) : who.pose.startsWith("walk") ? 27 : who.pose === "loaf" || who.pose === "belly" ? 14 : 21) + as(who, rise), hx = who.x + (who.pose !== "loaf" ? 0 : who.flip ? 5 : -5), out = pal ? (who.x < (who === me ? pal : me).x ? -6 : 6) : who.flip ? 5 : -5, x = clamp(hx - wide / 2 + out, 1.5, W - wide - 1.5), y = who.y - who.z - tall - high - 1.5 + (1 - f) * 3;
   g.globalAlpha = f; g.fillStyle = "#14213D"; g.beginPath(); g.roundRect(px(x - .7), px(y - .7), px(wide + 1.4), px(high + 1.4), px(4)); g.fill(); const tx = clamp(hx + (who.flip ? 2 : -2), x + 3, x + wide - 3);
   rect("#14213D", tx - 1.7, y + high, 3.4, 1.7); rect("#14213D", tx - .9, y + high + 1.2, 1.8, 1.6); g.fillStyle = "#FFFFFF"; g.beginPath(); g.roundRect(px(x), px(y), px(wide), px(high), px(3.4)); g.fill(); rect("#FFFFFF", tx - 1, y + high - .5, 2, 1.6);
   if (word) { g.fillStyle = "#14213D"; g.font = `800 ${px(6.6)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.what, px(x + wide / 2), px(y + high / 2 + .4)); } else draw(c, x + (wide - c.width) / 2, y + (high - c.height) / 2);
@@ -1733,7 +1839,7 @@ function snooze() {
   bits.push({ art: big ? "z" : "zs", x: me.x + side * (lie ? 5 : 2) + rnd(-1, 1), y: me.y - me.z - as(me, rise) - (lie ? 15 : 22), vx: rnd(2.5, 4.5), vy: rnd(-11, -10), g: 0, life: 2.6, age: 0 });
 }
 function physics() {
-  snooze(); botStep(); music();
+  snooze(); botStep(); music(); if (s.chef && !dinner) startDinner();
   for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
   else if (!ball.held) {

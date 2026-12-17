@@ -96,6 +96,13 @@ def test_goods(b):
     for script in ("toying()", "toying()", "dancing()", "listening()", "phoning('photo')", "phoning('call')", "phoning('video')", "sweeping()", "swat()"): g.evaluate(GOOD + "radio.on=true;radio.until=0;radio.next=T;0"); check(done(g, script, 90), script + " ends"); check(g.evaluate("!carry&&TOYS.every(q=>!q.out)&&!me.phone&&!me.headset&&!me.broom&&!ringing"), "everything is back in its place")
     g.close()
 
+def test_dinner(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.food=1;s.v.health=1;openSheet('shop');0"); check(g.evaluate("$('treats').querySelector('button').disabled"), "no chef while he is sick"); g.evaluate("s.v.health=5;showShop();window.__t=T;0")
+    g.locator("#treats button").click(); g.wait_for_function("!!dinner?.chef", timeout=5000); check(g.evaluate("!$('shop').open&&s.chef"), "bought: the chef comes at once"); g.wait_for_function("dinner.table&&dinner.noBed&&me.wear==='tux'", timeout=15000); check(True, "a table instead of the bed, and a tuxedo")
+    g.locator("nav button", has_text="Sleep").click(); check(g.evaluate("!s.asleep&&!!dinner"), "buttons do not interrupt it"); g.evaluate("save();0"); g.reload(); g.wait_for_function("!!dinner?.chef", timeout=8000); check(True, "after a restart the dinner starts again"); g.evaluate("window.__t=T;0")
+    g.wait_for_function("dinner&&!dinner.chef", timeout=60000); t = g.evaluate("T-__t"); check(38 < t < 41.5, f"it takes 40 seconds ({t:.1f})"); check(g.evaluate("s.v.food>4.8&&!dinner.noBed&&!me.wear&&!s.chef"), "he is full, the bed is back, the tuxedo is off")
+    g.wait_for_function("me.pose==='belly'", timeout=10000); a = g.evaluate("T"); g.wait_for_function("me.pose!=='belly'", timeout=40000); t = g.evaluate("T") - a; check(19 < t < 22, f"belly up for 20 seconds ({t:.1f})"); g.wait_for_timeout(300); check(g.evaluate("!dinner"), "then life goes on"); g.close()
+
 def test_cabinet(b):
     g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
     g.evaluate(GOOD + "s.owned=['radio','duck','car','weights','headphones','phone'];" + hold + "0"); g.wait_for_timeout(300); tap = lambda k: (g.mouse.click(*g.evaluate(spot, k)), g.wait_for_timeout(200))
