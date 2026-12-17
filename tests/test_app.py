@@ -117,6 +117,18 @@ def test_swipe(b):
         g.evaluate(f"openSheet('{id}');0"); g.wait_for_timeout(400); check(g.evaluate(swipe, [id, 20]), f"{id}: a small pull down leaves it open"); check(not g.evaluate(swipe, [id, 220]), f"{id}: swiped down, it closes")
     g.close()
 
+def test_birthday(b):
+    g = page(b, "2027-05-10T13:00"); g.mouse.click(200, 600); g.evaluate(GOOD + "s.owned=['bed','tv'];s.keeps=[];openSheet('shop');0"); g.locator("#treats .good", has_text="Birthday party").locator("button").click(); g.wait_for_function("dinner?.kind==='bday'", timeout=5000); check(True, "the birthday party is in the shop and starts")
+    g.wait_for_function("dinner.t>3", timeout=10000); check(g.evaluate("dinner.noBed&&dinner.tidy&&dinner.table===1"), "the bed, the TV, the bowl and the toy go, the long table comes")
+    for t, js, what in ((42, "dinner.actors.filter(q=>!q.hidden).length===5&&dinner.gifts===5&&dinner.food===1", "five friends came with five gifts, and they eat"), (66, "dinner.cake===1", "the aliens brought the cake"), (100, "dinner.planet===1", "they are on another planet"), (120, "!dinner.planet&&dinner.table===1", "and home again")):
+        g.evaluate(f"T+=Math.max(0,{t}-dinner.t);0"); g.wait_for_timeout(300); check(g.evaluate(js), what)
+    g.evaluate("T+=200;0"); g.wait_for_function("!s.show", timeout=20000); check(g.evaluate("s.keeps.includes('planet')&&!dinner?.noBed"), "it leaves a little planet in the drawer, and the room is back"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.keeps=['hat','planet'];run((function*(){cat.x=60;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+3/W*r.width,r.top+(drawerY()+6)/(H+EX)*r.height]})()"); g.mouse.click(*q); g.wait_for_timeout(600); check(g.evaluate("drawer.want===1&&drawer.at>.9"), "a tap on the handle opens the drawer"); g.screenshot(path=os.path.join(OUT, "drawer.png"))
+    g.mouse.click(200, 300); g.wait_for_timeout(600); check(g.evaluate("drawer.want===0"), "a tap outside closes it"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.keeps=['planet'];s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(g.evaluate("together(false).includes('planet')"), "with a friend he may show the little planet")
+    g.evaluate("for(const k in SCENES)if(k!=='planet')SCENES[k]=SCENES.planet;0"); g.wait_for_function("galaxy>.9", timeout=60000); check(True, "the window shows the other planet"); g.screenshot(path=os.path.join(OUT, "snippet_planet.png")); g.wait_for_function("galaxy<.1&&!me.orb", timeout=30000); check(True, "and then the garden again"); g.close()
+
 def test_cook(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(not g.evaluate("together(false).includes('cook')"), "no cooking before a chef dinner was bought"); g.evaluate("s.cooks=true;0"); check(g.evaluate("together(false).includes('cook')"), "then he sometimes cooks for a friend")
     g.evaluate("for(const k in SCENES)if(k!=='cook')SCENES[k]=SCENES.cook;s.v.food=3;window.__t=T;0"); g.wait_for_function("!!kitchen&&me.wear==='chef'", timeout=60000); check(True, "a cooking cart comes out and he puts on the chef's clothes")
