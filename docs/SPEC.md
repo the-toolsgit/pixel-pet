@@ -22,7 +22,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | `owned` | keys of the things from the shop that he has (absent: none) |
 | `crumbs`, `strain` | crumbs by the bowl; throws in a row |
 | `singedAt`, `ajar` | when he last burned his paw; is the window open |
-| `pet`, `home`, `spot`, `deco`, `wx`, `place`, `beeps`, `air` | settings (absent means the standard) |
+| `pet`, `home`, `deco`, `wx`, `place`, `beeps`, `air` | settings (absent means the standard) |
 | `friend`, `nextPal`, `lastPal`, `lastVisit`, `lamp`, `fire`, `candle`, `sky` | visitor; lights switched by hand, each good until the next change of day and night; last weather answer |
 
 ## 2. The screen
@@ -37,15 +37,20 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | --- | --- | --- |
 | Weights | cabinet | he trains (`training`) |
 | Books | two shelves right of the window, which moves left to x 38 | he reads, friends read stories |
-| Floor lamp | x 37, also with the Christmas tree | light; a tap switches it |
+| Floor lamp | x 37 | light; a tap switches it |
 | Curtains | window | they sway a little when it is open |
 | Rubber duck, Toy car | cabinet (`TOYS`, `out`) | `toying`: he squeaks the duck, runs after the car |
 | Radio | cabinet (`radio`, `switchRadio`, `music`) | plays only after a tap, until the next tap; then he dances. With a friend the pets switch it on to sing, and it goes off after 30 s |
 | Painting | over the fireplace | |
 | Roomba | dock by the wall on the right | `bot`, `botStep`: cleans all poop, dust bunnies and spilled food at a tap, or by itself 20 to 80 s after there is a poop, spilled food or 2 dust bunnies; also while the app is closed (about 20 minutes after). A soft hum while it works |
 | Big bed (`bedOf`), Cloud rug (`pile`) | replace the plain ones | in bed his feet are behind the front of the ring |
+| String lights | over the top | warm white, in the colors of a holiday; without them there are none, also on holidays |
+| Broom | leans at the right of the fireplace | he sweeps (`sweeping`, `dusting`): he fetches it and puts it back; a tap does the same |
+| Headphones | top of the cabinet, left | `listening`: he sways with notes over his head, without a sound |
+| Phone | top of the cabinet, right | `phoning`, in turns: a picture of himself (`snapshot`, shown as a little photo), a video call (`ringing`: a friend on a big screen), a call. With a friend: pictures of the two (`SCENES.photo`) |
+| Blanket | on the bed | covers him when he lies in bed (`cover`, `tucked`) |
 
-  **Cabinet** (`STORE`, `cabX`, `slotAt`, `fetchIt`, `putAway`): open, under the window, there as soon as he has one of the four things in it; by the Christmas tree it stands more to the left. By himself (about 1 in 10 of the things he does for the toys, as often for the weights) or when you tap a thing, he goes there, takes it, uses it and puts it back. If he is called away, a toy stays on the floor until the next time.
+  **Cabinet** (`STORE`, `cabX`, `slotAt`, `fetchIt`, `putAway`): open, under the window, there as soon as he has one of the four things in it. By himself (about 1 in 10 of the things he does for the toys, as often for the weights) or when you tap a thing, he goes there, takes it, uses it and puts it back. If he is called away, a toy stays on the floor until the next time.
 
   Drawn by `WARES` / `ware` / `show` in small pixels, for day and night. Without the thing he never does what goes with it. He sweeps with the broom, plays with his own toy and goes to school as before.
 - A tap within 10 pixels of a dust bunny takes it away, before the pets, unless the toy or a poop is nearer.
@@ -129,7 +134,7 @@ By date, or one picked in Settings, or off. Each colors the string lights.
 
 | Holiday | When | What |
 | --- | --- | --- |
-| Christmas | Dec 1 to Jan 6 | the puffy tree in big pixels: three round tiers with a dark outline, red pot, small star, 9 balls (`TREE`, `BALLS`) in the right corner (window moves to x 33.5, lamp away), three presents with lids, bows and patterns (`GIFTS`), garland on the mantel, two red stockings, Santa hat |
+| Christmas | Dec 1 to Jan 6 | fir garland with warm lights and two stockings on the fireplace, a little tree (`FIR`, `drawTree`) on the mantel in place of the plant, two presents on the floor at the left of the hearth, colored string lights if he has them, Santa hat |
 | New Year's | Dec 31, Jan 1 | tree, party hat, fireworks in the dark |
 | Valentine's Day | Feb 10 to 14 | hearts on the mantel and in the window, roses, two balloons to tug, box of chocolates |
 | Easter | 9 days before Easter Sunday to the Monday after (worked out each year) | eggs on the mantel, bunny ears (flowers for the bunny), basket with a chick, hunt for 6 eggs by tap or by him; they hide again after 45 s |
