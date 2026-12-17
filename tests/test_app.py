@@ -256,10 +256,10 @@ def test_story(b):
     g.wait_for_function("!tale", timeout=60000); check(g.evaluate("s.v.study") > a, "a story makes him a little smarter"); g.wait_for_function("!!tale", timeout=60000); g.evaluate("act.feed();0"); g.wait_for_timeout(300); check(g.evaluate("brain !== mate"), "a button ends the story"); g.close()
 
 def test_passers(b):
-    go = "s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
+    go = "s.wx='sun';skyAt=-9;hurry=T+9;s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
     for when, night in (("2027-05-10T22:00", True), ("2027-05-10T13:00", False)):
         g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];s.seen=[];for(let i=0;i<40;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
-        all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "singer", "owl", "sheep", "disco", "bat", "star", "mouse", "gnome", "moon", "robot", "waltz"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon", "snail", "mail", "kite", "skate", "butterfly", "goose", "drone", "frogs", "bubbles", "hedgehog"}
+        all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "tag", "sheet", "lantern", "fog", "singer", "owl", "sheep", "disco", "bat", "star", "mouse", "gnome", "moon", "robot", "waltz"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon", "snail", "mail", "kite", "skate", "butterfly", "goose", "drone", "frogs", "bubbles", "hedgehog"}
         check(set(got) == all_, ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); gap = min(j - i for i in range(len(got)) for j in range(i + 1, len(got)) if got[i] == got[j]); check(gap >= (7 if night else 5), f"the same one comes back after {gap - 1} others at the earliest"); check(len(set(got[:len(all_)])) >= len(all_) - 2, "nearly all come before one comes again")
         g.evaluate("save();0"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).seen.length") == 40, "who came is remembered when the app is closed")
         for k in sorted(set(got)): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(700)
@@ -273,6 +273,7 @@ def test_seasons(b):
         share = g.evaluate("(()=>{let c=0;for(let i=0;i<600;i++){startPasser();c+=!!SEASON[passer.kind];passer=null}return c/600})()"); print(f"   special: {share:.0%}"); check(share < .34 and (share > .05) == bool(want), "now and then, not all the time")
         for k in sorted(want): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(900)
         g.close()
+    g = page(b); g.evaluate("s.wx='rain';skyAt=-9;hurry=T+20;0"); g.wait_for_timeout(4000); got = set(g.evaluate("(()=>{const n=[];for(let i=0;i<80;i++){startPasser();n.push(passer.kind);passer=null}return n})()")); check({"umbrella", "flip", "zap", "share", "raincoat"} <= got, "in the rain, pets with umbrellas: " + ", ".join(sorted(got & {"umbrella", "flip", "zap", "share", "raincoat"}))); g.close()
     g = page(b); g.evaluate("s.wx='snow';skyAt=-9;hurry=T+20;0"); g.wait_for_timeout(4000); check("snowman" in g.evaluate("(()=>{const n=[];for(let i=0;i<60;i++){startPasser();n.push(passer.kind);passer=null}return n})()"), "the snowman comes in the snow"); g.close()
 
 def test_school(b):

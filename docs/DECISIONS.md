@@ -51,3 +51,4 @@
 - Holiday decoration: some, "nothing crazy".
 - Window events (91): the first 10 s after he goes to school or to sleep, then one every 20 s ("we will have to create many more").
 - Window events (92): 20 new ones from my list of ideas, all chosen by the owner.
+- Window events (93): rain scenes with umbrellas, more ghosts, and nothing important behind the window bars (the owner's rule, for old and new scenes).
