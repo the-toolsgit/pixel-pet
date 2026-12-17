@@ -15,6 +15,7 @@ Open `index.html` here (through a local server or on the live site under `docs/d
 | View outside the window | `prototypes/window-view.html?view=a` to `d` | a (same garden, finer) chosen, in the app with the tree on the right |
 | House colors at night, and four new sets (peach, berry, evening sky, sage) | `prototypes/house-nights.json`: `N` is [wall, floor, rug, window frame] for nights 1 and 2 | night 2 chosen, in the app; new sets not chosen |
 | Growing up: puppy, young, mature (sitting pose only) | `prototypes/ages.html?age=0` to `2` | chosen, in the app in every pose |
+| Music for the ride in the sky (magic show) | `prototypes/sky-music.html`: moonlit waltz, over the moon, lullaby of stars, starlight journey | open |
 | Music for the dance party | `prototypes/party-music.html`: disco, beach house, latin, arcade pop, funk; trance, asked for after those: skyline, midnight glow, space voyage | 6 Skyline chosen, in the app |
 | Fluffy rug | `img/rug-1..4`, `prototypes/rugs.html?rug=a`, `b`, `c`, `d` | 2 Cloud chosen, in the shop |
 
