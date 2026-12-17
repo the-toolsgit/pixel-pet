@@ -30,6 +30,7 @@
 - **Sound:** every sound was first too loud or too high. Rain, wind, thunder and fire are whispers; thunder has ten kinds so it is never the same crack; beeps are low and round; a tune plays once, not in a loop. No single high tones (a "drip" was heard as a whistle).
 - **Breeze and birds, first try rejected:** slow curling lines looked "weird" (it should be quick and soft, with leaves that fade), and low, plain sliding tones for birds "sound awful".
 - **Pace of movement:** calm. Activities last long enough to watch. Walking is slow unless he is excited.
+- Magic show (90): music under the tricks too ("too quiet"), fireworks and a faster flight in the sky, no bird at the end: the magician waves and vanishes.
 - Music of the ride in the sky: 5, "Over the moon, grand" (89), asked for as "grand orchestral, with passion and dreamy vibes, melancholy but happiness", like a Disney song.
 - Party music: "Skyline" (6), uplifting trance, chosen from eight in `docs/designs/prototypes/party-music.html` (88).
 - Radio music: upbeat, happy, modern and cool (version 77). Slow little tunes "sound made for babies".
