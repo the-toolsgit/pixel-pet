@@ -175,3 +175,5 @@ Animal, house colors, holiday decorations (By date, Off, or one), weather (Game,
 **Radio (version 97).** One song, "Late train" (`LATE`, `groove`, `voice2`): 122 beats a minute, Am9, Fmaj7, C, G6, two bars each; deep house kick, clap, hats and a rolling bass under a string bed, a plucked arpeggio and a piano tune; 6 loops of 8 bars (intro, groove, tune, tune, break with a build-up, tune), then again. He dances on its beat (`BEAT`).
 
 Version 97 also: during the scary part of Movie night a green light pulses out of the fireplace; the sound of the fire is silent during the chef dinner and every show, even when the fire burns.
+
+**Version 98.** The magician, the spa helper and the chef are 1.3 times as big as my pet (`big`, also in `paw` and the speech bubble). In the magic show a drum roll (`drumRoll`) starts as the waltz fades: snare and timpani swell for 4.7 s with a rising cymbal, then a crash and a deep boom as the sky opens. The caught star lands on the middle of his top hat (`hatTop`) and pulses bigger and smaller in rainbow colors (`caughtStar`, `hueRGB`), in the sky and at home.
