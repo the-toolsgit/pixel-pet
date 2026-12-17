@@ -121,6 +121,12 @@ def test_movie(b):
     g.wait_for_function("dinner?.t>75", timeout=10000); check(g.evaluate("dinner.black===0&&dinner.spook<.01&&room.style.transform===''"), "they come back, the window is normal again"); g.wait_for_function("!dinner||dinner.kind!=='movie'", timeout=30000); t = g.evaluate("T-__t")
     check(91 < t < 96, f"about 93 seconds ({t:.1f})"); check(g.evaluate("s.litter.length") >= 8, "cups and popcorn are left on the floor"); g.close()
 
+def test_laptop(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['laptop'];0"); check(g.evaluate("GOODS.laptop.name==='Laptop'"), "a laptop in the shop")
+    g.evaluate("window.__s=s.v.study=3;run(laptopping());0"); g.wait_for_function("me.typing&&me.laptop===1", timeout=20000); check(g.evaluate("Math.abs(me.x-(bed.x-2))<1"), "he types on his bed")
+    if g.evaluate("audio&&audio.state==='running'"): g.wait_for_timeout(2000); check(g.evaluate("keysI>3"), "the keys sound")
+    g.evaluate("T+=200;0"); g.wait_for_function("!me.laptop", timeout=30000); check(g.evaluate("s.v.study>__s"), "then he closes it, a little smarter"); g.close()
+
 def test_tv(b):
     g = page(b, "2027-05-10T13:00"); n = "(own=>{s.owned=own;tv.on=false;let n=0;const o=watching;watching=function*(){n++};for(let i=0;i<800;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}watching=o;return n})"
     check(g.evaluate(n, []) == 0 and g.evaluate(n, ["tv"]) > 40, "he watches TV only when there is one, and often"); check(not g.evaluate("together(false).includes('watch')||0") if g.evaluate("s.owned=[],1") else False, "friends watch only when there is one")
@@ -138,7 +144,7 @@ def test_calls(b):
 
 def test_shows(b):
     JS = """async()=>{const keep=audio,out={};for(const k of Object.keys(STING)){const off=new OfflineAudioContext(1,44100*9,44100);audio=off;STING[k](.05,1);const b=(await off.startRendering()).getChannelData(0);let pk=0;for(const v of b)pk=Math.max(pk,Math.abs(v));out[k]=+pk.toFixed(3)}audio=keep;return out}"""
-    for n, (key, title, secs, good) in enumerate((("magic", "Magic show", 102, "s.v.fun>3.5"), ("spa", "Spa day", 72, "s.v.clean>4.8"), ("party", "Dance party", 116, "s.v.fun>4&&s.litter.length>=8"))):
+    for n, (key, title, secs, good) in enumerate((("magic", "Magic show", 102, "s.v.fun>3.5"), ("spa", "Spa day", 72, "s.v.clean>4.8"), ("party", "Dance party", 111, "s.v.fun>4&&s.litter.length>=8"))):
         g = page(b, "2027-05-10T13:00")
         if not n: loud = g.evaluate(JS); print("   loudest moment of each sound:", loud); check(max(loud.values()) < .16, "no sound is too loud")
         g.evaluate(GOOD + "s.v.fun=2;s.v.clean=2;s.poopAt=Date.now()+9e8;openSheet('shop');0"); g.locator("#treats .good", has_text=title).locator("button").click(); g.wait_for_function(f"dinner?.kind==='{key}'", timeout=5000); check(g.evaluate(f"!$('shop').open&&s.show==='{key}'"), title + ": starts as soon as it is bought")

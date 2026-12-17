@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pet party music</title>
+<meta name="claude:search" content="A listening board of five trance song options for the dance party in a pixel-art virtual pet app: melancholy but uplifting trance with supersaw leads, rolling basslines, sidechained pads, pluck arpeggios, risers and breakdowns.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#151a33;--card:#232a52;--ink:#f4f1ff;--soft:#b8b6d8;--acc:#ffb3c7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;padding:20px 16px 40px}
+h1{font:400 30px/1.1 Silkscreen,monospace;margin:4px 0 6px}
+p{color:var(--soft);margin:0 0 18px;max-width:62ch}
+main{max-width:760px;margin:auto}
+section{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;display:flex;gap:14px;align-items:center}
+section div{flex:1}
+h2{font:400 18px/1.2 Silkscreen,monospace;margin:0 0 4px}
+section p{margin:0;font-size:15px}
+button{font:inherit;font-weight:800;font-size:16px;min-width:96px;min-height:48px;border-radius:14px;border:0;background:var(--acc);color:#2a1830;cursor:pointer}
+button.on{background:#7CF0A0}
+button:focus-visible{outline:3px solid #fff}
+</style></head><body><main>
+<h1>Party music</h1>
+<p>Five trance tracks for the dance party, built like a real production: wide supersaw chords and leads, a rolling bass, a kick that makes everything else breathe, long reverb and echoes, a build-up with a riser, a breakdown and a drop. Minor keys that lift. Each loop is about a minute and a half; play one at a time, with headphones or good speakers.</p>
+<div id="list"></div>
+</main>
+<script>
+{
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+// each: tempo, 4 chords (2 bars each) as notes, bass roots, the lead tune over each chord [16th, note, length in 16ths], and its sounds
+const SONGS = [
+  { name: "A. Northern sky", about: "138 bpm. Classic uplifting trance: a soaring supersaw lead, offbeat bass, big wide chords. Bittersweet and euphoric.", bpm: 138, bass: "offbeat", stab: true, arp: [0, 2, 1, 2, 3, 2, 1, 2], lead: "saw",
+    chords: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 66]], roots: [45, 41, 36, 43],
+    mel: [[[0, 76, 6], [6, 74, 2], [8, 72, 4], [12, 74, 4], [16, 76, 6], [22, 79, 2], [24, 76, 8]], [[0, 77, 6], [6, 76, 2], [8, 74, 4], [12, 72, 4], [16, 74, 12], [28, 72, 4]], [[0, 72, 6], [6, 74, 2], [8, 76, 4], [12, 79, 4], [16, 79, 6], [22, 81, 2], [24, 79, 8]], [[0, 78, 6], [6, 79, 2], [8, 78, 4], [12, 74, 4], [16, 71, 16]]] },
+  { name: "B. Afterglow", about: "132 bpm. Progressive trance: a rolling sixteenth bass, a soft pluck arpeggio with long echoes, an airy pad. Deep and warm.", bpm: 132, bass: "rolling", stab: false, arp: [0, 1, 2, 3, 2, 1, 3, 2], lead: "pluck",
+    chords: [[53, 56, 60, 63], [49, 53, 56, 60], [56, 60, 63, 67], [51, 55, 58, 63]], roots: [41, 37, 44, 39],
+    mel: [[[0, 72, 2], [3, 75, 2], [6, 77, 2], [8, 75, 4], [14, 72, 2], [16, 70, 4], [22, 72, 2], [24, 68, 8]], [[0, 68, 2], [3, 72, 2], [6, 73, 2], [8, 72, 4], [14, 68, 2], [16, 70, 8], [26, 72, 6]], [[0, 75, 2], [3, 79, 2], [6, 80, 2], [8, 79, 4], [14, 75, 2], [16, 77, 4], [22, 75, 2], [24, 72, 8]], [[0, 74, 4], [4, 75, 4], [8, 77, 4], [12, 79, 4], [16, 75, 16]]] },
+  { name: "C. Midnight run", about: "140 bpm. Driving and dark: gated pads that stutter on the beat, a tight bass, a sharp lead. For the conga.", bpm: 140, bass: "offbeat", stab: false, gate: true, arp: [0, 2, 3, 2, 0, 3, 2, 1], lead: "saw",
+    chords: [[50, 53, 57, 60], [46, 50, 53, 57], [53, 57, 60, 64], [48, 52, 55, 60]], roots: [38, 34, 41, 36],
+    mel: [[[0, 74, 3], [3, 77, 3], [6, 81, 2], [8, 79, 4], [12, 77, 2], [14, 76, 2], [16, 74, 8], [24, 72, 4], [28, 74, 4]], [[0, 74, 3], [3, 77, 3], [6, 82, 2], [8, 81, 4], [12, 77, 4], [16, 74, 12], [28, 70, 4]], [[0, 72, 3], [3, 77, 3], [6, 81, 2], [8, 84, 4], [12, 81, 4], [16, 79, 8], [24, 77, 8]], [[0, 76, 3], [3, 79, 3], [6, 76, 2], [8, 72, 8], [16, 74, 16]]] },
+  { name: "D. Last summer", about: "128 bpm. Melodic and nostalgic: a grand piano plays the chords, a choir-like pad behind, a gentle saw lead. Slower, softer groove.", bpm: 128, bass: "rolling", stab: false, piano: true, arp: [0, 1, 2, 1, 3, 1, 2, 1], lead: "saw", choir: true,
+    chords: [[52, 55, 59, 62], [48, 52, 55, 59], [55, 59, 62, 66], [50, 54, 57, 61]], roots: [40, 36, 43, 38],
+    mel: [[[0, 71, 4], [4, 74, 2], [6, 76, 2], [8, 79, 6], [14, 78, 2], [16, 76, 8], [24, 74, 4], [28, 71, 4]], [[0, 72, 4], [4, 76, 2], [6, 79, 2], [8, 83, 6], [14, 81, 2], [16, 79, 12], [28, 76, 4]], [[0, 74, 4], [4, 79, 2], [6, 81, 2], [8, 83, 6], [14, 81, 2], [16, 79, 8], [24, 78, 8]], [[0, 78, 4], [4, 76, 4], [8, 74, 4], [12, 73, 4], [16, 74, 16]]] },
+  { name: "E. Horizon", about: "136 bpm. Euphoric: big supersaw chords on every offbeat, strings underneath, a rolling bass and a lead that climbs. The biggest finale.", bpm: 136, bass: "rolling", stab: true, strings: true, arp: [0, 2, 1, 3, 0, 2, 1, 3], lead: "saw",
+    chords: [[59, 62, 66, 69], [55, 59, 62, 66], [50, 54, 57, 62], [57, 61, 64, 69]], roots: [47, 43, 38, 45],
+    mel: [[[0, 78, 4], [4, 81, 4], [8, 83, 6], [14, 81, 2], [16, 78, 8], [24, 76, 4], [28, 78, 4]], [[0, 79, 4], [4, 78, 4], [8, 76, 6], [14, 74, 2], [16, 74, 8], [24, 76, 8]], [[0, 74, 4], [4, 78, 4], [8, 81, 6], [14, 83, 2], [16, 85, 8], [24, 83, 8]], [[0, 85, 6], [6, 83, 2], [8, 81, 8], [16, 81, 16]]] },
+];
+let ctx, mix, duck, verb, echo, hiss, timer = null, cur = -1;
+function setup() {
+  if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .15; mix = G(.7); mix.connect(comp).connect(ctx.destination);
+  duck = G(1); duck.connect(mix); verb = ctx.createConvolver(); const ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; } verb.buffer = ir; verb.connect(G(.35)).connect(duck);
+  hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
+}
+function G(v) { const g = ctx.createGain(); g.gain.value = v; return g; }
+function F(type, f, q = .7) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+function newEcho(sp) { const d = ctx.createDelay(1), fb = G(.38), lp = F("lowpass", 3000), wet = G(.32); d.delayTime.value = sp * 3; d.connect(lp).connect(fb).connect(d); lp.connect(wet).connect(duck); return d; }
+// a supersaw: 7 detuned saws spread left and right, through a filter that opens and closes
+function saw(t, keys, len, loud, cut, cut2, atk, rel, dest = duck, wet = .3, spread = 18) {
+  const f = F("lowpass", cut, 1.2), v = G(0); f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(Math.max(80, cut2), t + Math.max(.05, len * .9));
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + atk); v.gain.setValueAtTime(loud, t + Math.max(atk, len)); v.gain.setTargetAtTime(0, t + Math.max(atk, len), rel / 3); f.connect(v); v.connect(dest); if (wet) v.connect(G(wet)).connect(verb);
+  for (const k of keys) for (let i = 0; i < 7; i++) { const o = ctx.createOscillator(), p = ctx.createStereoPanner(), gg = G(i === 3 ? .22 : .14); o.type = "sawtooth"; o.frequency.value = hz(k); o.detune.value = (i - 3) * spread / 3 + (Math.random() - .5) * 4; p.pan.value = (i - 3) / 3 * .8; o.connect(gg).connect(p).connect(f); o.start(t); o.stop(t + len + rel + .1); }
+}
+function tone(t, keys, len, loud, waves, cut, atk, rel, wet = .3, dest = duck, cut2) {
+  const f = F("lowpass", cut), v = G(0); if (cut2) { f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(cut2, t + Math.max(.05, len)); }
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + atk); v.gain.setValueAtTime(loud, t + Math.max(atk, len)); v.gain.setTargetAtTime(0, t + Math.max(atk, len), rel / 3); f.connect(v); v.connect(dest); if (wet) v.connect(G(wet)).connect(verb);
+  for (const k of keys) for (const [type, det, a, oct = 0] of waves) { const o = ctx.createOscillator(), g2 = G(a); o.type = type; o.frequency.value = hz(k + oct); o.detune.value = det; o.connect(g2).connect(f); o.start(t); o.stop(t + len + rel + .2); }
+}
+function noise(t, type, f, len, loud, q = .8, f2) { const s = ctx.createBufferSource(), z = F(type, f, q), v = G(0); s.buffer = hiss; if (f2) z.frequency.exponentialRampToValueAtTime(f2, t + len); v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(z).connect(v).connect(mix); s.start(t, Math.random()); s.stop(t + len + .05); }
+function kick(t) { const o = ctx.createOscillator(), v = G(0); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(48, t + .07); v.gain.setValueAtTime(.9, t); v.gain.exponentialRampToValueAtTime(.001, t + .38); o.connect(v).connect(mix); o.start(t); o.stop(t + .4); noise(t, "highpass", 3000, .015, .25);
+  duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(.3, t); duck.gain.linearRampToValueAtTime(1, t + .22); }
+function bass(t, k, len, loud = .26) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = F("lowpass", 400, 4), v = G(0); o.type = "sawtooth"; o2.type = "sine"; o.frequency.value = o2.frequency.value = hz(k); f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(220, t + len);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .006); v.gain.setTargetAtTime(0, t + len * .85, .02); o.connect(f); o2.connect(G(.8)).connect(v); f.connect(v); v.connect(duck); for (const q of [o, o2]) { q.start(t); q.stop(t + len + .2); } }
+function riser(t, len) { const s = ctx.createBufferSource(), z = F("bandpass", 300, 1.4), v = G(0); s.buffer = hiss; s.loop = true; z.frequency.setValueAtTime(300, t); z.frequency.exponentialRampToValueAtTime(9000, t + len); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.14, t + len); v.gain.linearRampToValueAtTime(0, t + len + .05); s.connect(z).connect(v).connect(mix); s.start(t); s.stop(t + len + .1); }
+// one sixteenth. 16 bars a part; parts: intro (drums, bass), build (pads, arp), drop (everything, lead), breakdown (no kick, the lead softly), drop again
+function step(S, n, t, sp) {
+  const PARTS = ["intro", "build", "drop", "drop", "break", "drop"], part = PARTS[Math.floor(n / 256) % PARTS.length], i = n % 256, bar = Math.floor(i / 16), s16 = i % 16, ch = Math.floor(i / 32) % 4, inC = i % 32, chord = S.chords[ch], root = S.roots[ch], kicks = part !== "break" && !(part === "build" && bar === 15 && s16 >= 8);
+  if (kicks && s16 % 4 === 0) kick(t);
+  if (part !== "intro" || bar >= 8) { if (s16 % 4 === 2) noise(t, "highpass", 8000, .09, part === "drop" ? .16 : .1); if (part === "drop" && s16 % 2 === 1) noise(t, "highpass", 10000, .03, .06); if ((s16 === 4 || s16 === 12) && kicks && part !== "intro") noise(t, "bandpass", 1800, .16, .22, 1); }
+  if (part === "build" && bar >= 12) { const q = (i - 192) / 64, every = bar >= 15 ? 1 : bar >= 14 ? 2 : 4; if (s16 % every === 0) noise(t, "bandpass", 1600 + q * 1500, .1, .06 + q * .2, 1.1); if (i === 192) riser(t, sp * 64); }
+  if (part === "break" && i === 192) riser(t, sp * 64);
+  if (part !== "break" && (part !== "intro" || bar >= 4)) { if (S.bass === "offbeat") { if (s16 % 4 === 2) bass(t, root - 12, sp * 1.8); } else if (s16 % 4 !== 0) bass(t, root - 12 + (s16 % 4 === 3 ? 12 : 0), sp * .9, .2); }
+  const padLoud = part === "drop" ? .05 : part === "break" ? .06 : part === "build" ? .04 : 0;
+  if (padLoud && inC === 0) { if (S.gate) for (let k = 0; k < 32; k += 2) saw(t + k * sp, chord.map(q => q + 12), sp * 1.2, padLoud * 1.3, 2400, 1600, .005, .06, duck, .25); else saw(t, chord.map(q => q + 12), sp * 31, padLoud, part === "break" ? 1400 : 2600, part === "break" ? 3200 : 2000, .3, 1.2, duck, .5); }
+  if (S.strings && part !== "intro" && inC === 0) tone(t, chord, sp * 31, .03, [["sawtooth", -8, .4], ["sawtooth", 8, .4]], 1500, .6, 1.4, .5);
+  if (S.choir && part !== "intro" && inC === 0) for (const k of chord) for (const [f2, q] of [[700, 6], [1100, 7]]) { const o = ctx.createOscillator(), z = F("bandpass", f2, q), v = G(0); o.type = "sawtooth"; o.frequency.value = hz(k + 12); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.05, t + .8); v.gain.setValueAtTime(.05, t + sp * 28); v.gain.linearRampToValueAtTime(0, t + sp * 32); o.connect(z).connect(v).connect(duck); v.connect(G(.5)).connect(verb); o.start(t); o.stop(t + sp * 33); }
+  if (S.piano && part !== "intro" && (inC === 0 || inC === 6 || inC === 16 || inC === 22)) for (const k of chord) tone(t + Math.random() * .01, [k + 12], .05, .045, [["triangle", 0, .7], ["sine", 0, .4, 12], ["sine", 3, .1, 19]], 3000, .004, 1.6, .4, duck, 800);
+  if (S.stab && (part === "drop") && s16 % 4 === 2) saw(t, chord.map(q => q + 12), sp * 1.4, .045, 3200, 900, .004, .12, duck, .3);
+  if (part !== "intro") { const tones = [...chord, chord[0] + 12, chord[1] + 12], k = tones[S.arp[s16 % 8]] + 24; if (s16 % 2 === 0 || part === "drop") tone(t, [k], sp * .6, part === "drop" ? .03 : .04, [["sawtooth", -6, .5], ["sawtooth", 6, .5]], 3800, .003, .18, .25, S.echo, 600); }
+  if (part === "drop" || part === "break") for (const [q, k, len] of S.mel[ch]) if (q === inC) { const l = len * sp; if (S.lead === "pluck") tone(t, [k + 12], l, .07, [["sawtooth", -7, .5], ["sawtooth", 7, .5], ["square", 0, .2, -12]], 4200, .004, .5, .35, S.echo, 900); else saw(t, [k + 12], l * .95, part === "break" ? .04 : .06, part === "break" ? 2200 : 5200, part === "break" ? 1800 : 3600, .01, .35, S.echo, .35, 22); }
+  if (i === 0 && part === "drop") noise(t, "highpass", 4000, 2.2, .25, .5);   // a crash at every drop
+}
+function play(k) {
+  setup(); ctx.resume(); clearInterval(timer); timer = null; if (cur === k) { cur = -1; draw(); return; } cur = k; draw();
+  const S = SONGS[k], sp = 60 / S.bpm / 4; S.echo = newEcho(sp); let n = 0, at = ctx.currentTime + .1;
+  timer = setInterval(() => { while (at < ctx.currentTime + .25) { step(S, n, at, sp); n++; at += sp; } }, 25);
+}
+const list = document.getElementById("list");
+function draw() { list.innerHTML = SONGS.map((S, k) => `<section><div><h2>${S.name}</h2><p>${S.about}</p></div><button data-k="${k}" class="${cur === k ? "on" : ""}">${cur === k ? "Stop" : "Play"}</button></section>`).join(""); }
+list.addEventListener("click", e => { const b = e.target.closest("button"); if (b) play(+b.dataset.k); });
+draw();
+}
+</script></body></html>
