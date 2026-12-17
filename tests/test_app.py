@@ -78,29 +78,41 @@ def test_menu(b):
         g.locator("#panel .back").click(); check(g.evaluate("$('menu').open&&!panel.open"), "back to the menu"); g.locator("#to-shop").click(); snap()
         g.locator("#for-sale button").first.click(); g.locator("#for-sale .good").nth(1).click(position={"x": 20, "y": 20}); snap()
         check(g.evaluate("owns('weights')&&!owns('books')&&owns('lamp')&&$('yours').children.length===2&&$('for-sale').children.length===Object.keys(GOODS).length-2"), "what he gets moves to Already yours"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).owned.join()") == "weights,lamp", "and is saved")
+        g.locator("#yours .good").first.click(position={"x": 20, "y": 20}); check(g.evaluate("!owns('weights')&&owns('lamp')&&$('yours').children.length===1"), "a tap under Already yours puts it back in the shop")
         g.locator("#shop .done").click(); check(g.evaluate("SHEETS.every(d=>!d.open)"), "Done closes it"); g.close()
     sheet("menu", shots, 5, (390, 844))
 
 def test_goods(b):
     """Only what is bought is used and shown."""
     g = page(b, "2027-05-10T13:00"); g.evaluate("for(const k of ['training','reading','dancing','toying'])eval('window.__'+k+'=0;{const o='+k+';'+k+'=function*(){__'+k+'++;yield* o()}}');0")
-    count = "(own=>{s.owned=own;__training=__reading=__dancing=__toying=0;for(let i=0;i<1500;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return [__training,__reading,__dancing,__toying].map(n=>n>0)})"
+    count = "(own=>{s.owned=own;__training=__reading=__dancing=__toying=0;radio.on=true;for(let i=0;i<1500;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return [__training,__reading,__dancing,__toying].map(n=>n>0)})"
     check(g.evaluate(count, []) == [False] * 4, "without anything bought: no weights, no books, no dancing, no new toys")
     for i, own in enumerate((["weights"], ["books"], ["radio"], ["duck"])): r = g.evaluate(count, own); check(r == [j == i for j in range(4)], f"with {own[0]} only that is added")
     can = "(own=>{s.owned=own;return ['sing','story'].map(k=>together(false).includes(k)).concat(together(true).includes('story'))})"
     check([g.evaluate(can, o) for o in ([], ["radio"], ["books"])] == [[False] * 3, [True, False, False], [False, True, True]], "friends sing only with the radio and read only with the books")
+    g.evaluate(count, ["radio"]); check(g.evaluate("(()=>{__dancing=0;radio.on=false;for(let i=0;i<1500;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return __dancing})()") == 0 and not g.evaluate("radio.on"), "with the radio off he does not dance, and alone he never switches it on")
     check(g.evaluate("s.owned=[],!lampThere()") and g.evaluate("s.owned=['lamp'],lampThere()"), "the lamp is there when it is bought"); g.close()
     g = page(b, "2026-12-16T13:00"); g.evaluate("s.owned=['lamp','duck','car','radio'];0"); check(g.evaluate("lampThere()&&festive(Date.now())"), "also beside the Christmas tree")
-    for script in ("toying()", "toying()", "toying()", "dancing()"): g.evaluate(GOOD); check(done(g, script), script + " ends")
+    for script in ("toying()", "toying()", "toying()", "dancing()"): g.evaluate(GOOD + "radio.on=true;radio.until=0;radio.next=T;0"); check(done(g, script, 90), script + " ends"); check(g.evaluate("!carry&&TOYS.every(q=>!q.out)"), "everything is back in the cabinet")
     g.close()
 
+def test_cabinet(b):
+    g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
+    g.evaluate(GOOD + "s.owned=['radio','duck','car','weights'];" + hold + "0"); g.wait_for_timeout(300); tap = lambda k: (g.mouse.click(*g.evaluate(spot, k)), g.wait_for_timeout(200))
+    tap("radio"); check(g.evaluate("playing()&&!radio.until"), "a tap switches the radio on"); g.evaluate("window.__n=0;{const o=pluck;pluck=(...a)=>{__n++;o(...a)}};0"); g.wait_for_timeout(3000); n = g.evaluate("__n"); check(n > 4, f"it plays music ({n} notes in 3 s)"); g.evaluate("T+=60;0"); g.wait_for_timeout(300); check(g.evaluate("playing()"), "and stays on")
+    g.evaluate(hold + "0"); tap("radio"); g.evaluate("__n=0"); g.wait_for_timeout(1500); check(g.evaluate("!playing()&&__n===0"), "another tap switches it off")
+    for k in ("duck", "car", "weights"): g.evaluate(hold + "0"); tap(k); g.wait_for_function(f"carry==='{k}'", timeout=20000); check(True, f"a tap on {k}: he comes to fetch it"); g.evaluate(hold + "0"); g.wait_for_timeout(100); check(g.evaluate("!carry"), "and puts it down when he is called away"); g.evaluate("for(const q of TOYS)q.out=false;0")
+    g.evaluate(GOOD + "SCENES.talk=SCENES.toss=SCENES.tag=SCENES.hangout=SCENES.story=SCENES.sing;act.friend();0"); g.wait_for_function("playing()&&radio.until>T", timeout=60000); a = g.evaluate("radio.until-T"); check(28 < a <= 30.1, f"with a friend the pets switch it on for 30 s ({a:.0f})"); g.evaluate("SCENES.sing=function*(){yield* wait(99)};0"); g.wait_for_function("!playing()", timeout=40000); check(True, "and it goes off by itself"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=Object.keys(GOODS);0")
+    print("   share of what he does by himself:", g.evaluate("(()=>{const n={},o={};let c=0;for(const k of ['toying','training','reading','petted']){}eval('toying=function*(){__a++};training=function*(){__b++};reading=function*(){__c++}');window.__a=window.__b=window.__c=0;for(let i=0;i<6000;i++){lovedAt=askedAt=T;try{idle().next()}catch{}}return [__a/60,__b/60,__c/60].map(v=>v.toFixed(1)+'%')})()")); g.close()
+
 def test_roomba(b):
-    g = page(b, "2027-05-10T13:00"); hold = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());"; dirt = "s.poops=[[.3,.8]];s.dust=[[20,.4,1],[60,.6,2]];"
+    g = page(b, "2027-05-10T13:00"); hold = "run((function*(){cat.x=38;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());"; dirt = "s.poops=[[.3,.8]];s.dust=[[20,.4,1],[60,.6,2]];s.crumbs=[[1,2,0],[-6,3,1]];"
     g.evaluate(GOOD + hold + dirt + "0"); g.wait_for_timeout(500); check(not g.evaluate("bot.out"), "no robot before it is bought"); g.evaluate("s.owned=['roomba'];0"); g.wait_for_timeout(300)
     q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+bot.x/W*r.width,r.top+(bot.y-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("bot.out"), "a tap sends it off"); g.wait_for_timeout(1500); shot(g, [])
-    g.wait_for_function("!bot.out", timeout=40000); check(g.evaluate("!s.poops.length&&!s.dust.length"), "it cleans poop and dust bunnies and goes back to its dock")
-    auto = "(([p,d])=>{s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
-    for args, want in (([0, 2], False), ([0, 3], True), ([1, 0], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies: " + ("starts by itself" if want else "stays"))
+    g.wait_for_function("!bot.out", timeout=40000); check(g.evaluate("!s.poops.length&&!s.dust.length&&!s.crumbs.length"), "it cleans poop, dust bunnies and spilled food and goes back to its dock")
+    auto = "(([p,d,c])=>{s.crumbs=c?[[1,1,0]]:[];s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
+    for args, want in (([0, 2, 0], False), ([0, 3, 0], True), ([1, 0, 0], True), ([0, 0, 1], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies, {args[2]} spilled food: " + ("starts by itself" if want else "stays"))
     g.close()
 
 def test_taps(b):
