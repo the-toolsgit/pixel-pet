@@ -444,7 +444,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 77;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 78;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -885,8 +885,8 @@ function* react(i) {   // a few seconds in front of it, by what is on
 }
 function* watching() {   // he loves it: he switches it on, sits down in front of it and cannot look away
   if (!tv.on) { face({ eyes: "open", mouth: "smile" }); yield* press(true); } yield* go(30, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side", mouth: "smile", tail: "up" }); yield* wait(.5);
-  const t0 = T; for (let i = 0; T - t0 < TVTIME && tv.on && !wantsPoop && !s.asleep; i++) { yield* react(i); if (i === 1 || i % 5 === 4) above("heart"); if (T - tv.from > 30 && T - t0 < TVTIME - 10) { switchTv(true); cat.eyes = "joy"; yield* wait(.6); } if (s.v.fun < 4) add("fun", .02); }
-  save(); if (wantsPoop || s.asleep) return; tv.last = T; if (tv.on) { yield* press(false); } cat.aside = 0; face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
+  const t0 = T, was = { ...s.v }; for (let i = 0; T - t0 < TVTIME && tv.on && !wantsPoop && !s.asleep; i++) { yield* react(i); if (i === 1 || i % 5 === 4) above("heart"); if (T - tv.from > 30 && T - t0 < TVTIME - 10) { switchTv(true); cat.eyes = "joy"; yield* wait(.6); } if (s.v.fun < 4) add("fun", .02); }
+  save(); arrows(was); if (wantsPoop || s.asleep) return; tv.last = T; if (tv.on) { yield* press(false); } cat.aside = 0; face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
 }
 const TOPS = ["headphones", "phone"];   // on top of the cabinet, left and right
 function* listening() {   // he puts on his headphones and sways to music that only he can hear
@@ -1394,12 +1394,12 @@ function* eggHunt() {
 }
 // The lamp follows the sky. A tap switches it by hand until the sky changes
 // The fire burns in the dark and when it is cold outside. A tap lights it or puts it out
-// While he is at school the fire and the candle are out, so nobody leaves a flame alone. A tap then lights one until he is back, and after that everything is as it was before
+// While he is at school the lamp, the fire and the candle are out, so nobody leaves a flame alone. A tap then lights one until he is back, and after that everything is as it was before
 const outNow = () => s.school && Date.now() >= s.school.from && Date.now() < s.school.until;
 const candleOn = () => { const dark = isDark(Date.now()); return outNow() ? !!s.school.candle : !s.asleep && (s.candle && s.candle.dark === dark ? s.candle.on : dark); };
 const fireOn = () => { if (outNow()) return !!s.school.fire; const dark = isDark(Date.now()); return s.fire && s.fire.dark === dark ? s.fire.on : dark || outside().t < 12; };
 const winY = () => Math.max(horizon - 40, 27);
-const lampOn = dark => s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
+const lampOn = dark => outNow() ? !!s.school.lamp : s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
 let hold = null, pull = null, lift = 0;   // pull: a finger on the window. lift: how far the window is open, 0 to 1
 const at = e => {
   if (turn) { const [x, y] = turn < 0 ? [innerHeight - e.clientY, e.clientX] : [e.clientY, innerWidth - e.clientX]; return [x / room.clientWidth * W, y / room.clientHeight * H]; }
@@ -1430,7 +1430,7 @@ room.addEventListener("pointerdown", e => {
   }
   if (holiday(Date.now()) === "love") for (const q of balloons) { const [a, b] = balloonAt(q); if (Math.abs(x - a) < 6 && y > b - 2 && y < b + 12) { tug = 1; play("love"); for (let i = 0; i < 4; i++) bit("heart", a + rnd(-4, 4), b + rnd(-1, 3), { vx: rnd(-3, 3), vy: rnd(-10, -6), life: 1.6 }); return; } }
   if (!s.school && Math.abs(x - cat.x) < 14 && y < cat.y + 3 && y > cat.y - cat.z - 24 - rise()) { if (s.asleep) { s.asleep = false; say("Huh?", "rest"); } else { if (s.v.fun < 4) add("fun", .02); run(petted()); } save(); return; }
-  if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
+  if (lampThere() && Math.abs(x - lamp.x) < 7 && y > horizon - 36 && y < horizon + 5) { const dark = isDark(Date.now()); if (outNow()) s.school.lamp = !lampOn(dark); else s.lamp = { on: !lampOn(dark), dark }; play("click"); save(); return; }
   if (holiday(Date.now()) === "halloween" && (Math.hypot(x - 7.5, y - horizon - 8) < 8 || Math.hypot(x - 36, y - horizon - 6) < 5.5)) { play("spooky"); if (!s.asleep && !isSick()) { say("Boo!", mood()[1]); run((function* () { cat.flip = x > cat.x; face({ pose: "sit", eyes: "open", mouth: "open", tail: "up" }); yield* hops(1, 11); yield* wait(.7); })()); } return; }
   if (festive(Date.now()) && Math.abs(x - tree.x) < 6 && y > tree.y - 13 && y < tree.y + 1) { tree.jig = 1; play("bells"); if (!s.asleep && !isSick()) run(swat()); return; }
   if (x > winX() - 1 && x < winX() + 28 && y > winY() - 1 && y < winY() + 28) { pull = [x, y]; return; }   // a swipe or a tap: the finger decides
@@ -1948,6 +1948,7 @@ function snooze() {
 function physics() {
   snooze(); botStep(); music();
   if (tv.on) { if (!owns("tv") || dinner || s.asleep || s.school) tv.on = false; else if (T > (tv.next || 0) || tv.next > T + 5) tv.next = T + tvSound(); }
+  if (tv.on && me.aside) add("study", -dt * .5 / TVTIME);   // TV makes him forget: half a mark of Smarts in the 2 minutes
   if (s.chef && !dinner) startDinner();
   for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });

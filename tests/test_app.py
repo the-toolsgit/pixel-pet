@@ -109,7 +109,7 @@ def test_tv(b):
     g.evaluate(GOOD + "s.owned=['tv'];Object.assign(ball,{x:66,y:floorY(.95),z:0,vx:0,vy:0,vz:0});run((function*(){cat.x=50;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300); q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+6/W*r.width,r.top+(tvY()-13)/H*r.height]})()")
     g.mouse.click(*q); check(g.evaluate("tv.on"), "a tap switches it on"); g.wait_for_function("me.aside&&Math.abs(me.x-30)<1", timeout=20000); check(True, "he comes, sits in front of it and looks at it"); shot(g, [])
     g.evaluate("act.feed();0"); g.wait_for_timeout(200); check(g.evaluate("!me.aside&&tv.on"), "a button calls him away"); g.evaluate(GOOD + "run((function*(){})());0"); g.wait_for_function("me.aside", timeout=40000); check(True, "he goes back while it is on")
-    g.mouse.click(*q); check(not g.evaluate("tv.on"), "a tap switches it off"); a = g.evaluate("T"); check(done(g, "watching()", 170), "watching ends by itself"); a = g.evaluate("T") - a; check(118 < a < 140, f"after 2 minutes ({a:.0f} s with the way there)"); check(not g.evaluate("tv.on"), "and he switches it off"); g.close()
+    g.mouse.click(*q); check(not g.evaluate("tv.on"), "a tap switches it off"); g.evaluate("s.v.study=4;0"); a = g.evaluate("T"); check(done(g, "watching()", 170), "watching ends by itself"); a = g.evaluate("T") - a; check(118 < a < 140, f"after 2 minutes ({a:.0f} s with the way there)"); k = 4 - g.evaluate("s.v.study"); print(f"   Smarts lost, with the usual forgetting: {k:.2f}"); check(.45 < k < 1, "and it costs him Smarts"); check(not g.evaluate("tv.on"), "and he switches it off"); g.close()
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['tv'];for(const k in SCENES)if(k!=='watch')SCENES[k]=SCENES.watch;act.friend();0"); g.wait_for_function("tv.on&&pal&&pal.aside&&me.aside", timeout=60000); check(True, "a friend watches with him"); g.close()
 
 def test_calls(b):
@@ -218,9 +218,9 @@ def test_story(b):
     g.wait_for_function("!tale", timeout=60000); check(g.evaluate("s.v.study") > a, "a story makes him a little smarter"); g.wait_for_function("!!tale", timeout=60000); g.evaluate("act.feed();0"); g.wait_for_timeout(300); check(g.evaluate("brain !== mate"), "a button ends the story"); g.close()
 
 def test_school(b):
-    g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;0"); g.wait_for_timeout(1200); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
-    check(not g.evaluate("fireOn()") and not g.evaluate("candleOn()"), "fire and candle are out while he is at school"); a = g.evaluate("s.v.study"); g.evaluate("for(let i=0;i<60;i++)pass(1000,Date.now(),false)"); check(abs(g.evaluate("s.v.study") - a - 1) < .1, "a mark of Smarts a minute")
-    g.evaluate("for(let i=0;i<180;i++)pass(1000,Date.now(),false)"); g.wait_for_function("!s.school", timeout=30000); check(g.evaluate("s.v.study") > 4.8 and g.evaluate("fireOn()"), "he comes home when Smarts are full, and the fire is lit again"); g.close()
+    g = page(b, "2026-12-16T19:00"); g.evaluate(GOOD + "s.v.study=2;s.owned=['lamp'];0"); g.wait_for_timeout(1200); check(g.evaluate("lampOn(true)&&glow>.9"), "the lamp is on in the evening"); g.locator("nav button", has_text="Study").click(); g.wait_for_function("outNow()", timeout=40000); g.wait_for_timeout(300)
+    check(not g.evaluate("fireOn()||candleOn()||lampOn(true)"), "lamp, fire and candle are out while he is at school"); a = g.evaluate("s.v.study"); g.evaluate("for(let i=0;i<60;i++)pass(1000,Date.now(),false)"); check(abs(g.evaluate("s.v.study") - a - 1) < .1, "a mark of Smarts a minute")
+    g.evaluate("for(let i=0;i<180;i++)pass(1000,Date.now(),false)"); g.wait_for_function("!s.school", timeout=30000); check(g.evaluate("s.v.study") > 4.8 and g.evaluate("fireOn()&&lampOn(true)"), "he comes home when Smarts are full, and the lamp and the fire are on again"); g.close()
 
 def test_balance(b):
     """The pace of everything. Change these numbers on purpose only."""
