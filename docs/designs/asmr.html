@@ -23,6 +23,9 @@ button:focus-visible{outline:3px solid #fff}
 <p>All made inside the app, no recordings, so each one plays without end and never repeats exactly. Use headphones. Play one at a time.</p>
 <h3>Laptop typing</h3>
 <div id="keys"></div>
+<h3>Clack, softer</h3>
+<p>Four takes on K2, from a little softer to very creamy. K2 is first again to compare.</p>
+<div id="clack"></div>
 <h3>Reading</h3>
 <p>Real words would need recorded voice files, which the app does not use. These whisper in a soft made-up language, like the pets' own voices, with the sounds of the book around them. Option R4 uses the phone's own voice, softly, which sounds different on every phone.</p>
 <div id="read"></div>
@@ -44,6 +47,10 @@ const SWITCH = {
   thock: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 420 * r * (big ? .7 : 1), 1.4, .05, .5, "bandpass", x); thud(t, 150 * r * (big ? .75 : 1), .06, .22, x); burst(t + .07 + Math.random() * .03, 900 * r, 1.2, .03, .12, "bandpass", x); },
   clack: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 2400 * r * (big ? .7 : 1), 2.5, .035, .32, "bandpass", x); burst(t, 700 * r, 1.5, .04, .2, "bandpass", x); burst(t + .06 + Math.random() * .03, 2900 * r, 3, .025, .14, "bandpass", x); },
   cream: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 950 * r * (big ? .7 : 1), 1, .07, .32, "bandpass", x); thud(t, 220 * r, .05, .1, x); burst(t + .08 + Math.random() * .03, 1300 * r, 1, .04, .08, "bandpass", x); },
+  soft: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 1900 * r * (big ? .72 : 1), 1.8, .042, .24, "bandpass", x); burst(t, 600 * r, 1.2, .05, .22, "bandpass", x); burst(t + .06 + Math.random() * .03, 2300 * r, 2, .03, .1, "bandpass", x); },
+  creamy: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 1500 * r * (big ? .72 : 1), 1.3, .055, .22, "bandpass", x); burst(t, 500 * r, 1, .06, .24, "bandpass", x); thud(t, 200 * r, .05, .08, x); burst(t + .07 + Math.random() * .03, 1800 * r, 1.4, .04, .08, "bandpass", x); },
+  mat: (t, x, big) => { const r = .9 + Math.random() * .2; burst(t, 1700 * r * (big ? .72 : 1), 1, .045, .2, "bandpass", x); burst(t, 450 * r, 1.2, .06, .24, "bandpass", x); burst(t + .07 + Math.random() * .03, 2000 * r, 1.2, .03, .06, "bandpass", x); },
+  marble: (t, x, big) => { const r = .95 + Math.random() * .1; burst(t, 2600 * r * (big ? .75 : 1), 4, .03, .17, "bandpass", x); burst(t, 800 * r, 1, .05, .2, "bandpass", x); thud(t, 180 * r, .05, .07, x); burst(t + .065 + Math.random() * .03, 3000 * r, 4, .025, .07, "bandpass", x); },
   click: (t, x, big) => { const r = .95 + Math.random() * .1; burst(t, 4200 * r, 5, .012, .3, "bandpass", x); burst(t + .012, 3800 * r, 5, .01, .22, "bandpass", x); burst(t + .005, 1100 * r * (big ? .7 : 1), 1.4, .05, .2, "bandpass", x); burst(t + .07 + Math.random() * .03, 4000 * r, 5, .01, .12, "bandpass", x); },
 };
 // how somebody types: words of 2 to 9 keys, a space, sometimes a comma pause, an enter, or a long think
@@ -81,15 +88,16 @@ function speakSoft() {
   say(); return () => { alive = false; speechSynthesis.cancel(); };
 }
 const KEYS = [["K1. Thock", "Deep, muffled and round, like a heavy board with lubed linear switches.", "thock"], ["K2. Clack", "Brighter and crisp, a plastic clack with a little ring.", "clack"], ["K3. Creamy", "Smooth and soft in the middle, between the two.", "cream"], ["K4. Clicky", "Sharp, quick clicks, like blue switches.", "click"]];
+const CLACK = [["K2. Clack", "The one you liked, to compare.", "clack"], ["K2a. Soft clack", "The same clack, a bit lower and rounder, less sharp at the top.", "soft"], ["K2b. Creamy clack", "Lower and smoother, with a little warm thud under each key.", "creamy"], ["K2c. Clack on a desk mat", "Softened by a felt mat: the click is still there, but hushed.", "mat"], ["K2d. Marble clack", "A small glassy ring on top of a soft, round press.", "marble"]];
 const READ = [["R1. Whisper", "A soft whispered story in a made-up language, a breath now and then, a page turning.", "whisper"], ["R2. Whisper by the fire", "The same whisper, with a low warm room hum and tiny crackles.", "cozy"], ["R3. Pages only", "No voice: pages turning, fingers sliding on paper, calm breathing.", "pages"], ["R4. Phone voice", "The phone's own voice reads a short bedtime story, slowly and softly.", "voice"]];
 function play(id) {
   setup(); ctx.resume(); clearInterval(timer); timer = null; stopSpeech(); stopSpeech = () => {};
   if (cur === id) { cur = ""; draw(); return; } cur = id; draw();
   const [group, k] = id.split(":"); if (k === "voice") { if ("speechSynthesis" in window) stopSpeech = speakSoft(); return; }
-  const step = group === "k" ? typing(k) : reading(k); if (step.stop) stopSpeech = step.stop; step(); timer = setInterval(step, 50);
+  const step = group === "k" || group === "c" ? typing(k) : reading(k); if (step.stop) stopSpeech = step.stop; step(); timer = setInterval(step, 50);
 }
 const row = (g, [n, d, k]) => `<section><div><h2>${n}</h2><p>${d}</p></div><button data-id="${g}:${k}" class="${cur === g + ":" + k ? "on" : ""}">${cur === g + ":" + k ? "Stop" : "Play"}</button></section>`;
-function draw() { document.getElementById("keys").innerHTML = KEYS.map(q => row("k", q)).join(""); document.getElementById("read").innerHTML = READ.map(q => row("r", q)).join(""); }
+function draw() { document.getElementById("keys").innerHTML = KEYS.map(q => row("k", q)).join(""); document.getElementById("clack").innerHTML = CLACK.map(q => row("c", q)).join(""); document.getElementById("read").innerHTML = READ.map(q => row("r", q)).join(""); }
 document.addEventListener("click", e => { const b = e.target.closest("button"); if (b) play(b.dataset.id); });
 draw();
 }

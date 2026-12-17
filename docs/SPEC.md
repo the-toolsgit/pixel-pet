@@ -177,3 +177,5 @@ Animal, house colors, holiday decorations (By date, Off, or one), weather (Game,
 Version 97 also: during the scary part of Movie night a green light pulses out of the fireplace; the sound of the fire is silent during the chef dinner and every show, even when the fire burns.
 
 **Version 98.** The magician, the spa helper and the chef are 1.3 times as big as my pet (`big`, also in `paw` and the speech bubble). In the magic show a drum roll (`drumRoll`) starts as the waltz fades: snare and timpani swell for 4.7 s with a rising cymbal, then a crash and a deep boom as the sky opens. The caught star lands on the middle of his top hat (`hatTop`) and pulses bigger and smaller in rainbow colors (`caughtStar`, `hueRGB`), in the sky and at home.
+
+**Version 99.** Movie night hides the bowl, its crumbs and the toy (`dinner.tidy`) with a puff and brings them back at the end. The fire goes out during the scary film and lights again after. The fire's sound fades out over about 4 s when any show or the chef dinner starts (`hush2`); after the movie it fades back in as the friends walk out.
