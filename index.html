@@ -444,7 +444,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 76;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 77;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -666,18 +666,50 @@ function thunder(near, kind) {
     o.connect(hi).connect(f).connect(v).connect(side).connect(audio.destination); o.start(t, rnd(0, 3)); o.stop(Math.max(end, last + .6) + .1);
   } catch {}
 }
-// The radio: quiet little tunes, made up as it plays from a few chords, on the same beat that he dances to. It plays only while it is switched on: by a tap until the next tap, or by the pets when a friend is here, for 30 seconds
-const radio = { on: false, until: 0, step: 0, next: 0, tune: 0 }, playing = () => owns("radio") && radio.on, BEAT = .62;
-const switchRadio = (on, sec = 0) => { Object.assign(radio, { on, until: sec ? T + sec : 0, step: 0, next: T + .3, tune: Math.floor(rnd(0, 1e3)) }); play("click"); };
-const CHORDS = [[[48, 64, 67, 71], [45, 60, 64, 67], [50, 65, 69, 72], [43, 62, 65, 71]], [[53, 64, 69, 72], [52, 62, 67, 71], [50, 65, 69, 72], [48, 64, 67, 71]], [[45, 60, 64, 67], [53, 60, 65, 69], [48, 64, 67, 72], [43, 62, 67, 71]]], SCALE = [60, 62, 64, 67, 69, 72, 74];
+// The radio: three upbeat songs (city pop, house, future funk) played by a small band of drums, bass, chords and a lead, on the beat that he dances to. It plays only while it is switched on: by a tap until the next tap, or by the pets when a friend is here, for 30 seconds
+const radio = { on: false, until: 0, step: 0, at: 0, song: 0, band: null }, playing = () => owns("radio") && radio.on, BEAT = .54, STEP = BEAT / 4;   // 111 beats a minute, 16 steps in a bar
+const switchRadio = (on, sec = 0) => { Object.assign(radio, { on, until: sec ? T + sec : 0, step: 0, at: 0, song: radio.song + 1 }); if (radio.band && audio) radio.band.out.gain.setTargetAtTime(0, audio.currentTime, .05); play("click"); };
+// Each song: 4 bars of [bass, chord], the steps of kick, bass [step, half tones above, length] and chords [step, length], and the lead, bar by bar [step, note, length]
+const SONGS = [
+  { name: "city pop", bars: [[41, [57, 60, 64, 67]], [40, [56, 59, 62, 64]], [45, [55, 60, 64, 67]], [36, [58, 60, 64, 67]]], kick: [0, 7, 10], bass: [[0, 0, 2.6], [3, 0, 1], [6, 12, 1.2], [8, 0, 1.6], [11, 7, 1], [14, 10, 1.4]], stab: [[0, 2.5], [3, 1], [6, 3], [11, 1], [14, 1.4]],
+    lead: [[[0, 69, 2], [3, 72, 2], [6, 76, 3], [10, 74, 1.5], [12, 72, 3]], [[0, 71, 2], [3, 74, 2], [6, 71, 3], [10, 68, 4]], [[0, 69, 2], [3, 72, 2], [6, 76, 1.5], [8, 79, 2.5], [11, 76, 2], [14, 74, 2]], [[0, 72, 3], [4, 70, 1.5], [6, 67, 3], [10, 69, 4]]] },
+  { name: "house", bars: [[38, [60, 64, 65, 69]], [43, [59, 64, 65, 69]], [36, [59, 62, 64, 67]], [45, [55, 59, 60, 64]]], kick: [0, 4, 8, 12], bass: [[2, 0, 1.4], [3, 12, .8], [6, 0, 1.4], [7, 12, .8], [10, 0, 1.4], [11, 7, .8], [14, 12, 1.4]], stab: [[0, 1.2], [3, 1.2], [6, 1.6], [10, 1.2], [13, 1.2]],
+    lead: [[[2, 69, 1], [4, 72, 1], [6, 74, 3], [10, 77, 1.5], [12, 76, 3]], [[0, 74, 3], [4, 71, 1], [6, 74, 1], [8, 71, 1.5], [10, 69, 4]], [[2, 67, 1], [4, 71, 1], [6, 72, 3], [10, 76, 1.5], [12, 74, 3]], [[0, 72, 3], [4, 69, 3], [8, 67, 2], [11, 69, 4]]] },
+  { name: "future funk", bars: [[36, [64, 67, 71, 74]], [38, [62, 66, 69, 76]], [40, [62, 67, 71, 74]], [35, [62, 66, 69, 74]]], kick: [0, 4, 8, 12], bass: [[0, 0, 1.2], [2, 12, .8], [4, 0, .8], [6, 12, 1], [8, 0, 1.2], [9, 0, .8], [11, 7, .8], [12, 12, 1], [14, 10, 1.2]], stab: [[0, 3], [4, 1], [7, 2.5], [12, 1], [14, 1]],
+    lead: [[[0, 71, 2], [3, 74, 2], [6, 76, 1.5], [8, 74, 3], [12, 71, 3]], [[0, 69, 2], [3, 71, 2], [6, 74, 3], [10, 69, 4]], [[0, 71, 2], [3, 74, 2], [6, 79, 1.5], [8, 78, 3], [12, 76, 3]], [[0, 74, 3], [4, 71, 3], [8, 69, 2], [11, 66, 1], [12, 69, 3]]] },
+];
+const hz = key => 440 * 2 ** ((key - 69) / 12);
+function newBand() {   // the desk: everything but the drums dips a little on each kick, the lead has an echo, and all of it goes through one soft limiter
+  const gain = v => { const q = audio.createGain(); q.gain.value = v; return q; }, out = gain(0), press = audio.createDynamicsCompressor(), soft = filter("lowpass", 7500), duck = gain(1), lead = gain(1), echo = audio.createDelay(1), back = gain(.34), wet = gain(.3);
+  press.threshold.value = -20; press.ratio.value = 4; press.attack.value = .004; press.release.value = .12; echo.delayTime.value = STEP * 3; lead.connect(duck); lead.connect(echo); echo.connect(filter("lowpass", 2200)).connect(back).connect(echo); echo.connect(wet).connect(duck); duck.connect(soft); soft.connect(press).connect(out).connect(audio.destination);
+  const hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return { ctx: audio, out, soft, duck, lead, hiss };
+}
+// One note: kinds of oscillators through a filter that opens and closes, with a soft start and end
+function tone2(to, t, keys, long, loud, kinds, open, close, attack = .006) {
+  const f = filter("lowpass", open), v = audio.createGain(); f.Q.value = 1.1; f.frequency.setValueAtTime(open, t); f.frequency.exponentialRampToValueAtTime(close, t + Math.max(.08, long * .8)); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + attack); v.gain.setTargetAtTime(loud * .55, t + attack, .09); v.gain.setTargetAtTime(0, t + long, .035); f.connect(v).connect(to);
+  for (const key of keys) for (const [kind, shift, part] of kinds) { const o = audio.createOscillator(), w = audio.createGain(); o.type = kind; o.frequency.value = hz(key); o.detune.value = shift; w.gain.value = part; o.connect(w).connect(f); o.start(t); o.stop(t + long + .25); }
+}
+function hit(to, t, kind, loud) {
+  const b = radio.band, v = audio.createGain(); if (kind === "kick") { const o = audio.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(52, t + .09); v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0005, t + .24); o.connect(v).connect(to); o.start(t); o.stop(t + .26); return; }
+  const o = audio.createBufferSource(), [type, f, q, len] = { clap: ["bandpass", 1700, .8, .15], hat: ["highpass", 7200, .7, .035], open: ["highpass", 6400, .7, .14], shake: ["bandpass", 5200, .9, .05] }[kind], z = filter(type, f); z.Q.value = q; o.buffer = b.hiss;
+  if (kind === "clap") { v.gain.setValueAtTime(0, t); for (const a of [0, .011, .022]) { v.gain.setValueAtTime(loud, t + a); v.gain.exponentialRampToValueAtTime(loud * .3, t + a + .009); } v.gain.setValueAtTime(loud * .8, t + .032); } else v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.0004, t + len + (kind === "clap" ? .03 : 0)); o.connect(z).connect(v).connect(to); o.start(t, Math.random() * .7); o.stop(t + len + .06);
+}
+function groove(step, t) {   // all that sounds on this step. 16 bars: groove, hook, hook with more drums, a break with a build-up
+  const b = radio.band, q = SONGS[radio.song % SONGS.length], at = step % 16, bar = Math.floor(step / 16) % 16, [root, chord] = q.bars[bar % 4], part = bar < 2 ? "start" : bar < 12 ? "hook" : "break", rest = part === "break" && bar < 14, build = bar === 15, long = n => n * STEP;
+  if (q.kick.includes(at) && !rest && !(build && at > 7)) { hit(b.soft, t, "kick", .42); b.duck.gain.setValueAtTime(.5, t); b.duck.gain.linearRampToValueAtTime(1, t + .2); }
+  if ((at === 4 || at === 12) && !rest) hit(b.soft, t, "clap", .62); if (build && at > 7) hit(b.soft, t, "clap", .14 + (at - 8) * .04);
+  if (at % 4 === 2) hit(b.soft, t, at === 14 || radio.song % 3 === 1 ? "open" : "hat", .3); else if (at % 2 === 0 || bar >= 6 && !rest) hit(b.soft, t, at % 2 ? "shake" : "hat", at % 2 ? .13 : .17);
+  if (!rest) for (const [a, up, n] of q.bass) if (a === at) tone2(b.duck, t, [root + up], long(n) * .85, .165, [["sawtooth", 0, .7], ["square", -5, .4]], 1300, 320);
+  for (const [a, n] of q.stab) if (a === at) tone2(b.duck, t, chord, long(n) * .9, .08, [["sawtooth", -7, .5], ["triangle", 6, 1]], rest ? 900 + bar % 4 * 500 : 2600, 750, .008);
+  if (part === "hook" || rest) for (const [a, key, n] of q.lead[bar % 4]) if (a === at) tone2(b.lead, t, [key], long(n) * .8, rest ? .1 : .145, [["triangle", 0, 1], ["square", 4, .28]], 2600, 1200, .01);
+}
 function pluck(key, long, loud, kind = "triangle") {
-  const t = audio.currentTime + .04, o = audio.createOscillator(), v = audio.createGain(); o.type = kind; o.frequency.value = 440 * 2 ** ((key - 69) / 12); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(v).connect(filter("lowpass", 1100)).connect(audio.destination); o.start(t); o.stop(t + long + .05);
+  const t = audio.currentTime + .04, o = audio.createOscillator(), v = audio.createGain(); o.type = kind; o.frequency.value = hz(key); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(v).connect(filter("lowpass", 1100)).connect(audio.destination); o.start(t); o.stop(t + long + .05);
 }
 function music() {
-  if (!radio.on) return; if (!owns("radio") || (radio.until && T > radio.until)) { radio.on = false; play("click"); return; }
-  if (T < radio.next) return; radio.next = Math.max(radio.next + BEAT / 2, T); const i = radio.step++, at = i % 8, bar = Math.floor(i / 8), chord = CHORDS[radio.tune % 3][bar % 4], loud = loudness(s.beeps) * (s.asleep ? .5 : 1); if (!loud || audio?.state !== "running") return;
-  if (at === 0 || at === 5) pluck(chord[0] + (at ? 7 : 0), .9, .016 * loud); if (at === 2 || at === 6) for (const k of chord.slice(1)) pluck(k, .7, .0045 * loud, "sine");
-  const phrase = bar % 4 === 3 ? 3 : bar % 2, luck = chance(radio.tune + phrase * 8 + at, 4); if (at === 0 || luck > .52) pluck(at ? SCALE[Math.floor(chance(radio.tune + phrase * 8 + at, 9) * SCALE.length)] : chord[2], .55, .011 * loud);
+  if (!radio.on) return; if (!owns("radio") || (radio.until && T > radio.until)) { switchRadio(false); return; }
+  const loud = loudness(s.beeps) * (s.asleep ? .45 : 1); if (!loud || audio?.state !== "running") return; if (radio.band?.ctx !== audio) radio.band = newBand(); const now = audio.currentTime; radio.band.out.gain.setTargetAtTime(.12 * loud, now, .06);
+  if (radio.at < now) radio.at = now + .08; while (radio.at < now + .22) { groove(radio.step, radio.at + (radio.step % 2 ? STEP * .14 : 0)); radio.step++; radio.at += STEP; if (radio.step === 16 * 48) { radio.step = 0; radio.song++; } }   // a little ahead, so that the beat is steady. The off-beats come a touch late: swing
 }
 addEventListener("pointerdown", wakeAudio, true); addEventListener("pointerup", wakeAudio, true);
 // Every tune is set lower than it is written, by one factor so that it stays the same tune: its highest note at 400 Hz or less, its lowest not under 120, which a phone cannot play
@@ -821,7 +853,8 @@ function* atCabinet(key) { yield* go(slotAt(key)[0], floorY(.02)); cat.pose = "b
 function* fetchIt(key) { const q = TOYS.find(q => q.key === key); face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); if (q) q.out = true; carry = key; play("click"); cat.pose = "sit"; yield* wait(.3); }
 function* putAway(key) { const q = TOYS.find(q => q.key === key); carry = key; face({ eyes: "open", mouth: "smile" }); yield* atCabinet(key); carry = null; if (q) q.out = false; play("click"); yield* wait(.3); cat.pose = "sit"; }
 // The TV stands at the far left, seen from the side, and shines to the right, where he sits. What is on shows in the color of the light and on his face
-const tv = { on: false, show: "cartoon", from: 0 }, tvY = () => floorY(.82), nook = () => owns("tv") ? 28 : 14;   // nook: where a disgusted friend sits
+const TVTIME = 120;   // he watches for 2 minutes, and a new program starts every 30 s
+const tv = { last: -999, on: false, show: "cartoon", from: 0 }, tvY = () => floorY(.82), TVK = 1.24, TVX = -4.6, nook = () => owns("tv") ? 28 : 14;   // nook: where a disgusted friend sits
 const CHANNELS = {   // hues of the light, how long a picture stays, faces [eyes, mouth, bubble]
   cartoon: { hues: ["#FFD34A", "#FF8AB0", "#7CC8FF", "#A8E88A", "#FFA25A"], cut: .7, faces: [["joy", "open"], ["open", "smile"], ["joy", "smile", "star"], ["open", "open"]], tune: [67, 72, 76, 72] },
   nature: { hues: ["#8FDCA0", "#9AD8FF", "#C8F0A0", "#7CC8C0"], cut: 2.2, faces: [["open", "calm"], ["side", "smile", "sun"], ["joy", "smile", "heart"], ["side", "calm"]], tune: [60, 64, 67, 71] },
@@ -829,6 +862,19 @@ const CHANNELS = {   // hues of the light, how long a picture stays, faces [eyes
   romance: { hues: ["#FFB0C4", "#FFD0A0", "#F59AB8", "#FFE0C0"], cut: 1.8, faces: [["joy", "smile", "heart"], ["open", "smile"], ["shut", "smile", "heart"], ["open", "calm"]], tune: [64, 67, 72, 71] },
 };
 const switchTv = on => { Object.assign(tv, { on, from: T, show: pick(Object.keys(CHANNELS).filter(k => k !== tv.show)), note: 0 }); play("click"); };
+// What comes out of its little speaker: people who talk in mumbles, and the sounds of each channel. Gives the seconds until the next one
+function mumble(t, deep3, syllables, loud) {   // syllables with a melody like speech, no words
+  for (let i = 0; i < syllables; i++) { const long = rnd(.07, .15), o = audio.createOscillator(), f = filter("bandpass", pick([480, 650, 820, 1050, 1300])), v = audio.createGain(), p = deep3 * rnd(.88, 1.16) * (1.08 - i / syllables * .18); o.type = "sawtooth"; f.Q.value = 2.2; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * rnd(.92, 1.08), t + long); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud * rnd(.7, 1), t + .018); v.gain.linearRampToValueAtTime(0, t + long); o.connect(f).connect(v).connect(filter("lowpass", 2400)).connect(audio.destination); o.start(t); o.stop(t + long + .02); t += long + (Math.random() < .2 ? .09 : .012); } return t;
+}
+function bend(t, from, to, long, loud, kind = "triangle", shiver = 0) { const o = audio.createOscillator(), v = audio.createGain(), n = 24, pitch = new Float32Array(n); for (let i = 0; i < n; i++) pitch[i] = from * (to / from) ** (i / (n - 1)) * (1 + shiver * Math.sin(i * 1.9)); o.type = kind; o.frequency.setValueCurveAtTime(pitch, t, long); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(loud, t + Math.min(.04, long / 3)); v.gain.linearRampToValueAtTime(0, t + long); o.connect(v).connect(filter("lowpass", 1800)).connect(audio.destination); o.start(t); o.stop(t + long + .02); }
+function tvSound() {
+  const loud = loudness(s.beeps); if (!loud || audio?.state !== "running") return .5; const t = audio.currentTime + .04, q = CHANNELS[tv.show], say2 = (deep3, n) => mumble(t, deep3, n, .05 * loud) - t, jingle = () => { q.tune.forEach((k, i) => bend(t + i * .16, hz(k), hz(k), .26, .013 * loud)); return 1; };
+  if (T - tv.from < .5) return jingle(); const roll = Math.random();
+  if (tv.show === "cartoon") { if (roll < .22) { bend(t, 260, 760, .28, .014 * loud); return .6; } if (roll < .4) { for (let i = 0; i < 4; i++) bend(t + i * .09, 420 - i * 60, 300 - i * 40, .08, .015 * loud, "square"); return .8; } if (roll < .5) return jingle(); return say2(pick([250, 310]), Math.floor(rnd(4, 9))) + rnd(.15, .7); }
+  if (tv.show === "nature") { if (roll < .4) { for (let i = 0, k = pick([2, 3, 4]); i < k; i++) bend(t + i * .16, rnd(1300, 1500), rnd(1500, 1750), .09, .011 * loud, "sine"); return rnd(.9, 1.6); } if (roll < .5) return jingle(); return say2(118, Math.floor(rnd(7, 14))) + rnd(.6, 1.4); }
+  if (tv.show === "spooky") { if (roll < .34) { bend(t, pick([220, 260]), pick([330, 180]), 1.5, .015 * loud, "sine", .035); return 1.7; } if (roll < .5) { for (const a of [0, .28]) bend(t + a, 130, 70, .16, .05 * loud); return 1; } return say2(pick([140, 225]), Math.floor(rnd(3, 6))) + rnd(.7, 1.6); }
+  if (roll < .4) { q.tune.forEach((k, i) => { bend(t + i * .3, hz(k - 12), hz(k - 12), .7, .012 * loud); if (!i) bend(t, hz(k - 24), hz(k - 24), 1.3, .014 * loud); }); return 1.5; } return say2(pick([128, 205]), Math.floor(rnd(4, 9))) + rnd(.4, 1);
+}
 const tvHue = () => { const q = CHANNELS[tv.show]; return q.hues[Math.floor(chance(Math.floor(T / q.cut) % 9973, 5) * q.hues.length)]; };
 function* press(on) { yield* go(21, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side" }); cat.light = true; cat.arms = [1, null]; yield* wait(.45); if (tv.on !== on) switchTv(on); cat.arms = null; cat.light = false; yield* wait(.4); }
 function* react(i) {   // a few seconds in front of it, by what is on
@@ -839,8 +885,8 @@ function* react(i) {   // a few seconds in front of it, by what is on
 }
 function* watching() {   // he loves it: he switches it on, sits down in front of it and cannot look away
   if (!tv.on) { face({ eyes: "open", mouth: "smile" }); yield* press(true); } yield* go(30, tvY() - .5); cat.flip = false; face({ pose: "sit", eyes: "side", mouth: "smile", tail: "up" }); yield* wait(.5);
-  for (let i = 0, k = pick([10, 13, 16]); i < k && tv.on && !wantsPoop && !s.asleep; i++) { yield* react(i); if (i === 1 || i % 5 === 4) above("heart"); if (i === 8) { switchTv(true); cat.eyes = "joy"; yield* wait(.6); } if (s.v.fun < 4) add("fun", .02); }
-  save(); if (wantsPoop || s.asleep) return; if (tv.on) { yield* press(false); } cat.aside = 0; face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
+  const t0 = T; for (let i = 0; T - t0 < TVTIME && tv.on && !wantsPoop && !s.asleep; i++) { yield* react(i); if (i === 1 || i % 5 === 4) above("heart"); if (T - tv.from > 30 && T - t0 < TVTIME - 10) { switchTv(true); cat.eyes = "joy"; yield* wait(.6); } if (s.v.fun < 4) add("fun", .02); }
+  save(); if (wantsPoop || s.asleep) return; tv.last = T; if (tv.on) { yield* press(false); } cat.aside = 0; face({ eyes: "joy", mouth: "smile" }); yield* wait(1);
 }
 const TOPS = ["headphones", "phone"];   // on top of the cabinet, left and right
 function* listening() {   // he puts on his headphones and sways to music that only he can hear
@@ -850,11 +896,11 @@ function* listening() {   // he puts on his headphones and sways to music that o
   }
   if (s.v.fun < 4) add("fun", .08); save(); face({ eyes: "joy", mouth: "smile" }); yield* wait(1.2); cat.headset = false; yield* putAway("headphones");
 }
-// The phone. ringing: a video call, with the friend on the screen. photo: the last picture, shown for a moment. He takes turns: a picture of himself, a call, a video call
-let ringing = null, photo = null, callNo = 0, flashAt = -9;
+// The phone. ringing: a video call, with the friend on the screen. photo: the last picture, shown for a moment. He takes turns: video calls, calls and pictures of himself, starting anywhere
+let ringing = null, photo = null, callNo = Math.floor(Math.random() * 5), flashAt = -9;
 const snapshot = kinds => { flashAt = T; photo = { at: T, kinds, eyes: kinds.map(() => pick(["joy", "open", "joy"])) }; play("shutter"); };
 function* phoning(what) {
-  what ||= pal ? "photo" : ["photo", "video", "call"][callNo++ % 3]; yield* fetchIt("phone"); yield* go(W / 2 + rnd(-14, 2), floorY(rnd(.55, .85))); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); carry = null; cat.light = true; const stop = () => wantsPoop || s.asleep, kind = pick(Object.keys(PETS).filter(k => k !== kindOf())), other = { kind }, voice = () => as(other, () => play("pet"));
+  what ||= pal ? "photo" : ["video", "photo", "call", "video", "call"][callNo++ % 5]; yield* fetchIt("phone"); yield* go(W / 2 + rnd(-14, 2), floorY(rnd(.55, .85))); cat.flip = false; face({ pose: "sit", eyes: "open", mouth: "smile", tail: "up" }); carry = null; cat.light = true; const stop = () => wantsPoop || s.asleep, kind = pick(Object.keys(PETS).filter(k => k !== kindOf())), other = { kind }, voice = () => as(other, () => play("pet"));
   const words = ["heart", "star", "note", "bowl2", "sun", "moon", "Hi!", toyOf(), PETS[kind].toy];
   if (what === "photo") for (let i = 0; i < 2 && !stop(); i++) { cat.arms = [null, 1]; cat.phone = "back"; cat.eyes = pick(["open", "joy"]); cat.mouth = pick(["smile", "open"]); cat.lean = i ? .06 : -.06; yield* wait(1.3); snapshot([kindOf()]); yield* wait(2.8); cat.lean = 0; }
   else {
@@ -1064,7 +1110,7 @@ function* idle() {
   if (n("fun") <= 2 && s.dust?.length && !pal && T - pokedAt > 24 && Math.random() < .9) return yield* poking();
   if (s.v.fun <= 3 && s.v.rest > .8 && !pal && T - askedAt > (s.v.fun <= 2 ? 22 : 50) && (s.v.fun <= 2 || Math.random() < .7)) return yield* inviting();
   face({ eyes: "open", mouth: word === "Bored" ? "sad" : smile });
-  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []).filter(() => owns("weights")), ...(owns("books") ? ["read", "read", "read"] : []), ...(s.dust?.length || !owns("broom") ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length && owns("broom") ? ["sweep", "sweep"] : []), ...(owns("broom") && willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(playing() && s.v.rest > 1 && word !== "Bored" ? Array(16).fill("dance") : []), ...(s.v.rest > .8 && TOYS.some(q => owns(q.key)) ? ["toy", "toy", "toy"] : []), ...(owns("headphones") ? ["listen", "listen", "listen"] : []), ...(owns("phone") ? ["phone", "phone", "phone"] : []), ...(owns("tv") ? Array(6).fill("tv") : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance", "listen", "tv"].includes(k)))) {   // while he waits for you to play he starts nothing long{
+  switch (pick(["walk", "walk", "walk", "sit", "sit", "loaf", "ball", "ball", "zoom", "groom", "look", ...Array(Math.round(wits() * 5)).fill("window"), ...Array(Math.round(wits() * 3)).fill("explore"), ...(clever() && s.v.rest > 1 ? [...(Object.keys(TRAIN).every(k => s.v[k] > 2.4) ? ["train", "train", "train"] : []).filter(() => owns("weights")), ...(owns("books") ? ["read", "read", "read"] : []), ...(s.dust?.length || !owns("broom") ? [] : ["sweep", "sweep"]), ...(s.crumbs?.length && owns("broom") ? ["sweep", "sweep"] : []), ...(owns("broom") && willDust() ? Array(1 + s.dust.length).fill("dust") : [])] : []), ...(willSinge() ? Array(slow() ? 4 : 2).fill("singe") : []), ...(playing() && s.v.rest > 1 && word !== "Bored" ? Array(16).fill("dance") : []), ...(s.v.rest > .8 && TOYS.some(q => owns(q.key)) ? ["toy", "toy", "toy"] : []), ...(owns("headphones") ? ["listen", "listen", "listen"] : []), ...(owns("phone") ? Array(5).fill("phone") : []), ...(owns("tv") && T - tv.last > 180 ? Array(6).fill("tv") : []), ...(holiday(Date.now()) === "easter" ? ["eggs", "eggs", "eggs", "eggs"] : []), ...(festive(Date.now()) ? ["tree", "tree"] : []), ...(fireOn() ? ["hearth", "hearth"] : [])].filter(k => s.v.fun > 2 || !["read", "train", "sweep", "hearth", "loaf", "window", "dance", "listen", "tv"].includes(k)))) {   // while he waits for you to play he starts nothing long{
     case "tree": yield* swat(); break; case "window": yield* gazing(); break; case "explore": yield* exploring(); break; case "train": yield* training(); break; case "eggs": yield* eggHunt(); break; case "dance": yield* dancing(); break; case "toy": yield* toying(); break; case "listen": yield* listening(); break; case "tv": yield* watching(); break; case "phone": yield* phoning(); break; case "sweep": yield* sweeping(); break; case "dust": yield* dusting(); break; case "singe": yield* singed(); break; case "read": yield* reading(); break;
     case "hearth": yield* go(fire.x + 19, floorY(.06)); cat.flip = false; face({ pose: "loaf", eyes: "shut", mouth: "smile" }); yield* lounge(rnd(28, 55), ["shut", "shut", "joy", "blink"], ["heart", playing() ? "note" : "star"]); break;
     case "walk": yield* go(...spot()); break;
@@ -1133,8 +1179,19 @@ const SCENES = {
   },
   *watch() {   // TV for two, side by side
     if (!tv.on) if (!(yield* both(press(true), take(48, tvY() - 2, false)))) return; if (!(yield* both(take(28, tvY() - .5, false), take(48, tvY() - 2, false)))) return;
-    for (let i = 0; i < 9 && tv.on; i++) if (!(yield* both(react(i), react(i + 1)))) return;
+    const t0 = T; for (let i = 0; T - t0 < TVTIME && tv.on; i++) { if (wantsPoop || s.asleep || !(yield* both(react(i), react(i + 1)))) return; if (i % 6 === 5) as(pick([me, pal]), () => above("heart")); if (T - tv.from > 30 && T - t0 < TVTIME - 10) switchTv(true); }
     add("fun", .06); for (const q of [me, pal]) { q.aside = 0; q.eyes = "joy"; as(q, () => above("heart")); } if (tv.on) yield* both(press(false), wait(.5));
+  },
+  *ring() {   // the two of them call a third friend, with or without a picture
+    const kind = pick(Object.keys(PETS).filter(k => k !== pal.kind && k !== as(me, kindOf))), video = Math.random() < .65, voice = () => as({ kind }, () => play("pet")), words = ["heart", "star", "note", "bowl2", "Hi!", "sun", PETS[kind].toy, PETS[pal.kind].toy];
+    if (!(yield* both(fetchIt("phone"), take(W / 2 - 17, floorY(.6), true)))) return; if (!(yield* both(take(W / 2 + 4, floorY(.6), false), wait(.1)))) return; carry = null; me.light = true; me.arms = [null, 1]; me.phone = "back"; play("ring"); if (!(yield* both(wait(1.6), wait(1.6)))) return;
+    if (video) ringing = { kind, talk: false, from: T, two: true }; else { me.phone = "ear"; me.arms = [null, 2]; } voice(); for (const q of [me, pal]) { tell(q, "Hi!", 1.5, q === me ? 0 : .5); q.eyes = "joy"; } if (!(yield* both(hops(1, 3), hops(2, 3)))) return; yield* wait(.8);
+    for (let i = 0; i < 8; i++) {   // my pet, the one on the phone, the visitor, the one on the phone
+      const who = i % 4 === 0 ? me : i % 4 === 2 ? pal : null, other = who === me ? pal : me;
+      if (who) { other.eyes = pick(["open", "side", "joy"]); other.mouth = "smile"; if (!(yield* who === me ? both(speak(pick(words)), wait(1.9)) : both(wait(1.9), speak(pick(words))))) return; }
+      else { if (ringing) ringing.talk = true; voice(); for (const q of [me, pal]) { q.eyes = i % 4 === 3 ? "joy" : "open"; q.mouth = "smile"; } if (!(yield* i % 4 === 3 ? both(hops(2, 3), hops(2, 2)) : both(wait(1.7), wait(1.7)))) return; yield* wait(.9); if (ringing) ringing.talk = false; if (i % 4 === 3) as(pick([me, pal]), () => above("heart")); }
+    }
+    tell(me, "Bye!", 1.5); tell(pal, "Bye!", 1.5, .4); voice(); if (ringing) ringing.talk = true; if (!(yield* both(wait(1.7), wait(1.7)))) return; ringing = null; play("click"); me.arms = null; me.light = false; me.phone = null; add("fun", .1); yield* both(putAway("phone"), wait(.5));
   },
   *photo() {   // a picture of the two of them
     if (!(yield* both((function* () { yield* fetchIt("phone"); })(), take(W / 2 - 13, floorY(.55), true)))) return; if (!(yield* both(take(W / 2 + 9, floorY(.55), false), wait(.1)))) return;
@@ -1159,7 +1216,7 @@ const SCENES = {
   },
 };
 // What friends can do together: they sing only with the radio, and read only with the books
-const together = tired => [...(tired ? ["hangout", "talk", ...(owns("tv") ? ["watch"] : [])] : ["talk", "talk", "toss", "toss", "tag", "hangout", ...(owns("radio") ? ["sing"] : []), ...(owns("phone") ? ["photo"] : []), ...(owns("tv") ? ["watch", "watch"] : []), ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])]), ...(owns("books") ? ["story", ...(tired ? [] : ["story"])] : [])];
+const together = tired => [...(tired ? ["hangout", "talk", ...(owns("tv") ? ["watch"] : [])] : ["talk", "talk", "toss", "toss", "tag", "hangout", ...(owns("radio") ? ["sing"] : []), ...(owns("phone") ? ["photo", "ring", "ring"] : []), ...(owns("tv") ? ["watch", "watch"] : []), ...(s.v.fun <= 2 ? ["toss", "toss", "tag", "tag"] : [])]), ...(owns("books") ? ["story", ...(tired ? [] : ["story"])] : [])];
 function* stroll(x, y) { yield* go(clamp(x, 14, W - 14), y); }
 function* visiting(arrive) {   // runs with cat = pal
   if (arrive) {
@@ -1358,7 +1415,7 @@ room.addEventListener("pointerdown", e => {
   if (i >= 0) { const p = s.poops.splice(i, 1)[0]; add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", p[0] * W, poopY(p) - 3, { vx: rnd(-14, 14), vy: rnd(-16, -4), life: .6 }); say("All clean", "clean"); play("splash"); save(); return; }
   // the small things from the shop: the robot, the radio and the toys
   const near2 = [...(owns("roomba") ? [[bot.x, bot.y - 2, startBot]] : []), ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [q.x, floorY(q.f) - q.z - 3, () => poke(q, x < q.x ? 1 : -1)])].map(([a, b, f]) => [Math.hypot(x - a, y - b), f]).filter(q => q[0] < 8).sort((a, b) => a[0] - b[0])[0]; if (near2) { near2[1](); return; }
-  if (owns("tv") && !dinner && x < 14 && y > tvY() - 23 && y < tvY() + 1 && !(Math.abs(x - me.x) < 11 && me.y > tvY() && y > me.y - 22)) { switchTv(!tv.on); say(tv.on ? "TV on" : "TV off", mood()[1]); if (tv.on && !pal && !s.school && !s.asleep && !isSick()) run(watching()); return; }
+  if (owns("tv") && !dinner && x < 13.5 && y > tvY() - 28 && y < tvY() + 1 && !(Math.abs(x - me.x) < 11 && me.y > tvY() && y > me.y - 22)) { switchTv(!tv.on); say(tv.on ? "TV on" : "TV off", mood()[1]); if (tv.on && !pal && !s.school && !s.asleep && !isSick()) run(watching()); return; }
   // in the cabinet: the radio goes on and off, a toy or the weights he comes to fetch
   const kept = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : STORE.find(k => { const [a, b] = slotAt(k); return inStore(k) && Math.abs(x - a) < 5.4 && y > b - 8.2 && y <= b + .6; }), able = !s.school && !s.asleep && !isSick() && s.v.rest >= 1;
   const top = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : TOPS.find(k => { const [a, b] = slotAt(k); return onTop(k) && Math.abs(x - a) < 5.6 && y > b - 8 && y <= b; });
@@ -1692,7 +1749,7 @@ function drawCards() {
   const bright = T - flashAt; if (bright >= 0 && bright < .3) { light(me.x + 9, me.y - 14 - LIFT[AGE], 26, "255,255,255", .75 * (1 - bright / .3)); }
   if (ringing) {   // the video call, large enough to see who it is
     const f = Math.min(1, (T - ringing.from) * 5), w = 21, h = 27, x = clamp(me.x + 12, 2, W - w - 2), y = me.y - 19 - LIFT[AGE] - h + (1 - f) * 4; g.globalAlpha = f; g.fillStyle = "#26304A"; g.beginPath(); g.roundRect(px(x), px(y), px(w), px(h), px(3)); g.fill(); rect("#C9DCF6", x + 1.2, y + 2.2, w - 2.4, h - 7); rect("#E9D8F4", x + 1.2, y + 12, w - 2.4, h - 16.8); rect("#7F8BA0", x + w / 2 - 1.5, y + .9, 3, .5); g.globalAlpha = 1;
-    if (f === 1) { const talk = ringing.talk && Math.floor(T * 6) % 2; faceIn(ringing.kind, x + 1.2, y + 2.2 + (ringing.talk ? Math.sin(T * 9) * .3 : 0), w - 2.4, h - 7, .95, T % 3.4 < .14 ? "blink" : ringing.talk ? "open" : "joy", talk ? "open" : "smile"); rect("#26304A", x + 1.2, y + h - 4.8, w - 2.4, 4.8); g.fillStyle = "#26304A"; rect("#FFFFFF", x + w - 7.6, y + 2.8, 5.8, 6.6); rect("#FFE3EA", x + w - 7.2, y + 3.2, 5, 5.8); faceIn(as(me, kindOf), x + w - 7.2, y + 3.2, 5, 5.8, .26, "open", me.mouth === "open" ? "open" : "smile"); disc("#E5485E", x + w / 2, y + h - 2.4, 1.5); rect("#FFFFFF", x + w / 2 - .8, y + h - 2.7, 1.6, .6); }
+    if (f === 1) { const talk = ringing.talk && Math.floor(T * 6) % 2; faceIn(ringing.kind, x + 1.2, y + 2.2 + (ringing.talk ? Math.sin(T * 9) * .3 : 0), w - 2.4, h - 7, .95, T % 3.4 < .14 ? "blink" : ringing.talk ? "open" : "joy", talk ? "open" : "smile"); rect("#26304A", x + 1.2, y + h - 4.8, w - 2.4, 4.8); g.fillStyle = "#26304A"; const both2 = ringing.two && pal ? 5 : 0; rect("#FFFFFF", x + w - 7.6 - both2, y + 2.8, 5.8 + both2, 6.6); rect("#FFE3EA", x + w - 7.2 - both2, y + 3.2, 5 + both2, 5.8); if (both2) faceIn(pal.kind, x + w - 12.2, y + 3.2, 5, 5.8, .26, "open", pal.mouth === "open" ? "open" : "smile"); faceIn(as(me, kindOf), x + w - 7.2, y + 3.2, 5, 5.8, .26, "open", me.mouth === "open" ? "open" : "smile"); disc("#E5485E", x + w / 2, y + h - 2.4, 1.5); rect("#FFFFFF", x + w / 2 - .8, y + h - 2.7, 1.6, .6); }
   }
   if (photo) {   // the picture he just took
     const t = T - photo.at - .25, two = photo.kinds.length > 1, w = two ? 31 : 20, h = 22; if (t > 2.4) photo = null; else if (t > 0) { const f = Math.min(1, t * 6, (2.4 - t) * 5), mid = two && pal ? (me.x + pal.x) / 2 : me.x + 6, x = clamp(mid - w / 2, 2, W - w - 2), y = me.y - 27 - LIFT[AGE] - h + (1 - f) * 3; g.globalAlpha = Math.max(0, f); rect("rgba(20,20,50,.3)", x + .7, y + .9, w, h); rect("#FFFDF8", x, y, w, h); rect("#BFE3F2", x + 1.5, y + 1.5, w - 3, h - 6); rect("#F9D9DF", x + 1.5, y + 11, w - 3, h - 15.5); if (two) { faceIn(photo.kinds[0], x + 1.5, y + 1.5, 14, h - 6, .8, photo.eyes[0], "smile"); faceIn(photo.kinds[1], x + w - 15.5, y + 1.5, 14, h - 6, .8, photo.eyes[1], "smile"); } else faceIn(photo.kinds[0], x + 1.5, y + 1.5, w - 3, h - 6, .9, photo.eyes[0], "smile"); draw(ART.heart, x + w / 2 - ART.heart.width * .25, y + h - 3.8, .5); g.globalAlpha = 1; }
@@ -1702,11 +1759,11 @@ function drawCards() {
 let tvInk = null;
 function tvBeam() {
   if (!tv.on || !owns("tv") || dinner) { tvInk = null; return; } const want = rgb(tvHue()); tvInk = tvInk ? tvInk.map((v, i) => v + (want[i] - v) * Math.min(1, dt * 14)) : want; const ink = tvInk.map(Math.round).join(), y = tvY(), k = (.3 + .34 * dim) * (.9 + .1 * Math.sin(T * 23)) * Math.min(1, (T - tv.from) * 4 + .2);
-  const z = g.createLinearGradient(px(13.6), 0, px(56), 0); z.addColorStop(0, `rgba(${ink},${Math.min(1, k * 1.5)})`); z.addColorStop(.35, `rgba(${ink},${k * .7})`); z.addColorStop(1, `rgba(${ink},0)`); g.globalCompositeOperation = "screen"; g.fillStyle = z; g.beginPath(); for (const [a, b] of [[13.6, -19], [56, -31], [56, 7], [13.6, -10]]) g.lineTo(px(a), px(y + b)); g.fill(); g.globalCompositeOperation = "source-over";
+  const z = g.createLinearGradient(px(12.6), 0, px(56), 0); z.addColorStop(0, `rgba(${ink},${Math.min(1, k * 1.5)})`); z.addColorStop(.35, `rgba(${ink},${k * .7})`); z.addColorStop(1, `rgba(${ink},0)`); g.globalCompositeOperation = "screen"; g.fillStyle = z; g.beginPath(); for (const [a, b] of [[12.6, -23.5], [56, -36], [56, 7], [12.6, -12.4]]) g.lineTo(px(a), px(y + b)); g.fill(); g.globalCompositeOperation = "source-over";
   light(25, y + 1, 22, ink, k * .9, .3);
 }
 function tvGlow() {
-  if (!tvInk) return; const ink = tvInk.map(Math.round).join(), y = tvY(), k = .3 + .3 * dim; light(14, y - 14.5, 9, ink, k * 1.3); g.globalCompositeOperation = "soft-light"; light(20, y - 12, 22, ink, .5 + .4 * dim); g.globalCompositeOperation = "source-over"; light(20, y - 13, 12, ink, k * .5);
+  if (!tvInk) return; const ink = tvInk.map(Math.round).join(), y = tvY(), k = .3 + .3 * dim; light(13, y - 18, 10, ink, k * 1.3); g.globalCompositeOperation = "soft-light"; light(20, y - 14, 23, ink, .5 + .4 * dim); g.globalCompositeOperation = "source-over"; light(19, y - 16, 12, ink, k * .5);
 }
 function dinnerThings() {
   const d = dinner; if (!d) return []; const mid = W / 2, ty = tableY(), cy = cartY(), all = [], cooked = d.food !== null;
@@ -1794,7 +1851,7 @@ function paint() {
   for (const [a, b, c] of s.crumbs || []) { rect(["#8C5738", "#6B4130", "#D9A06F"][c], bowl.x + a, bowl.y + b, c === 2 ? 1 : 1.5, 1); }
   const things = [
     ...dinnerThings(),
-    ...(owns("tv") && !dinner?.noBed ? [[tvY(), () => { const y = tvY(); shade(7, y, 15); show("tv", 0, y - 25); if (tv.on) { const c = tvHue(); g.globalAlpha = .9; rect(c, 12.95, y - 18.8, .75, 8.6); rect("#FFFFFF", 13.3, y - 17.4, .6, 5.8); g.globalAlpha = 1; } rect(tv.on ? "#7CF0A0" : "#A83A44", 11.4, y - 10.2, .67, .67); }]] : []),
+    ...(owns("tv") && !dinner?.noBed ? [[tvY(), () => { const y = tvY(); const at = (c, a, b, w, h) => rect(c, TVX + a * TVK, y - 25 * TVK + b * TVK, w * TVK, h * TVK); shade(4, y, 18); show("tv", TVX, y - 25 * TVK, false, TVK); if (tv.on) { g.globalAlpha = .9; at(tvHue(), 12.95, 6.2, .75, 8.6); at("#FFFFFF", 13.3, 7.6, .6, 5.8); g.globalAlpha = 1; } at(tv.on ? "#7CF0A0" : "#A83A44", 11.4, 14.8, .6, .6); }]] : []),
     ...TOYS.filter(q => owns(q.key) && q.out && carry !== q.key).map(q => [floorY(q.f), () => { const [w, h] = WARES[q.key], y = floorY(q.f); shade(q.x, y, w * TOYK); show(q.key, q.x - w * TOYK / 2, y - h * TOYK + .4 - q.z, q.flip, TOYK); }]),
     ...(carry ? [[me.y + .02, () => { const z = STOREK[carry], [w, h] = WARES[carry]; show(carry, me.x + (me.flip ? 10 : -10) - w * z / 2, me.y - me.z - 4 - rise() - h * z / 2, !me.flip, z); }]] : []),
     ...(owns("blanket") && tucked() ? [[me.y + .03, () => draw(ware("cover", 0), me.x - 14, me.y - me.z - 12.2 - AGE * .6 + Math.sin(T * 1.7) * .18)]] : []),
@@ -1890,7 +1947,7 @@ function snooze() {
 }
 function physics() {
   snooze(); botStep(); music();
-  if (tv.on) { if (!owns("tv") || dinner || s.asleep || s.school) tv.on = false; else { const n = Math.floor((T - tv.from) / .34), at = n % 26; if (n !== tv.note) { tv.note = n; const loud = loudness(s.beeps); if (at < 4 && loud && audio?.state === "running") pluck(CHANNELS[tv.show].tune[at], .45, .0045 * loud); } } }   // faint music from the TV now and then
+  if (tv.on) { if (!owns("tv") || dinner || s.asleep || s.school) tv.on = false; else if (T > (tv.next || 0) || tv.next > T + 5) tv.next = T + tvSound(); }
   if (s.chef && !dinner) startDinner();
   for (const q of TOYS) { q.x += q.v * dt; q.v *= Math.exp(-(q.key === "car" ? 1.1 : 3) * dt); if (q.x < 7 || q.x > W - 7) { q.x = clamp(q.x, 7, W - 7); q.v *= -.6; q.flip = !q.flip; } q.z += q.vz * dt; q.vz -= 130 * dt; if (q.z <= 0) { q.z = 0; q.vz = 0; } }
   if (ball.carried) Object.assign(ball, { x: me.x + (me.flip ? 10 : -10), y: me.y + .6, z: 5 + me.z, vx: 0, vy: 0, vz: 0, spin: 0 });
