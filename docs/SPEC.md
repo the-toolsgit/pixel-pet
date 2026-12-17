@@ -19,6 +19,7 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | `asleep`, `school` | `school = {from, until, fire, candle, lamp}`; `until` is `OUT` (7e15) while he is there, 9e15 on his way |
 | `poops`, `due`, `poopAt` | `[x 0..1, y 0..1]` on the floor; times of those to come; next one without a meal |
 | `dust`, `dustAt`, `sweptAt` | `[x, floor 0..1, phase]`; time of the next; when he last swept one |
+| `litter`, `show`, `seen` | what a party left on the floor; the show that is paid for and not over; who went by the window lately |
 | `owned` | keys of the things from the shop that he has (absent: none) |
 | `crumbs`, `strain` | crumbs by the bowl; throws in a row |
 | `singedAt`, `ajar` | when he last burned his paw; is the window open |
@@ -52,6 +53,11 @@ The code in `index.html` is the truth. This says what it does and why, so that i
 | Blanket | on the bed | covers him when he lies in bed (`cover`, `tucked`) |
 
   **Experiences** are bought each time and happen right away. **Chef dinner** (`s.chef`, `dining`, `dinner`, `dinnerThings`): 40 seconds, all on one clock (`cues` and the times in `dining`): 0 a chef rolls in with a cart, 2.6 the bed goes, 3.7 tuxedo, 5.4 table and chair, 5.6 chopping, 10 the pan, 14.6 a big flame, 18.6 the dish under a cover, 19.6 it opens, 20 to 26 salmon, 27 to 31 strawberry cake, 32 cleaning, 35 the table goes, 37 goodbye, 38 the bed is back. Then he walks to bed and lies there belly up (pose `belly`) for 20 seconds. Food full, Fun +1.5. Buttons and taps do not interrupt it; if the app closes it starts again. Not while he is sick, at school or with a friend. The chef is a bear, or a dog if my pet is a bear. Clothes: `dress` (`wear`: `tux`, `chef`).
+
+  **Three more shows** (`SHOWS`, `s.show`, `theater`, `acting`, `STING`), with the same rules as the chef: at once, never interrupted, again from the start if the app closes.
+  - **Magic show**, 47 s: a cat (or a dog) in a cape appears in smoke; flowers from the wand, endless scarves, a bunny and doves out of the hat, the bed floats and vanishes, flying cards; my pet asks for more, goes into the box, is gone, looks out of the hat, floats through the air and laughs. Then he tries a trick himself. Fun +2.
+  - **Spa day**, 52 s: a bunny (or a cat) with a trolley; tub, shower, scrub with foam, rinse, towel, blow-dry until he is a ball of fluff (`fluff`), mask with cucumbers (`wearExtras`), mirror and a bow. Clean full, Fun +1, Health +0.5.
+  - **Dance party**, 62 s: the five other animals come in and say hi; disco ball, lights, speakers and the songs of the radio (`dinner.band`, also without the radio); 16 s each for himself, then all the same steps on the beat (`DANCE`), a conga, confetti, laughter, goodbye. They leave 10 things behind (`s.litter`: [x, floor, what], `JUNK`) and crumbs; he sighs and cleans up (`tidying`, 3 or 4 at a time, with the broom if he has one). A tap, the roomba and Wash clear it too. Fun +2.5, Energy -0.8, Clean -0.5.
 
   **Cabinet** (`STORE`, `cabX`, `slotAt`, `fetchIt`, `putAway`): open, under the window, there as soon as he has one of the four things in it. By himself (about 1 in 10 of the things he does for the toys, as often for the weights) or when you tap a thing, he goes there, takes it, uses it and puts it back. If he is called away, a toy stays on the floor until the next time; headphones, phone and weights he lays beside him (`left`) and brings back himself as soon as he is free (not while a friend is here). A friend waits until he is done (`busy`).
 

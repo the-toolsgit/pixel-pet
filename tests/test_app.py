@@ -98,7 +98,7 @@ def test_goods(b):
 
 def test_dinner(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.food=1;s.v.health=1;openSheet('shop');0"); check(g.evaluate("$('treats').querySelector('button').disabled"), "no chef while he is sick"); g.evaluate("s.v.health=5;showShop();window.__t=T;0")
-    g.locator("#treats button").click(); g.wait_for_function("!!dinner?.chef", timeout=5000); check(g.evaluate("!$('shop').open&&s.chef"), "bought: the chef comes at once"); g.wait_for_function("dinner.table&&dinner.noBed&&me.wear==='tux'", timeout=15000); check(True, "a table instead of the bed, and a tuxedo")
+    g.locator("#treats button").first.click(); g.wait_for_function("!!dinner?.chef", timeout=5000); check(g.evaluate("!$('shop').open&&s.chef"), "bought: the chef comes at once"); g.wait_for_function("dinner.table&&dinner.noBed&&me.wear==='tux'", timeout=15000); check(True, "a table instead of the bed, and a tuxedo")
     g.locator("nav button", has_text="Sleep").click(); check(g.evaluate("!s.asleep&&!!dinner"), "buttons do not interrupt it"); g.evaluate("save();0"); g.reload(); g.wait_for_function("!!dinner?.chef", timeout=8000); check(True, "after a restart the dinner starts again"); g.evaluate("window.__t=T;0")
     g.wait_for_function("dinner&&!dinner.chef", timeout=60000); t = g.evaluate("T-__t"); check(38 < t < 41.5, f"it takes 40 seconds ({t:.1f})"); check(g.evaluate("s.v.food>4.8&&!dinner.noBed&&!me.wear&&!s.chef"), "he is full, the bed is back, the tuxedo is off")
     g.wait_for_function("me.pose==='belly'", timeout=10000); a = g.evaluate("T"); g.wait_for_function("me.pose!=='belly'", timeout=40000); t = g.evaluate("T") - a; check(19 < t < 22, f"belly up for 20 seconds ({t:.1f})"); g.wait_for_timeout(300); check(g.evaluate("!dinner"), "then life goes on"); g.close()
@@ -117,6 +117,20 @@ def test_calls(b):
     for r, name in ((0, "video call"), (.99, "video call")):
         g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['phone'];{const R=Math.random,o=SCENES.ring;SCENES.ring=function*(){const q=o();Math.random=()=>%s;try{const f=q.next();Math.random=R;if(!f.done)yield}finally{Math.random=R}yield* q}};for(const k in SCENES)if(k!=='ring')SCENES[k]=SCENES.ring;act.friend();0" % r)
         g.wait_for_function("ringing&&ringing.talk", timeout=60000); check(g.evaluate("!ringing||(ringing.kind!==pal.kind&&ringing.kind!==as(me,kindOf))"), name + " to a third friend"); g.wait_for_timeout(500); g.screenshot(path=os.path.join(OUT, f"{name.replace(' ', '_')}.png")); g.wait_for_function("!me.phone&&!ringing&&!carry", timeout=60000); check(True, "and it ends, the phone is back"); g.close()
+
+def test_shows(b):
+    JS = """async()=>{const keep=audio,out={};for(const k of Object.keys(STING)){const off=new OfflineAudioContext(1,44100*9,44100);audio=off;STING[k](.05,1);const b=(await off.startRendering()).getChannelData(0);let pk=0;for(const v of b)pk=Math.max(pk,Math.abs(v));out[k]=+pk.toFixed(3)}audio=keep;return out}"""
+    for n, (key, title, secs, good) in enumerate((("magic", "Magic show", 47, "s.v.fun>3.5"), ("spa", "Spa day", 52, "s.v.clean>4.8"), ("party", "Dance party", 62, "s.v.fun>4&&s.litter.length>=6"))):
+        g = page(b, "2027-05-10T13:00")
+        if not n: loud = g.evaluate(JS); print("   loudest moment of each sound:", loud); check(max(loud.values()) < .16, "no sound is too loud")
+        g.evaluate(GOOD + "s.v.fun=2;s.v.clean=2;s.poopAt=Date.now()+9e8;openSheet('shop');0"); g.locator("#treats .good", has_text=title).locator("button").click(); g.wait_for_function(f"dinner?.kind==='{key}'", timeout=5000); check(g.evaluate(f"!$('shop').open&&s.show==='{key}'"), title + ": starts as soon as it is bought")
+        g.locator("nav button", has_text="Feed").click(); g.mouse.click(200, 600); check(g.evaluate(f"dinner?.kind==='{key}'"), "nothing interrupts it"); g.wait_for_timeout(3000); g.evaluate("save();0"); g.reload(); g.wait_for_function(f"dinner?.kind==='{key}'", timeout=8000); check(True, "after a restart it begins again"); g.evaluate("s.v.fun=2;s.v.clean=2;window.__t=T;0")
+        g.wait_for_function("!s.show", timeout=90000); t = g.evaluate("T-__t"); check(abs(t - secs) < 1.5, f"it takes {secs} seconds ({t:.1f})"); check(g.evaluate(good), "and does him good"); g.wait_for_function("!dinner", timeout=15000); check(g.evaluate("!me.wear&&!me.extra&&!me.hidden&&!me.fluff&&!me.arms&&!radio.live"), "afterwards everything is as before")
+        if key == "party":
+            k = g.evaluate("s.litter.length"); g.wait_for_function(f"s.litter.length<{k}", timeout=60000); check(True, "he sighs and begins to clean up"); g.evaluate("run((function*(){cat.x=38;cat.y=floorY(.05);face({pose:'sit'});yield* wait(999)})());s.litter=[[20,.7,0],[50,.8,1]];0"); g.wait_for_timeout(200)
+            q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+20/W*r.width,r.top+(floorY(.7)-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("s.litter.length") == 1, "a tap takes a piece away"); g.evaluate("s.owned=['roomba'];s.poops=[];s.dust=[];s.crumbs=[];0"); g.wait_for_function("!s.litter.length", timeout=60000); check(True, "the roomba takes the rest")
+            g.evaluate("s.owned=['broom'];s.litter=[[20,.7,0],[50,.8,1]];0"); check(done(g, "tidying(3)", 90) and g.evaluate("!s.litter.length&&!me.broom"), "with the broom he sweeps it up and puts the broom back"); g.evaluate("s.litter=[[20,.7,0]];act.wash();0"); check(g.evaluate("!s.litter.length"), "Wash clears it too")
+        g.close()
 
 def test_cabinet(b):
     g = page(b, "2027-05-10T13:00"); spot = "(k=>{const r=room.getBoundingClientRect(),[a,c]=slotAt(k);return [r.left+a/W*r.width,r.top+(c-3)/H*r.height]})"; hold = "run((function*(){cat.x=16;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());"
