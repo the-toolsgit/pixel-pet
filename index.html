@@ -421,7 +421,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 71;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 72;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -528,7 +528,7 @@ function pass(ms, now, away) {
   const ails = (v.food <= 2) + (!away && (v.clean <= 2 || s.poops.length > 0)) + (v.rest <= 2 && !s.asleep); const filth = s.poops.length > 0 && s.dust?.length >= 2 ? (away ? .75 : 1.5) : 0;   // poop and dust bunnies together make the home unhealthy
   add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3 + filth));
   if (company) { stir(ms / 60000 * 2); add("fun", h * (gross() ? -15 : unhappy() ? 9 : 15)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in 4 minutes, and it makes him a little tired, hungry and dirty
-  if (away && owns("roomba") && (s.poops.length || s.crumbs?.length || s.dust?.length >= 3) && Math.random() < ms / (20 * 60000)) { s.poops = []; s.dust = []; s.crumbs = []; }   // the roomba also works while the app is closed
+  if (away && owns("roomba") && (s.poops.length || s.crumbs?.length || s.dust?.length >= 2) && Math.random() < ms / (20 * 60000)) { s.poops = []; s.dust = []; s.crumbs = []; }   // the roomba also works while the app is closed
   while (s.due.length && s.due[0] <= now && (quiet || !s.asleep)) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
 }
 let wantsPoop = false;
@@ -1532,13 +1532,15 @@ function drawCurtains(x, y) {
   rect(mix("#8A5638", "#4B3036", dim), x - 3.5, y - 2.4, 33, 1); rect(mix("#B67C50", "#6B4A48", dim), x - 3.5, y - 2.4, 33, FP); for (const a of [-4.3, 28.9]) disc(mix("#B67C50", "#6B4A48", dim), x + a + .4, y - 1.9, 1);
   for (const side of [0, 1]) { const blow = lift * Math.sin(T * 1.7 + side) * .02 * (1 + weather.wind / 25); g.save(); g.translate(px(side ? x + 29 : x - 3), px(y - 2)); g.transform(side ? -1 : 1, 0, blow, 1, 0, 0); for (const n of [0, 1]) if (!n || dim > .01) { const c = ware("curtain", n); g.globalAlpha = n ? dim : 1; g.drawImage(c, 0, 0, px(c.aw), px(c.ah)); } g.globalAlpha = 1; g.restore(); }
 }
+// How much of the night is in the room, by the height of the sun. It gets darker little by little from about 40 minutes before sunset, then night falls: after that the lamp, the fire and the string lights do the work. The same backwards in the morning
+const dusk = up => up < -3 ? clamp(.75 + (-3 - up) / 3 * .25, .75, 1) : .4 * clamp((7 - up) / 8, 0, 1);
 function paint() {
   placeTree(); bed.x = festive(Date.now()) && spotOf().key === "window" ? 48 : 51;
   if (T - skyAt > 1) { skyAt = T; growUp(); sky = sun(Date.now()); goal = outside(); weather ||= { ...goal }; if (Math.floor(T) % 15 === 0) keepWeather(); }
   const q = dt * (T < hurry ? 5 : 1); for (const [k, v] of [["cover", .16], ["rain", .22], ["snow", .22], ["wind", 9]]) weather[k] += clamp(goal[k] - weather[k], -v * q, v * q);
   weather.storm = goal.storm && weather.rain > .4; drift += dt * (.5 + weather.wind * .09); blown += dt * weather.wind / 10; if (T > airAt) { airAt = T + .25; ambience(weather); }
   bolt = 0; if (weather.storm) { if (T > boltAt) { boltAt = T + CLAPS[clap++ % CLAPS.length]; boltOn = T; boltX = rnd(3, 18); near = Math.random() < .3 ? rnd(.75, 1) : rnd(.1, .6); thunder(near); if (near > .7 && idling && !s.asleep && !isSick()) run(startled()); } const a = T - boltOn; bolt = a < 1 ? Math.max(Math.exp(-a * 9), a > .22 ? .6 * Math.exp(-(a - .22) * 7) : 0) * (.4 + .6 * near) : 0; } else boltAt = T + rnd(8, 20);
-  const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dark ? 1 : 0, on = lampThere() && lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
+  const now = Date.now(), dark = sky.up < -3, hol = HOLIDAYS[holiday(now)], xmas = !!hol?.tree, spooky = hol === HOLIDAYS.halloween, want = dusk(sky.up), on = lampThere() && lampOn(dark) ? (s.asleep ? .35 : 1) : 0;
   dim = dim === null ? want : dim + clamp(want - dim, -dt / 2, dt / 2); glow = T < .1 ? on : glow + clamp(on - glow, -dt * 3, dt * 1.6);
   const burn = fireOn() ? (s.asleep ? .55 : 1) : 0; heat = T < .1 ? burn : heat + clamp(burn - heat, -dt, dt * .8);
   const tone = (a, b) => mix(a, b, dim), H2 = home(); g.imageSmoothingEnabled = false;
@@ -1589,7 +1591,7 @@ function paint() {
   }
   // rug and bed
   if (owns("rug")) { for (const n of [0, 1]) if (!n || dim > .01) { const c = pile(n); g.globalAlpha = n ? dim : 1; draw(c, W / 2 - 33, floorY(.5) - (H - horizon) * .245 - 1.5); } g.globalAlpha = 1; } else { g.fillStyle = tone(...H2.rug); g.globalAlpha = .75; g.beginPath(); g.ellipse(px(W / 2), px(floorY(.5)), px(30), px((H - horizon) * .24), 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (owns("bed")) draw(ware("bed", 0), bed.x - 20.5, bed.y - 13.2); else { shade(bed.x, bed.y + 3.5, 32); draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5); }
+  if (owns("bed")) draw(ware("bed", 0), bed.x - 20.5, bed.y - 13.2); else { draw(fitted("bed", q => sprite(BED, { ...COLORS, Y: q.bed[0], L: q.bed[1], R: q.bed[2] })), bed.x - 16, bed.y - 5); }
   if (owns("roomba")) { const [x, y] = dock(); show("dock", x - 4, y - 6.4); }
   for (const [a, b, c] of s.crumbs || []) { rect(["#8C5738", "#6B4130", "#D9A06F"][c], bowl.x + a, bowl.y + b, c === 2 ? 1 : 1.5, 1); }
   const things = [
@@ -1618,6 +1620,7 @@ function paint() {
     dusky(COZY[1]); g.globalCompositeOperation = "soft-light";
     light(wx + 6, horizon + 14, 46, "255,196,110", (.2 + .35 * shine) * (1 - dim)); g.globalCompositeOperation = "source-over"; light(wx + 4, horizon + 10, 34, "255,214,150", .2 * shine * (1 - dim), .6);
   }
+  if (!dark && up < 9) { const q = clamp((9 - up) / 7, 0, 1) * (.45 + .55 * shine); g.globalCompositeOperation = "soft-light"; g.globalAlpha = .42 * q; const ink = sky.noon < 0 ? "240,138,120" : "240,122,48", z = g.createLinearGradient(0, px(horizon), 0, room.height); z.addColorStop(0, `rgba(${ink},1)`); z.addColorStop(.45, `rgba(${ink},.8)`); z.addColorStop(1, `rgba(${ink},0)`); g.fillStyle = z; g.fillRect(0, 0, room.width, room.height); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; light(wx + 6, horizon + 12, 40, sky.noon < 0 ? "255,170,150" : "255,140,60", .34 * q, .7); }   // the low sun colors the whole room, less and less toward the buttons, so that no edge shows there
   drawBreeze(); for (const who of pal ? [pal, me] : [me]) drawBubble(who);
   if (shower) { rect("#8A97AE", cat.x - 6, cat.y - 36 - rise(), 12, 2); for (let i = 0; i < 14; i++) rect("#5FB2EE", cat.x - 13 + (i * 7.3) % 26, cat.y - 34 - rise() + (T * 60 + i * 11) % (32 + rise()), .8, 2.6); }
   for (const b of bits) { g.globalAlpha = clamp((b.life - b.age) * 2.5, 0, 1); const c = ART[b.art === "note" && dark ? "noteN" : !dark && !s.asleep && (b.art === "z" || b.art === "zs") ? b.art + "D" : b.art], k = Math.min(1, b.age * 8 + .3); draw(c, b.x - c.width * k / 2, b.y - c.height * k / 2, k); } g.globalAlpha = 1;
@@ -1666,12 +1669,12 @@ function drawBubble(who) {
   if (word) { g.fillStyle = "#14213D"; g.font = `800 ${px(6.6)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.what, px(x + wide / 2), px(y + high / 2 + .4)); } else draw(c, x + (wide - c.width) / 2, y + (high - c.height) / 2);
   g.globalAlpha = 1;
 }
-// The roomba. It waits at its dock and cleans up poop, dust bunnies and spilled food when it is tapped, or by itself 20 to 80 s after there is a poop, spilled food or 3 dust bunnies
+// The roomba. It waits at its dock and cleans up poop, dust bunnies and spilled food when it is tapped, or by itself 20 to 80 s after there is a poop, spilled food or 2 dust bunnies
 const bot = { x: 70, y: 0, out: false, at: 0, flip: false }, dock = () => [70, horizon + 5];
 const startBot = () => { if (bot.out) return; if (!s.poops.length && !s.dust?.length && !s.crumbs?.length) { bot.hop = T; say("All clean", "clean"); play("robot"); return; } [bot.x, bot.y] = dock(); bot.out = true; play("robot"); };
 function botStep() {
   if (!owns("roomba")) return; const [hx, hy] = dock();
-  if (!bot.out) { bot.x = hx; bot.y = hy; if (!s.poops.length && !s.crumbs?.length && !(s.dust?.length >= 3)) bot.at = 0; else if (!bot.at) bot.at = T + rnd(20, 80); else if (T > bot.at) startBot(); return; }
+  if (!bot.out) { bot.x = hx; bot.y = hy; if (!s.poops.length && !s.crumbs?.length && !(s.dust?.length >= 2)) bot.at = 0; else if (!bot.at) bot.at = T + rnd(20, 80); else if (T > bot.at) startBot(); return; }
   const far = q => Math.hypot(q.x - bot.x, q.y - bot.y), job = [...s.poops.map(p => ({ p, x: clamp(p[0] * W, 6, W - 6), y: poopY(p) })), ...(s.dust || []).map(d => ({ d, x: d[0], y: floorY(d[1]) })), ...(s.crumbs?.length ? [{ c: true, x: bowl.x - 4, y: bowl.y + 3 }] : [])].sort((a, b) => far(a) - far(b))[0], to = job || { x: hx, y: hy }, d = far(to), m = Math.min(d, 15 * dt);
   if (d > .6) { if (Math.abs(to.x - bot.x) > 1) bot.flip = to.x < bot.x; bot.x += (to.x - bot.x) / d * m; bot.y += (to.y - bot.y) / d * m; return; }
   if (job?.d) poof(job.d); else if (job?.c) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-8, 8), vy: rnd(-10, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; save(); } else if (job) { s.poops = s.poops.filter(p => p !== job.p); add("clean", .75); for (let j = 0; j < 4; j++) bit("puff", bot.x, bot.y - 3, { vx: rnd(-12, 12), vy: rnd(-14, -4), life: .6 }); save(); } else { bot.out = false; bot.at = 0; }
@@ -1699,7 +1702,7 @@ const HEADS = {}, headOf = kind => HEADS[kind] ||= (() => { const was = AGE; AGE
 let shown = "", nightNow = null;
 function ui() {
   const dark = isDark(Date.now()), [word, need] = mood(), f = performance.now() < flash.until && !s.asleep, kind = f ? flash.kind : need, set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  const dress = dark + home().name; if (dress !== nightNow) { nightNow = dress; for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, dark || k === "--disc" ? v[+dark] : cozy(v[0])); document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = dark ? home().wall[1] : cozy(home().wall[0]); }
+  const part = Math.round((dim ?? +dark) * 24) / 24, dress = [dark, home().name, part].join(); if (dress !== nightNow) { nightNow = dress; for (const [k, v] of [["--wall", home().wall], ["--floor", home().floor], ["--disc", home().disc]]) document.documentElement.style.setProperty(k, k === "--disc" ? v[+dark] : mix(cozy(v[0]), v[1], part)); document.documentElement.classList.toggle("night", dark); document.querySelector("meta[name=theme-color]").content = mix(cozy(home().wall[0]), home().wall[1], part); }
   document.documentElement.classList.toggle("asleep", s.asleep);
   set($("word"), f ? flash.word : word);
   const us = /-(US|LR|MM)\b/.test(navigator.language || ""), heft = PETS[kindOf()].lb * (1 + .22 * s.fat);

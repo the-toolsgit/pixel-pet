@@ -41,4 +41,5 @@
 - A friend does not play in a filthy home (poop, dust bunnies and spilled food): disgusted, in the bottom left corner; my pet is sad and Fun goes down.
 - Daylight in the room (version 65): a little dimmer and warmer than before ("too bright", "a little more cozy"). The pet and the window stay clear: a strong tint over everything looked muddy.
 - View outside the window: the garden. The mountain lake was tried in versions 61 and 62 and taken back. The garden (version 60, again since 63): the same garden in finer pixels, the tree on the right; at night a few fireflies low down and stars that flicker at random, "nice and dreamy", not overdone. Flower garden, village and mountain lake were shown and not chosen.
+- The room gets dim and orange with the sunset (version 72): it used to stay "as bright as day" until 15 minutes after it. No shadow under either bed.
 - Holiday decoration: some, "nothing crazy".

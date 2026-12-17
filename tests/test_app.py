@@ -112,7 +112,7 @@ def test_roomba(b):
     q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+bot.x/W*r.width,r.top+(bot.y-2)/H*r.height]})()"); g.mouse.click(*q); check(g.evaluate("bot.out"), "a tap sends it off"); g.wait_for_timeout(1500); shot(g, [])
     g.wait_for_function("!bot.out", timeout=40000); check(g.evaluate("!s.poops.length&&!s.dust.length&&!s.crumbs.length"), "it cleans poop, dust bunnies and spilled food and goes back to its dock")
     auto = "(([p,d,c])=>{s.crumbs=c?[[1,1,0]]:[];s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
-    for args, want in (([0, 2, 0], False), ([0, 3, 0], True), ([1, 0, 0], True), ([0, 0, 1], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies, {args[2]} spilled food: " + ("starts by itself" if want else "stays"))
+    for args, want in (([0, 1, 0], False), ([0, 2, 0], True), ([1, 0, 0], True), ([0, 0, 1], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies, {args[2]} spilled food: " + ("starts by itself" if want else "stays"))
     g.close()
 
 def test_taps(b):
