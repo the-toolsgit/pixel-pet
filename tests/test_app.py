@@ -103,6 +103,20 @@ def test_dinner(b):
     g.wait_for_function("dinner&&!dinner.chef", timeout=60000); t = g.evaluate("T-__t"); check(38 < t < 41.5, f"it takes 40 seconds ({t:.1f})"); check(g.evaluate("s.v.food>4.8&&!dinner.noBed&&!me.wear&&!s.chef"), "he is full, the bed is back, the tuxedo is off")
     g.wait_for_function("me.pose==='belly'", timeout=10000); a = g.evaluate("T"); g.wait_for_function("me.pose!=='belly'", timeout=40000); t = g.evaluate("T") - a; check(19 < t < 22, f"belly up for 20 seconds ({t:.1f})"); g.wait_for_timeout(300); check(g.evaluate("!dinner"), "then life goes on"); g.close()
 
+def test_tricks(b):
+    for key, flag, sign, what in (("magic", "tricks", "JSON.stringify(me.extra||'').includes('tophat')", "magic tricks in the top hat"), ("mask", "masks", "JSON.stringify(pal.extra||'').includes('mask')&&JSON.stringify(me.extra||'').includes('mask')", "face masks for both")):
+        g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(not g.evaluate(f"together(false).includes('{key}')"), f"no {key} before the show was bought")
+        g.evaluate(f"s.{flag}=true;for(const k in SCENES)if(k!=='{key}')SCENES[k]=SCENES['{key}'];window.__t=0;0"); check(g.evaluate(f"together(false).includes('{key}')"), "then it is one of the things they do together")
+        g.wait_for_function(sign, timeout=60000); g.evaluate("window.__t=T;0"); check(True, what); g.wait_for_timeout(1500); g.screenshot(path=os.path.join(OUT, f"friend_{key}.png"))
+        g.wait_for_function("!me.extra&&!pal?.extra", timeout=40000); t = g.evaluate("T-__t"); check(t < 22, f"and it is short ({t:.0f} s)"); g.close()
+
+def test_swipe(b):
+    g = page(b, "2027-05-10T13:00", has_touch=True)
+    swipe = """async([id,dy])=>{const d=$(id),r=d.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+30,T0=(yy)=>new Touch({identifier:1,target:d,clientX:x,clientY:yy});d.dispatchEvent(new TouchEvent('touchstart',{touches:[T0(y)],bubbles:true,cancelable:true}));for(let i=1;i<=6;i++){d.dispatchEvent(new TouchEvent('touchmove',{touches:[T0(y+dy*i/6)],bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,60))}d.dispatchEvent(new TouchEvent('touchend',{touches:[],bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,400));return d.open}"""
+    for id in ("menu", "shop", "panel"):
+        g.evaluate(f"openSheet('{id}');0"); g.wait_for_timeout(400); check(g.evaluate(swipe, [id, 20]), f"{id}: a small pull down leaves it open"); check(not g.evaluate(swipe, [id, 220]), f"{id}: swiped down, it closes")
+    g.close()
+
 def test_cook(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(not g.evaluate("together(false).includes('cook')"), "no cooking before a chef dinner was bought"); g.evaluate("s.cooks=true;0"); check(g.evaluate("together(false).includes('cook')"), "then he sometimes cooks for a friend")
     g.evaluate("for(const k in SCENES)if(k!=='cook')SCENES[k]=SCENES.cook;s.v.food=3;window.__t=T;0"); g.wait_for_function("!!kitchen&&me.wear==='chef'", timeout=60000); check(True, "a cooking cart comes out and he puts on the chef's clothes")
@@ -293,6 +307,7 @@ def test_passers(b):
     go = "s.wx='sun';skyAt=-9;hurry=T+9;s.school={from:Date.now()-9e4,until:OUT};me.x=-18;"
     for when, night in (("2027-05-10T22:00", True), ("2027-05-10T13:00", False)):
         g = page(b, when); g.mouse.click(200, 600); g.evaluate(GOOD + go + "0"); g.wait_for_timeout(1300); got = g.evaluate("(()=>{const n=[];s.seen=[];for(let i=0;i<40;i++){startPasser();n.push(passer.kind);passer=null}return n})()")
+        if g.evaluate("audio&&audio.state==='running'"): check(g.evaluate("(()=>{let n=0;const o={...SCORES},sv=s.seen;for(const k in SCORES)SCORES[k]=()=>n++;startPasser();passer=null;Object.assign(SCORES,o);s.seen=sv;save();return n})()") == 1, "each one comes with its sound")
         all_ = {"sneak", "torch", "peek", "duo", "ufo", "aliens", "friends", "raccoons", "ghost", "tag", "sheet", "lantern", "fog", "singer", "owl", "sheep", "disco", "bat", "star", "mouse", "gnome", "moon", "robot", "waltz"} if night else {"friends", "plane", "ducks", "balloon", "squirrel", "truck", "pigeon", "snail", "mail", "kite", "skate", "butterfly", "goose", "drone", "frogs", "bubbles", "hedgehog"}
         check(set(got) == all_, ("after sunset: " if night else "by day: ") + ", ".join(sorted(set(got)))); gap = min(j - i for i in range(len(got)) for j in range(i + 1, len(got)) if got[i] == got[j]); check(gap >= (7 if night else 5), f"the same one comes back after {gap - 1} others at the earliest"); check(len(set(got[:len(all_)])) >= len(all_) - 2, "nearly all come before one comes again")
         g.evaluate("save();0"); check(g.evaluate("JSON.parse(localStorage['pixelpet.v1']).seen.length") == 40, "who came is remembered when the app is closed")

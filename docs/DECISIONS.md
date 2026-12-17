@@ -62,3 +62,4 @@
 - Banana logo (103): "looks like a smile"; four options, he chose A, the tilted banana, "higher resolution": drawn smooth, not in pixels.
 - Headphones (106): first smaller on the cabinet (102), then "remove the headphones completely from the shop".
 - Banana logo (107): "should look like the Apple logo but a banana": flat, one color (not yellow), minimal, centered, bigger. Laptop to the left of the cabinet top; the upright phone gets a visible charging stand; the laptop is used as long as the TV (2 minutes).
+- Version 108: "feed should go down faster, same as wash and heal" (only while the app is open, so a working day alone stays safe); friends fill Fun slower so they stay longer; tricks and face masks with friends, short like the cooking (about 15 to 20 s); swipe down closes the sheets; no "metal high pitch" in the typing.
