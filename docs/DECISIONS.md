@@ -60,3 +60,4 @@
 - Version 101: "It should all be connected as one piece so whatever happens above will also happen there. Menu should float on top." The room runs under the buttons.
 - Paintings (102): famous paintings with our pets; "simple enough to be clear what they are"; Mona Lisa gets her long dark hair; American gothic instead of the pearl earring; each sold on its own in the shop.
 - Banana logo (103): "looks like a smile"; four options, he chose A, the tilted banana, "higher resolution": drawn smooth, not in pixels.
+- Headphones (106): first smaller on the cabinet (102), then "remove the headphones completely from the shop".

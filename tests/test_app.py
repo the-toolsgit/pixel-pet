@@ -126,6 +126,9 @@ def test_laptop(b):
     g.evaluate("window.__s=s.v.study=3;run(laptopping());0"); g.wait_for_function("me.typing&&me.laptop===1", timeout=20000); check(g.evaluate("Math.abs(me.x-(bed.x-2))<1"), "he types on his bed")
     if g.evaluate("audio&&audio.state==='running'"): g.wait_for_timeout(2000); check(g.evaluate("keysI>3"), "the keys sound")
     g.evaluate("T+=200;0"); g.wait_for_function("!me.laptop", timeout=30000); check(g.evaluate("s.v.study>__s"), "then he closes it, a little smarter"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['laptop'];run((function*(){cat.x=60;cat.y=floorY(.8);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect(),[a,c]=slotAt('laptop');return [r.left+a/W*r.width,r.top+(c-1)/(H+EX)*r.height]})()"); g.mouse.click(*q); g.wait_for_function("carry==='laptop'||me.laptop>0", timeout=20000); check(True, "a tap on the laptop on the cabinet: he takes it")
+    check(g.evaluate("!GOODS.headphones"), "no headphones in the shop any more"); g.close()
 
 def test_paintings(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=[];0"); check(g.evaluate("['supper','mona','starry','scream','gothic'].every(k=>GOODS['p_'+k])"), "five famous paintings in the shop, each on its own")

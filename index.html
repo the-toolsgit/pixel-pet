@@ -441,11 +441,12 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 105;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 106;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
 delete s.v.pals;
+if (s.owned?.includes("headphones")) s.owned = s.owned.filter(k => k !== "headphones");   // the headphones were taken out of the shop in version 106
 if (!s.rested9) { s.rested9 = true; s.v.rest = MAX; }   // version 9 made energy last longer: everyone starts it fresh
 s.beeps ??= s.sound === false ? 0 : .5; s.air ??= s.sound === false ? 0 : .5; s.sound = true;
 const loudness = v => (v / .5) ** 1.5;   // 0 is off, .5 the standard, 1 nearly three times as loud
@@ -1780,7 +1781,7 @@ $("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEv
 for (const d of SHEETS) { d.querySelector(".done").addEventListener("click", () => d.close()); d.querySelector(".back")?.addEventListener("click", () => openSheet("menu")); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
 // The shop. GOODS: what there is, key: { name, pic: () => a canvas }. s.owned: the keys of what he has. He may use a thing only when owns(key)
 function owns(k) { return !!s.owned?.includes(k); }
-const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"], ["lights", "String lights"], ["broom", "Broom"], ["headphones", "Headphones"], ["phone", "Phone"], ["blanket", "Blanket"], ["tv", "TV"], ["laptop", "Laptop"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(0) : ware(k, 0) };
+const GOODS = {}; for (const [k, name] of [["weights", "Weights"], ["books", "Books"], ["lamp", "Floor lamp"], ["curtains", "Curtains"], ["duck", "Rubber duck"], ["car", "Toy car"], ["radio", "Radio"], ["art", "Painting"], ["roomba", "Roomba"], ["bed", "Big bed"], ["rug", "Cloud rug"], ["lights", "String lights"], ["broom", "Broom"], ["phone", "Phone"], ["blanket", "Blanket"], ["tv", "TV"], ["laptop", "Laptop"]]) GOODS[k] = { name, pic: () => k === "rug" ? pile(0) : ware(k, 0) };
 function showShop() {
   // shows start at once, so they can be bought only when my pet has time for them
   $("treats").replaceChildren(...[["chef", "Chef dinner"], ...Object.entries(SHOWS).map(([k, q]) => [k, q.name])].map(([k, title]) => {
@@ -1885,6 +1886,7 @@ room.addEventListener("pointerdown", e => {
   const kept = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : STORE.find(k => { const [a, b] = slotAt(k); return inStore(k) && Math.abs(x - a) < 5.4 && y > b - 8.2 && y <= b + .6; }), able = !s.school && !s.asleep && !isSick() && s.v.rest >= 1;
   const top = Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22 && !s.school ? null : TOPS.find(k => { const [a, b] = slotAt(k); return onTop(k) && Math.abs(x - a) < 5.6 && y > b - 8 && y <= b; });
   if (top) { if (able) run(top === "phone" ? phoning() : listening()); else play("click"); return; }
+  if (owns("laptop") && !me.laptop && carry !== "laptop" && left?.key !== "laptop" && !(Math.abs(x - me.x) < 11 && y < me.y + 1 && y > me.y - 22)) { const [a, b] = slotAt("laptop"); if (Math.abs(x - a) < 5.2 && y > b - 4 && y <= b + .5) { if (able) run(laptopping()); else play("click"); return; } }   // a tap on the laptop: he takes it and types
   if (owns("broom") && !me.broom && able && Math.abs(x - broomAt()[0]) < 3.6 && y > horizon - 13 && y < horizon + 10) { run(s.dust?.length && !s.crumbs?.length ? dusting() : sweeping()); return; }
   if (kept) { if (kept === "radio") { switchRadio(!radio.on); say(radio.on ? "Radio on" : "Radio off", mood()[1]); if (radio.on && able) run(dancing()); } else if (!able) play(kept === "duck" ? "squeak" : "click"); else run(kept === "weights" ? training() : toying(TOYS.find(q => q.key === kept))); return; }
   if (s.crumbs?.length && Math.abs(x - bowl.x) < 12 && y > bowl.y - 6 && y < bowl.y + 8 && !(Math.abs(x - me.x) < 12 && y < me.y)) { for (const [a, b] of s.crumbs) bit("puff", bowl.x + a, bowl.y + b, { vx: rnd(-10, 10), vy: rnd(-12, -3), life: .5 }); add("clean", .02 * s.crumbs.length); s.crumbs = []; say("Swept up", "clean"); play("splash"); save(); return; }
