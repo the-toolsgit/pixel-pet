@@ -63,3 +63,4 @@
 - Headphones (106): first smaller on the cabinet (102), then "remove the headphones completely from the shop".
 - Banana logo (107): "should look like the Apple logo but a banana": flat, one color (not yellow), minimal, centered, bigger. Laptop to the left of the cabinet top; the upright phone gets a visible charging stand; the laptop is used as long as the TV (2 minutes).
 - Version 108: "feed should go down faster, same as wash and heal" (only while the app is open, so a working day alone stays safe); friends fill Fun slower so they stay longer; tricks and face masks with friends, short like the cooking (about 15 to 20 s); swipe down closes the sheets; no "metal high pitch" in the typing.
+- Version 110: "the tv sounds are significantly more loud than the laptop sounds - make sure all the sounds have pretty much the same loudness"; window events lower "since they are outside, a little higher if the window is open". The laptop is carried on its side.
