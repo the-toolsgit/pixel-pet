@@ -239,6 +239,7 @@ def test_passers(b):
 def test_seasons(b):
     for when, want in (("2026-12-16T21:00", {"santa"}), ("2026-10-30T21:00", {"witch", "treaters", "skeleton"}), ("2026-10-30T13:00", {"treaters"}), ("2027-02-13T13:00", {"cupid", "lovebirds", "suitor"}), ("2027-03-27T13:00", {"eggbunny", "eggroll"}), ("2027-05-10T13:00", set())):
         g = page(b, when); g.evaluate(GOOD + "s.wx='sun';skyAt=-9;hurry=T+9;s.school={from:Date.now()-9e4,until:OUT};me.x=-18;0"); g.wait_for_timeout(1300); got = set(g.evaluate("(()=>{const n=[];for(let i=0;i<60;i++){startPasser();n.push(passer.kind);passer=null}return n.filter(k=>SEASON[k])})()")); check(got == want, f"{when[:10]}, {when[11:13]} h: " + (", ".join(sorted(got)) or "nothing special"))
+        share = g.evaluate("(()=>{let c=0;for(let i=0;i<600;i++){startPasser();c+=!!SEASON[passer.kind];passer=null}return c/600})()"); print(f"   special: {share:.0%}"); check(share < .34 and (share > .05) == bool(want), "now and then, not all the time")
         for k in sorted(want): g.evaluate(f"startPasser('{k}');0"); g.wait_for_timeout(900)
         g.close()
     g = page(b); g.evaluate("s.wx='snow';skyAt=-9;hurry=T+20;0"); g.wait_for_timeout(4000); check("snowman" in g.evaluate("(()=>{const n=[];for(let i=0;i<60;i++){startPasser();n.push(passer.kind);passer=null}return n})()"), "the snowman comes in the snow"); g.close()

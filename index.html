@@ -438,7 +438,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 82;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 83;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1770,10 +1770,10 @@ const PASS = 10, AFTERDARK = ["sneak", "torch", "peek", "duo", "ufo", "aliens", 
   SEASON = { santa: [() => new Date(Date.now()).getMonth() === 11 || holiday(Date.now()) === "xmas", true], snowman: [() => weather.snow > .3], witch: [() => holiday(Date.now()) === "halloween", true], treaters: [() => holiday(Date.now()) === "halloween"], skeleton: [() => holiday(Date.now()) === "halloween", true],
     cupid: [() => holiday(Date.now()) === "love", false, false, true], lovebirds: [() => holiday(Date.now()) === "love"], suitor: [() => holiday(Date.now()) === "love"], eggbunny: [() => holiday(Date.now()) === "easter"], eggroll: [() => holiday(Date.now()) === "easter"] };
 let passer = null, passAt = 0;
-// Who comes next: one of the third that has not been seen for the longest time. s.seen is the list of who came, the latest last, and it is kept when the app is closed
+// Who comes next: now and then one of the season (the more there are, the oftener, and none again within 5), else one of the third that has not been seen for the longest time. s.seen is the list of who came, the latest last, and it is kept when the app is closed
 function nextPasser(night) {
   const seen = s.seen || [], last = seen.at(-1), age = k => { const i = seen.lastIndexOf(k); return i < 0 ? 1e3 + Math.random() : seen.length - i; }, oldest = list => { const q = [...list].sort((a, b) => age(b) - age(a)); return pick(q.slice(0, Math.ceil(q.length / 3))); };
-  const rare = Object.keys(SEASON).filter(k => SEASON[k][0]() && (!SEASON[k][1] || night) && k !== last); return oldest(rare.length && Math.random() < .4 && !SEASON[last] ? rare : night ? AFTERDARK : BYDAY);
+  const rare = Object.keys(SEASON).filter(k => SEASON[k][0]() && (!SEASON[k][1] || night) && age(k) > 5); return oldest(rare.length && Math.random() < Math.min(.4, rare.length * .16) && !SEASON[last] ? rare : night ? AFTERDARK : BYDAY);
 }
 function startPasser(kind) {
   const night = sky.up < -.8; kind ||= nextPasser(night); s.seen = [...(s.seen || []), kind].slice(-60); save();
