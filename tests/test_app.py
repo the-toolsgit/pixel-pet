@@ -118,14 +118,14 @@ def test_swipe(b):
     g.close()
 
 def test_birthday(b):
-    g = page(b, "2027-05-10T13:00"); g.mouse.click(200, 600); g.evaluate(GOOD + "s.owned=['bed','tv'];s.keeps=[];openSheet('shop');0"); g.locator("#treats .good", has_text="Birthday party").locator("button").click(); g.wait_for_function("dinner?.kind==='bday'", timeout=5000); check(True, "the birthday party is in the shop and starts")
+    g = page(b, "2027-05-10T13:00"); g.mouse.click(200, 600); g.evaluate(GOOD + "s.owned=['bed','tv'];s.exps=[];openSheet('shop');0"); g.locator("#treats .good", has_text="Birthday party").locator("button").click(); g.wait_for_function("dinner?.kind==='bday'", timeout=5000); check(True, "the birthday party is in the shop and starts")
     g.wait_for_function("dinner.t>3", timeout=10000); check(g.evaluate("dinner.noBed&&dinner.tidy&&dinner.table===1"), "the bed, the TV, the bowl and the toy go, the long table comes")
     for t, js, what in ((9, "dinner.actors.filter(q=>!q.hidden).length===4&&dinner.gifts===0", "all four friends come in together"), (19.4, "dinner.actors.filter(q=>!q.hidden).length===4&&dinner.gifts===4&&dinner.food===1", "four friends came with four gifts, and they eat"), (43.4, "dinner.cake===1", "the aliens brought the cake"), (66, "dinner.planet===1&&document.documentElement.classList.contains('planet')&&getComputedStyle($('gear')).visibility==='hidden'", "they are on another planet, and the menu button hides"), (78.3, "dinner.actors.some(q=>q.what==='alien'&&q.say?.what==='Oops!')", "the alien says Oops!"), (88, "!dinner.planet&&dinner.table===1", "and home again")):
         g.evaluate(f"T+=Math.max(0,{t}-dinner.t);0"); g.wait_for_timeout(300); check(g.evaluate(js), what)
-    g.evaluate("T+=200;0"); g.wait_for_function("!s.show", timeout=20000); check(g.evaluate("s.keeps.includes('planet')&&!dinner?.noBed"), "it leaves a little planet in the drawer, and the room is back"); g.close()
-    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.keeps=['hat','planet'];run((function*(){cat.x=60;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
-    g.evaluate("openSheet('menu');0"); g.locator("#to-items").click(); g.wait_for_timeout(400); check(g.evaluate("$('items').open&&$('keeps').children.length===6&&$('keeps').querySelectorAll('.no').length===4"), "Items in the menu shows the keepsakes, the missing ones faint"); g.screenshot(path=os.path.join(OUT, "items.png")); g.close()
-    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.keeps=['planet'];s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(g.evaluate("together(false).includes('planet')"), "with a friend he may show the little planet")
+    g.evaluate("T+=200;0"); g.wait_for_function("!s.show", timeout=20000); check(g.evaluate("s.exps.includes('bday')&&!s.keeps&&!dinner?.noBed"), "it is listed under Experiences, and the room is back"); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.exps=['magic','bday'];s.owned=['bed','tv','lamp'];run((function*(){cat.x=60;cat.y=floorY(.5);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
+    g.evaluate("openSheet('menu');0"); g.locator("#to-items").click(); g.wait_for_timeout(400); check(g.evaluate("$('items').open&&$('keeps').children.length===3"), "Items in the menu shows the things bought"); g.screenshot(path=os.path.join(OUT, "items.png")); g.evaluate("$('items').close();openSheet('menu');0"); g.locator("#to-exps").click(); g.wait_for_timeout(400); check(g.evaluate("$('exps-sheet').open&&$('exps').children.length===2"), "Experiences shows the experiences bought"); g.screenshot(path=os.path.join(OUT, "experiences.png")); g.close()
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.exps=['bday'];s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000); check(g.evaluate("together(false).includes('planet')"), "with a friend he may show the little planet")
     g.evaluate("for(const k in SCENES)if(k!=='planet')SCENES[k]=SCENES.planet;0"); g.wait_for_function("galaxy>.9", timeout=60000); check(True, "the window shows the other planet"); g.screenshot(path=os.path.join(OUT, "snippet_planet.png")); g.wait_for_function("galaxy<.1&&!me.orb", timeout=30000); check(True, "and then the garden again"); g.close()
 
 def test_cook(b):
@@ -226,6 +226,13 @@ def test_roomba(b):
     auto = "(([p,d,c])=>{s.crumbs=c?[[1,1,0]]:[];s.poops=p?[[.3,.8]]:[];s.dust=Array.from({length:d},(_,i)=>[14+i*12,.5,1]);bot.out=false;bot.at=0;const t=T;let on=false;for(let i=0;i<100&&!on;i++){T+=1;botStep();on=bot.out}T=t;bot.out=false;bot.at=0;return on})"
     for args, want in (([0, 1, 0], False), ([0, 2, 0], True), ([1, 0, 0], True), ([0, 0, 1], True)): check(g.evaluate(auto, args) == want, f"{args[0]} poop, {args[1]} dust bunnies, {args[2]} spilled food: " + ("starts by itself" if want else "stays"))
     g.close()
+
+def test_v117(b):
+    g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['bed','roomba','books'];run((function*(){cat.x=20;cat.y=floorY(.9);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
+    inside = "(()=>{const t=T;let n=0,hit=0;for(const p of [[[.3,.6]],[[.9,.15]],[[.55,.95]],[[.85,.7]]]){s.poops=p;s.dust=[];s.crumbs=[];s.litter=[];bot.out=false;startBot();for(let i=0;i<4000&&bot.out;i++){T+=1/60;dt=1/60;botStep();n++;if(Math.abs(bot.x-bed.x)<19&&bot.y>bed.y-10&&bot.y<bed.y+4)hit++}}T=t;return [n,hit]})()"
+    k = g.evaluate(inside); check(k[1] == 0 and k[0] > 50, f"the roomba goes around the bed, never over it ({k[1]} of {k[0]} steps on it)")
+    q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+(winX()+33)/W*r.width,r.top+(winY()+12)/(H+EX)*r.height]})()"); g.mouse.click(*q); g.wait_for_timeout(200); check(g.evaluate("jig('books')!==0||T-jiggle.books<.5"), "a tap on the books makes them shake")
+    g.wait_for_function("bookOut", timeout=20000); check(True, "he takes a book from the shelf"); g.wait_for_function("book", timeout=20000); check(True, "and reads it"); g.close()
 
 def test_taps(b):
     g = page(b); tap = lambda x, y: (g.mouse.click(*g.evaluate(f"(()=>{{const r=room.getBoundingClientRect();return [r.left+({x})/W*r.width,r.top+({y})/(H+EX)*r.height]}})()")), g.wait_for_timeout(60))
