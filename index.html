@@ -458,7 +458,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 127;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 128;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; if (!s.cz) { s.home = "cozy"; s.cz = 1; } } catch {}
@@ -567,7 +567,7 @@ function pass(ms, now, away) {
   // health goes down slowly all the time, and much faster while he is hungry, dirty or sleepy: each takes a mark in 20 minutes. Only Heal brings it back
   const ails = (v.food <= 2) + (!away && (v.clean <= 2 || s.poops.length > 0)) + (v.rest <= 2 && !s.asleep); const filth = s.poops.length > 0 && s.dust?.length >= 2 ? (away ? .75 : 1.5) : 0;   // poop and dust bunnies together make the home unhealthy
   add("health", -h * pace * (away ? .2 : 1) * (.8 + ails * 3 + filth));
-  if (company) { stir(ms / 60000 * 2); add("fun", h * (gross() ? -15 : unhappy() ? 20 : 40)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in a minute and a half (version 108, was a minute; half of that when something is wrong), and it makes him a little tired, hungry and dirty
+  if (company) { stir(ms / 60000 * 2); add("fun", h * (gross() ? -15 : unhappy() ? 20 : 40)); add("study", h * 1.5); add("rest", -h * 8); add("food", -h * 4); add("clean", -h * 4); }   // company: 1 mark of fun in a minute and a half, so a visit fills Fun from empty in 7.5 minutes, and in 15 when something is wrong. On purpose since version 108 (was a minute), so friends stay longer. It also makes him a little tired, hungry and dirty
   if (away && owns("roomba") && (s.poops.length || s.crumbs?.length || s.litter?.length || s.dust?.length >= 2) && Math.random() < ms / (20 * 60000)) { s.poops = []; s.dust = []; s.crumbs = []; s.litter = []; }   // the roomba also works while the app is closed
   while (s.due.length && s.due[0] <= now && (quiet || !s.asleep) && !dinner) { s.due.shift(); if (quiet) { if (s.poops.length >= 3) continue; } else { wantsPoop = true; s.poopAt = Math.max(s.poopAt, now + 10 * 60000); continue; } clever() ? dropPoop(...freeSpot(.1, .4, .62, .97), .4) : dropPoop(...freeSpot(.1, .9, .15, .9), .4); }
 }

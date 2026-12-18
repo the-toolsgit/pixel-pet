@@ -300,7 +300,7 @@ def test_friend(b):
 def test_visit(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'", timeout=25000)
     sim = "(v=>{s.v={food:5,fun:0,study:4,rest:5,clean:5,health:5,...v};s.poops=[];s.dust=[];s.crumbs=[];s.dustAt=s.poopAt=Date.now()+9e8;let m=0;while(s.v.fun<4.95&&m<3600){pass(1000,Date.now(),false);m++}return [m/60,s.v.rest,s.v.food,s.v.clean].map(x=>+x.toFixed(1))})"
-    a = g.evaluate(sim, {}); c = g.evaluate(sim, {"food": 1}); print("   minutes to fill, then Energy, Food, Clean:", a, "hungry:", c); check(4 < a[0] < 6, f"a visit fills Fun from empty in {a[0]} minutes"); check(8 < c[0] < 12, f"in {c[0]} when he is hungry"); g.close()
+    a = g.evaluate(sim, {}); c = g.evaluate(sim, {"food": 1}); print("   minutes to fill, then Energy, Food, Clean:", a, "hungry:", c); check(7 < a[0] < 8, f"a visit fills Fun from empty in {a[0]} minutes (7.5 on purpose since version 108)"); check(14 < c[0] < 16, f"in {c[0]} when he is hungry (15)"); g.close()
 
 def test_mess(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.v.fun=3;s.poops=[[.5,.5],[.7,.8]];s.dust=[[20,.3,1],[60,.4,2]];s.crumbs=[[1,1,0]];s.lastVisit=Date.now();act.friend();0"); g.wait_for_function("pal&&pal.phase==='here'&&pal.eyes==='yuck'&&Math.abs(pal.x-14)<1&&pal.pose==='sit'", timeout=40000); check(True, "in a filthy home the friend sits in the corner, disgusted")
