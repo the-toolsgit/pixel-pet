@@ -72,3 +72,5 @@
 - Version 118: books option B "with the candle and more detailed look no emboss"; roomba around the bed, onto it only "if there's something to clean on bed", tilting on the edges; no shake for TV and toys. Shadows checked again by day, at sunset, at night with lamp and fire.
 - Version 119: shadows wrong "around the bed, the tv, the gifts, the food bowl. And check the walls too" -> shadows now cast from the window, lamp and fire, and on the walls; roomba "doesn't go around the room" (it crossed the bed when dirt was near it) -> route around the bed; sheep: the last one crashes the fence, lies there, then it all disappears.
 - Version 120: "remove from out of window events that floating music note" (the singer's notes).
+
+- **Version 121:** the fireflies disco at night (the disco ball on its string, with colored lights) is gone from the window. The singer's notes are back (taken out by mistake in 120).
