@@ -458,7 +458,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 128;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 129;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; if (!s.cz) { s.home = "cozy"; s.cz = 1; } } catch {}
@@ -3124,6 +3124,11 @@ function paint() {
   // the floor lamp
   if (lampThere()) jiggled("lamp", () => { shade(lx, horizon + 4, 11); rect(tone(...H2.pole), lx - .6, ly + 5, 1.2, 26); rect(tone(...H2.pole), lx - 4, horizon + 2.4, 8, 1.6); const lit = (a, b, c) => mix(tone(a, b), c, glow);
   for (let i = 0; i < 9; i++) { const w = 3 + i * .38; rect(i === 8 ? lit(...H2.trim, "#FFB65C") : lit(...H2.shade, "#FFE3A3"), lx - w, ly - 3 + i, w * 2, 1.05); }
+  if (cozyHome()) {   // version 129: a pleated fabric shade, darker toward its sides, with a rim on top and a seam over the trim
+    const sh = lit(...H2.shade, "#FFE3A3"), fold = mix(sh, glow > .5 ? "#E0A050" : "#B8B4C8", .38), side = mix(sh, glow > .5 ? "#D08A3A" : "#9A96AE", .5), hi = mix(sh, "#FFFFFF", .7);
+    for (let i = 0; i < 8; i++) for (let r = 0; r < 3; r++) { const y = ly - 3 + i + r * FP, w = 3 + (i + r * FP) * .38; for (let j = 0; j < 8; j++) { const t = -1 + (j + .5) * 2 / 8; rect(Math.abs(t) > .8 ? side : fold, lx + t * w - FP / 2, y, FP, FP); } rect(side, lx - w, y, FP, FP); rect(side, lx + w - FP, y, FP, FP); rect(hi, lx - w * .55, y, FP, FP); }
+    rect(mix(sh, "#8E8AA0", .45), lx - 3.1, ly - 3.3, 6.2, FP); rect(hi, lx - 2.6, ly - 3, 5.2, FP); rect(mix(sh, "#8E8AA0", .35), lx - 6.1, ly + 5 - FP, 12.2, FP);
+  }
   light(lx, ly + 2, 13, "255,214,140", glow * .55); });
   if (owns("broom") && !me.broom) { const [a, b] = broomAt(); g.save(); g.translate(px(a + jig("broom")), px(b)); g.rotate(-.09); show("broom", -3.5, -22); g.restore(); }
   if (STORE.some(owns) || TOPS.some(owns)) {   // the cabinet under the window, and what is in it
