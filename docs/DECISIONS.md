@@ -74,3 +74,5 @@
 - Version 120: "remove from out of window events that floating music note" (the singer's notes).
 
 - **Version 121:** the fireflies disco at night (the disco ball on its string, with colored lights) is gone from the window. The singer's notes are back (taken out by mistake in 120).
+
+- **Version 122:** new night window scene, fireflies: a cloud of them drifts through the yard (far ones small and dim, near ones big and bright), and the nearest one comes up to the window, looks in and winks. Picture: `docs/designs/fireflies.png`.
