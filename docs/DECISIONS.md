@@ -68,4 +68,3 @@
 - Version 114: birthday fixes he asked for: "make them all arrive at the same time", friends "should sit on both sides" of the table, the cake was "too quiet", the light "should come out of the cake and go up in the middle" with "a woosh sound, build up into the other planet", and the planet should be busy: "buildings in the background, aliens driving, walking, pushing a stroller, sipping coffee".
 - Version 115: friends "sit facing each other", with gaps so the far faces show; the birthday song only "the initial 6 famous notes"; the long woosh starts with the song; the alien must say "Oops!"; menu button and drawer hidden on the planet and in the magic clouds; then "I changed my mind on the drawer": keepsakes go in a new submenu, Items.
 - Version 116: four friends instead of five, so no one sits alone at the end of the table.
-- Version 116: four friends instead of five, so no one sits alone at the end of the table.

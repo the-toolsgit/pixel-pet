@@ -214,4 +214,3 @@ Also in version 111: the rushes of air in the window events (`hush`) are 4 times
 
 **Version 116.** Birthday party with four friends, not five: my pet in the middle behind the table with one friend on each side, two in front seen from behind in the gaps; four gifts; no one at the end of the table.
 
-**Version 116.** Birthday party with four friends, not five: my pet in the middle behind the table with one friend on each side, two in front seen from behind in the gaps; four gifts; no one at the end of the table.
