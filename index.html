@@ -458,7 +458,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 126;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 127;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; if (!s.cz) { s.home = "cozy"; s.cz = 1; } } catch {}
@@ -1893,8 +1893,30 @@ function* visiting(arrive) {   // runs with cat = pal
       for (let i = 0; i < 5 && unhappy() && !s.asleep; i++) { bit("broken", cat.x + rnd(-5, 5), cat.y - cat.z - rise() - rnd(20, 23), { vx: rnd(-2, 2), vy: rnd(-9, -6), life: 2.2 }); if (i === 1) tell(cat, WANTS[mood()[1]] || "?", 2.4); cat.eyes = i % 3 === 2 ? "blink" : "sad"; yield* wait(rnd(1, 1.6)); }
     }
     else if (canJoin() && T > (pal.rested || 0)) { const tired = s.v.rest < 1; last = unhappy() ? "talk" : pick(together(tired).filter(k => k !== last)); yield* joint(SCENES[last]); for (const q of [pal, ...(s.asleep ? [] : [me])]) if (q.pose.startsWith("walk")) q.pose = "sit"; pal.z = pal.aside = 0; pal.rested = T + rnd(5, 14); }
+    else if (!idling && !s.asleep && !gross() && !isSick() && Math.random() < .75) yield* palAlone();
     else { const far = Math.abs(cat.x - me.x) < 24; if (far) yield* stroll(me.x > W / 2 ? rnd(14, me.x - 26) : rnd(me.x + 26, W - 14), floorY(rnd(.35, .8))); cat.flip = cat.x < me.x; face({ pose: "sit", eyes: pick(["open", "joy", "side"]), mouth: "smile" }); cat.tail = cat.tail === "up" ? "down" : "up"; if (Math.random() < .25) tell(cat, pick(["heart", "star", "note"]), 2); yield* wait(rnd(1.6, 3.2)); }
   }
+}
+// version 127: while my pet is busy with something long (the laptop, cooking...), the friend keeps himself busy too: he sits by the fire, naps in the bed, watches TV or walks around
+function* palAlone() {
+  const stay = () => !idling && !s.asleep && !gross() && !isSick() && pal?.phase === "here", free = (x, y) => Math.hypot(me.x - x, (me.y - y) * 2) > 18, can = ["walk"];
+  if (fireOn() && free(fire.x + 8, floorY(.04))) can.push("fire", "fire"); if (owns("tv") && !dinner && free(30, tvY() - 9) && free(21, tvY())) can.push("tv", "tv"); if ((owns("bed") || cozyHome()) && !dinner?.noBed && free(bed.x, bed.y + 1)) can.push("nap", "nap");
+  const k = pick(can); face({ eyes: "open", mouth: "smile", tail: "up" });
+  if (k === "fire") {
+    yield* stroll(fire.x + 8, floorY(.04)); cat.flip = false; face({ pose: "sit", eyes: "joy", mouth: "smile" }); tell(cat, "heart", 2);
+    for (let i = 0; i < 6 && stay(); i++) { cat.eyes = i % 3 === 2 ? "shut" : "open"; cat.tail = i % 2 ? "up" : "down"; yield* wait(rnd(1.6, 2.6)); }
+  } else if (k === "tv") {
+    const mine = !tv.on; if (mine) yield* press(true); yield* go(30, tvY() - 9); cat.flip = false; face({ pose: "sit", eyes: "side", mouth: "smile", tail: "up" });
+    for (let i = 0; i < 8 && stay() && tv.on; i++) { cat.eyes = pick(["side", "side", "joy", "open"]); if (i % 3 === 1) tell(cat, pick(["star", "heart"]), 2); yield* wait(rnd(1.6, 2.4)); }
+    if (mine && tv.on && Math.hypot(me.x - 30, me.y - tvY() + 9) > 12 && stay()) yield* press(false);
+  } else if (k === "nap") {
+    yield* stroll(bed.x, bed.y + 1); face({ pose: "loaf", eyes: "shut", mouth: "calm", tail: "down" });
+    for (let i = 0; i < 6 && stay(); i++) { above("z", { vx: 3, vy: -6, life: 2 }); yield* wait(1.8); }
+    face({ pose: "sit", eyes: "joy", mouth: "smile" }); yield* wait(.6);
+  } else {
+    yield* stroll(rnd(14, W - 14), floorY(rnd(.2, .9))); cat.flip = Math.random() < .5; face({ pose: "sit", eyes: pick(["open", "side", "joy"]) }); if (Math.random() < .3) tell(cat, pick(["note", "star", "heart"]), 2); yield* wait(rnd(1.4, 2.6));
+  }
+  cat.pose = "sit";
 }
 function* leaving() {
   pal.z = 0; pal.shake = 0; mate = null;
