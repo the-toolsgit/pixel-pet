@@ -78,3 +78,5 @@
 - **Version 122:** new night window scene, fireflies: a cloud of them drifts through the yard (far ones small and dim, near ones big and bright), and the nearest one comes up to the window, looks in and winks. Picture: `docs/designs/fireflies.png`.
 
 - **Version 123:** new home "Cozy", made from the owner's own pictures (source in `art/Home 1`, not in git). Each piece is a small picture inside `index.html` (4 pixels to an art pixel, darker copy fades in by night); fire, flames, glows, sky, clock hands, TV light, string lights, dock and the pet stay drawn. The TV faces the bed and shows its picture only as light on its side. Every save is moved to this home once (`s.cz`). Letters are always light in this home.
+
+- **Version 124:** Cozy home: the drawn roomba, floor lamp, logs and fire are back (pictures removed); light letters only on the top band and the buttons, so the menu reads again; he watches TV in front of its screen and the light goes up and right toward the bed; the floor stretches to the bottom of the screen.
