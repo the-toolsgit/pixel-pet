@@ -33,6 +33,8 @@
   #next { font-size: 14px; color: var(--soft); align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
   #gear { position: absolute; right: 10px; bottom: 4px; width: 48px; height: 48px; border: 0; background: none; display: grid; place-items: center; }
   #gear canvas { width: 28px; image-rendering: pixelated; }
+  #keeps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; padding: 6px 12px 16px; } #keeps div { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 15px; font-weight: 700; } #keeps small { font-weight: 400; font-size: 13px; opacity: .7; } #keeps canvas { width: 78px; height: 78px; image-rendering: pixelated; background: #0000000A; border-radius: 14px; } #keeps .no canvas { opacity: .25; } .note { margin: 0 16px 8px; opacity: .7; }
+  .sky #gear, .planet #gear { visibility: hidden; }   /* version 115: no menu button in the magic show's clouds or on the other planet */
   dialog { width: min(100%, 520px); max-width: none; margin: auto auto 0; border: 0; padding: 22px 20px calc(env(safe-area-inset-bottom) + 20px); border-radius: 22px 22px 0 0; background: var(--disc); color: var(--ink); touch-action: pan-y; }
   dialog::backdrop { background: rgba(11, 18, 38, .45); }
   dialog[open] { animation: sheet .28s ease-out; }
@@ -108,6 +110,7 @@
 <dialog id="menu" aria-label="Menu">
   <h2>Menu</h2>
   <button class="row" id="to-shop" type="button"><span>Shop</span><b aria-hidden="true">›</b></button>
+  <button class="row" id="to-items" type="button"><span>Items</span><b aria-hidden="true">›</b></button>
   <button class="row" id="to-panel" type="button"><span>Settings</span><b aria-hidden="true">›</b></button>
   <button class="done" type="button">Done</button>
 </dialog>
@@ -116,6 +119,11 @@
   <h3>For sale</h3><div class="goods" id="for-sale"></div>
   <h3>Already yours<small>Tap a thing to put it back.</small></h3><div class="goods" id="yours"></div>
   <h3>Experiences<small>Happens right away.</small></h3><div class="goods" id="treats"></div>
+  <button class="done" type="button">Done</button>
+</dialog>
+<dialog id="items" aria-label="Items">
+  <h2><button class="back" type="button" aria-label="Back to the menu">‹</button>Items</h2>
+  <p class="note">One from each experience.</p><div id="keeps"></div>
   <button class="done" type="button">Done</button>
 </dialog>
 <dialog id="panel" aria-labelledby="panel-title">
@@ -442,7 +450,7 @@ const NEED = {   // h: hours that 1 of 5 marks lasts
   clean: { name: "Clean", h: 1.25, color: ["#0B6170", "#7FE0EA"], act: "wash", verb: "Wash", art: "wash", mark: ["..#....", ".###...", "#####..", "#####..", ".###..."] },
   health: { name: "Health", h: .75, color: ["#B32424", "#FF9A94"], act: "heal", verb: "Heal", art: "kit", mark: [".#.#...", "#####..", "#####..", ".###...", "..#...."] },
 };
-const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 114;
+const KINDS = Object.keys(NEED), ORDER = [...KINDS.filter(k => k !== "fun"), "fun"], SCHOOL = 60, OUT = 7e15, VERSION = 115;
 const fresh = () => ({ born: Date.now(), at: Date.now(), touch: Date.now(), v: { food: 2, fun: 3, study: 3, rest: 4, clean: 4, health: 5 }, fat: 0, ill: "", asleep: false, poops: [], due: [], sound: true });
 let s = fresh();
 try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && old.v) s = { ...s, ...old, v: { ...s.v, ...old.v } }; if (s.wx === "storm") s.wx = "rain"; } catch {}
@@ -1110,7 +1118,7 @@ function* dining() {
 // Like the chef they cannot be interrupted, and s.show keeps the one that is paid for until it is over. dinner holds what is on stage: kind, actors, things() on the floor, over() on top of everything
 const SHOWS = { magic: { name: "Magic show" }, spa: { name: "Spa day" }, party: { name: "Dance party" }, movie: { name: "Movie night" }, bday: { name: "Birthday party" } };
 function startShow() { if (!SHOWS[s.show]) { s.show = ""; return; } if (notNow()) return; s.asleep = false; wantsPoop = false; s.touch = Date.now(); radio.on = false; run(theater(s.show)); }
-const bare = () => document.documentElement.classList.remove("sky") || Object.assign(me, { wear: "", arms: null, light: false, lean: 0, squat: 0, shake: 0, z: 0, extra: null, fluff: 0, hidden: false, aside: 0 });
+const bare = () => document.documentElement.classList.remove("sky", "planet") || Object.assign(me, { wear: "", arms: null, light: false, lean: 0, squat: 0, shake: 0, z: 0, extra: null, fluff: 0, hidden: false, aside: 0 });
 function* theater(key) {
   const d = dinner = { kind: key, actors: [], noBed: false, band: false, t: 0, things: () => [], over: null }; if (ball.x > 22 || ball.y < floorY(.8)) Object.assign(ball, { x: owns("tv") ? 20 : 8, y: floorY(.97), z: 0, vx: 0, vy: 0 });
   yield* SHOWS[key].play(d); s.show = ""; keep(KEEPS.find(q => q[1] === key)[0]); save(); Object.assign(d, { actors: [], noBed: false, band: false, bedUp: 0, tvUp: 0, sky: 0, things: () => [], over: null }); bare(); if (SHOWS[key].after) yield* SHOWS[key].after(d); dinner = null; bare(); face({ pose: "sit", eyes: "joy", mouth: "smile" }); if (key === "party" || key === "movie") yield* tidying(4, true);
@@ -1139,7 +1147,7 @@ const STING = {
   hello(t, l) { mumble(t, pick([170, 220, 280, 330]), 2, .05 * l); }, water(t, l) { hush(t, 2.6, 1500, .05 * l); }, splash(t, l) { hush(t, .5, 900, .09 * l); bend(t, 240, 90, .2, .05 * l); }, blow(t, l) { hush(t, 7, 700, .035 * l); bend(t, 190, 196, 7, .006 * l, "sawtooth"); }, scrub(t, l) { for (let i = 0; i < 4; i++) hush(t + i * .24, .13, 2300, .04 * l); },
   zen(t, l) { [[0, 57], [.9, 64], [1.8, 69], [2.7, 72], [3.6, 71], [4.5, 64], [5.4, 67], [6.3, 69]].forEach(([a, k]) => { ding(t + a, k, 1.9, .012 * l); bend(t + a, hz(k + 12), hz(k + 12), 1, .004 * l, "sine"); }); }, ufo(t, l) { bend(t, 300, 560, 1.6, .02 * l, "sine", .04); bend(t + 1.6, 560, 420, 1.6, .018 * l, "sine", .05); }, beep(t, l) { for (let i = 0; i < 12; i++) bend(t + i * .13, hz(pick([69, 72, 76, 79])), hz(pick([67, 74, 81])), .09, .016 * l, "square"); }, rattle(t, l) { for (let i = 0; i < 16; i++) bend(t + i * .13 + rnd(0, .04), rnd(140, 230), 90, .05, .035 * l, "square"); }, wonder1(t, l) { [60, 64, 67, 71, 74, 76, 79, 83].forEach((k, i) => ding(t + i * .16, k, 1.5, .011 * l)); for (const k of [48, 55, 64]) bend(t, hz(k), hz(k), 2.8, .012 * l, "triangle", .004); }, pop2(t, l) { hush(t, .5, 900, .03 * l); for (let i = 0; i < 6; i++) bend(t + .15 + i * .09 + Math.random() * .05, 2200 + Math.random() * 900, 1800, .03, .006 * l, "sine"); }, boom2(t, l) { hush(t, 1.1, 500, .045 * l); bend(t, 120, 55, .5, .05 * l); for (let i = 0; i < 12; i++) bend(t + .2 + i * .07 + Math.random() * .05, 2000 + Math.random() * 1400, 1600, .03, .007 * l, "sine"); }, sigh(t, l) { bend(t, 420, 230, .9, .03 * l, "triangle", .01); hush(t + .05, .9, 800, .025 * l); }, bang(t, l) { hush(t, .25, 1600, .09 * l); bend(t, 300, 80, .15, .06 * l); },
   whoosh1(t, l) { air2(t, .75, 300, 1.1, .2 * l, .45, 3200); air2(t + .4, .6, 3000, .7, .06 * l, .05, 1500); },   // the confetti's rush of air, chosen by the owner (docs/designs/confetti.html): B, rising
-  lift(t, l, len = 12) { const s = noise(false), z = filter("bandpass", 250), v = audio.createGain(); z.Q.value = 1.3; z.frequency.setValueAtTime(250, t); z.frequency.exponentialRampToValueAtTime(5000, t + len); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.07 * l, t + len); v.gain.linearRampToValueAtTime(0, t + len + .4); s.connect(z).connect(v).connect(audio.destination); s.start(t, rnd(0, 2)); s.stop(t + len + .5);
+  lift(t, l, len = 19.4) { const s = noise(false), z = filter("bandpass", 250), v = audio.createGain(); z.Q.value = 1.3; z.frequency.setValueAtTime(250, t); z.frequency.exponentialRampToValueAtTime(5000, t + len); v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.07 * l, t + len); v.gain.linearRampToValueAtTime(0, t + len + .4); s.connect(z).connect(v).connect(audio.destination); s.start(t, rnd(0, 2)); s.stop(t + len + .5);
     for (const [a, k] of [[110, .012], [165, .008], [220.5, .005]]) { const o = audio.createOscillator(), w = audio.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(a * 4, t + len); w.gain.setValueAtTime(.0001, t); w.gain.exponentialRampToValueAtTime(k * l, t + len); w.gain.linearRampToValueAtTime(0, t + len + .4); o.connect(w).connect(filter("lowpass", 2000)).connect(audio.destination); o.start(t); o.stop(t + len + .5); }
     for (let a = 0, i = 0; a < len; i++) { const q = a / len; ding(t + a, [60, 64, 67, 71][i % 4] + 12 * Math.floor(q * 2.5), .4, (.002 + .008 * q * q) * l); a += .6 * (1 - q) ** 1.3 + .07; } },   // version 114: the light out of the cake builds up to the other planet: rising air, three rising tones, little bells faster and faster
   lift2(t, l) { STING.lift(t, l, 3.6); }, land(t, l) { air2(t, 2.4, 4200, .8, .14 * l, .04, 260); bend(t, 90, 50, 1.6, .04 * l, "sine"); for (const k of [57, 64, 69, 76]) bend(t + .3, hz(k), hz(k), 3, .006 * l, "triangle", .004); },   // arriving: the air falls away, a soft low thump, a wide chord
@@ -1416,11 +1424,11 @@ SHOWS.movie.play = function* (d) {
   }, 1));
   room.style.transform = ""; d.movie = false;
 };
-// The birthday party, my pet's. About 139 s: the bed, the TV, the bowl and the toy go, a long table set for six appears, soft music. Two friends come with wishes, hugs and gifts, then three more; small talk; they sit and eat. Aliens fly in through the window with lights and bring a huge cake; everybody sings. The cake opens: a point of light, white, then all colors, then faster and faster, then white over everything. When it fades they are on another planet, under ringed planets and moons. The alien who stayed by the side comes to the middle: "Oops!", another light, and they are home. Laughter, goodbyes. It leaves a little planet in the drawer
-const BIRTHDAY = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2], [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 2], [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2], [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 2.5]];   // the old birthday song, in beats
+// The birthday party, my pet's. About 139 s: the bed, the TV, the bowl and the toy go, a long table set for six appears, soft music. Two friends come with wishes, hugs and gifts, then three more; small talk; they sit and eat. Aliens fly in through the window with lights and bring a huge cake; everybody sings. The cake opens: a point of light, white, then all colors, then faster and faster, then white over everything. When it fades they are on another planet, under ringed planets and moons. The alien who stayed by the side comes to the middle: "Oops!", another light, and they are home. Laughter, goodbyes. It leaves a little planet in Items
+const BIRTHDAY = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2]];   // the old birthday song's first six notes, in beats (version 115: only those)
 function birthdaySong(t0) { const l = loudness(s.beeps); if (!l || audio?.state !== "running") return; let t = audio.currentTime + .05; for (const [k, b] of BIRTHDAY) { const n = b * .58; bloop(t, hz(k), b * .55, .045 * l); for (const z of [1, 1.005]) bend(t, hz(k) * z, hz(k) * z, n * .95, .006 * l, "sawtooth", .004); bend(t, hz(k - 12), hz(k - 12), n * .95, .007 * l, "triangle"); t += n; } }   // version 114: louder, everybody sings: the bells, two voices, one an octave lower
 function longTable(d, ty) {   // the long table: a pink cloth, six place mats with plates and silverware, confetti, balloons at both ends, gifts on the floor
-  const x0 = 7, x1 = 69, top = ty - 6, mats = [[17, top + 1.3], [38, top + 1.3], [59, top + 1.3], [15, top + 4.2], [57, top + 4.2], [65, top + 4.2]];
+  const x0 = 7, x1 = 69, top = ty - 6, mats = [[17, top + 1.3], [38, top + 1.3], [59, top + 1.3], [22, top + 4.2], [54, top + 4.2], [65, top + 4.2]];
   shade(38, ty + 4, 66); for (const x of [x0 + 2, x1 - 3]) rect("#8A5A3A", x, ty, 1.2, 5);
   rect("#E89AB0", x0, top, x1 - x0, 6); rect("#FBD3DE", x0, top, x1 - x0, 1); rect("#D7839B", x0, ty - .6, x1 - x0, 1.6); for (let i = 0; i < 16; i++) rect("#FFFFFF", x0 + 1 + i * 3.9, ty - .6, 1.6, 1.6);
   for (let i = 0; i < 26; i++) rect(["#FFD35A", "#7CD0FF", "#8CF09A", "#B98CF0", "#FFFFFF"][i % 5], x0 + 2 + chance(i, 41) * (x1 - x0 - 4), top + .4 + chance(i, 42) * 5, .6, .6);
@@ -1481,14 +1489,14 @@ function alienTown(q) {   // version 114: the other planet's town, q seconds aft
   if (q > 4) { const x = -10 + 5 * (q - 4), hop = Math.abs(Math.sin(T * 8)) * 1.2; townie(x, Y, .6, "#FFD35A", { walk: 1 }); disc("#9CF0A0", x + 7.4, Y - 1.8 - hop, 1.9); rect("#14213D", x + 8.1, Y - 2.6 - hop, .6, .6); rect("#E8E4F2", x + 1.6, Y - 5, 5, .3); }
 }
 SHOWS.bday.play = function* (d) {
-  const kinds = Object.keys(PETS).filter(k => k !== as(me, kindOf)).sort(() => Math.random() - .5).slice(0, 5), F = .6, ty = () => floorY(F), seats = [[17, .56, 0], [59, .56, 0], [15, .79, 1], [57, .79, 1], [70, .8, 1]], meet = [[21, .7], [55, .7], [8, .86], [68, .86], [52, .99]], from = [me.x, (me.y - floorY(0)) / (floorY(1) - floorY(0))];
+  const kinds = Object.keys(PETS).filter(k => k !== as(me, kindOf)).sort(() => Math.random() - .5).slice(0, 5), F = .6, ty = () => floorY(F), seats = [[17, .56, 0], [59, .56, 0], [22, .86, 1], [54, .86, 1], [70, .8, 2]], meet = [[21, .7], [55, .7], [8, .86], [68, .86], [52, .99]], from = [me.x, (me.y - floorY(0)) / (floorY(1) - floorY(0))];
   const all = kinds.map((kind, i) => ({ kind, x: -18, y: floorY(.95), flip: false, tail: "up", eyes: "open", mouth: "smile", pose: "sit", extra: [["partyhat", i % 3]], hidden: true })), wx = winX(), wy = winY();
-  const aliens = [0, 1, 2].map(i => ({ what: "alien", i, x: wx + 13, y: floorY(F), z: 0, up: [1, 1], lean: 0, glad: true, walk: false, flip: false, out: false }));
-  d.actors = all; d.gifts = 0; d.food = 0; d.eaten = 0; d.cake = 0; d.open = 0; d.orb = 0; d.white = 0; d.planet = 0; d.beam = 0; d.tune = false;
+  const aliens = [0, 1, 2].map(i => ({ kind: "cat", pose: "sit", hidden: true, what: "alien", i, x: wx + 13, y: floorY(F), z: 0, up: [1, 1], lean: 0, glad: true, walk: false, flip: false, out: false }));
+  d.actors = [...all, ...aliens]; d.gifts = 0; d.food = 0; d.eaten = 0; d.cake = 0; d.open = 0; d.orb = 0; d.white = 0; d.planet = 0; d.beam = 0; d.tune = false;
   const meX = t => t < 39 ? 44 : 38, cheer = (n = 3) => { for (const q of [me, ...all].sort(() => Math.random() - .5).slice(0, n)) if (!q.hidden) tell(q, pick(["Ha ha!", "heart", "note", "star"]), 1.5, Math.random() * .6); }, wish = (q, i) => { tell(q, "Happy birthday!", 1.6); sting("hello"); }, hug = q => { for (const p of [me, q]) as(p, () => above("heart")); play("love"); }, gift = () => { d.gifts++; sting("pop"); poofs(7, floorY(.86) - 3, 3, 5); };
-  const S = 22.6, old = n => n >= 15 ? n + S : n;   // version 114: all five friends come together and the greetings take 11 s, not 34. The times from 15 on are those of version 112, 22.6 s later than now
+  const S = 22.6, old = n => n < 15 ? n : n + S < 69.5 ? n + S : n + S + 11;   // version 115: the song is 6 notes, so 11 s less after it   // version 114: all five friends come together and the greetings take 11 s, not 34. The times from 15 on are those of version 112, 22.6 s later than now
   const lightAt = t => { const top = ty() - 18, mid = H * .45; if (t > 97) return [38, mid]; let u = part(t, 82.5, 86.5); u = u * u * (3 - 2 * u); return [38, top + (mid - top) * u]; };   // out of the cake and up to the middle
-  d.o = 0; yield* acting(d, 139 - S, [
+  d.o = 0; yield* acting(d, 139 - S - 11, [
     [0, () => { say("Happy birthday!", "fun"); play("knock"); }], [.35, () => { poofs(bed.x, bed.y, 17); if (owns("tv")) poofs(6, tvY() - 10, 6, 9); poofs(bowl.x, bowl.y - 3, 6, 8); poofs(ball.x, ball.y - 3, 4, 6); d.noBed = true; d.tidy = true; play("bounce"); }],
     [1.4, () => { poofs(38, ty() - 3, 30, 26); d.table = 1; sting("pop"); tell(me, "Wow!", 1.4); }], [2.4, () => { d.tune = true; }], [3, () => { me.extra = [["partyhat", 2]]; tell(me, "heart", 1.4); }],
     ...all.map((q, i) => [4 + i * .3, () => { q.hidden = false; if (!i) play("knock"); }]), [8, () => { all.forEach((q, i) => tell(q, "Happy birthday!", 1.1, i * .4)); sting("crowd"); sting("hello"); }], [10, () => tell(me, "Thank you!", 1.4)], [10.6, () => { for (const q of [me, ...all]) as(q, () => above("heart")); play("love"); }],
@@ -1497,16 +1505,16 @@ SHOWS.bday.play = function* (d) {
     [37.6, () => { say("Let's eat!", "food"); }],
     [41.6, () => { d.food = 1; poofs(38, ty() - 5, 26, 18); sting("pop"); }], [44, () => cheer(3)], [47, () => cheer(4)], [50, () => cheer(3)], [53, () => { cheer(5); sting("giggle"); }],
     [56, () => { sting("ufo"); say("What's that?", "fun"); for (const q of [me, ...all]) tell(q, "?", 1.5, Math.random() * .4); d.tune = false; }], [58, () => { for (const q of aliens) q.out = true; glints(wx + 13, wy + 12, 9, 8); sting("beep"); }],
-    [64, () => { d.cake = 1; poofs(38, ty() - 4, 14, 14); sting("tada"); sting("crowd"); sting("whoosh1"); say("A cake!", "food"); for (const q of [me, ...all]) tell(q, "Wow!", 1.4, Math.random() * .5); }], [64.9, () => { sting("crowd"); for (const q of [me, ...all]) as(q, () => above(pick(["star", "heart"]))); }], [65.6, () => { birthdaySong(); }], [80.5, () => { cheer(6); sting("crowd"); }],
-    [81.5, () => { sting("spell"); tell(me, "?", 1.4); }], [82.5, () => sting("whoosh1")], [84, () => sting("lift")], [96, () => sting("whoosh2")], [97, () => { sting("land"); sting("city"); }], [112.6, () => sting("lift2")], [116.4, () => sting("whoosh2")], [117.2, () => sting("land")],
+    [64, () => { d.cake = 1; poofs(38, ty() - 4, 14, 14); sting("tada"); sting("crowd"); sting("whoosh1"); say("A cake!", "food"); for (const q of [me, ...all]) tell(q, "Wow!", 1.4, Math.random() * .5); }], [64.9, () => { sting("crowd"); for (const q of [me, ...all]) as(q, () => above(pick(["star", "heart"]))); }], [65.6, () => { birthdaySong(); sting("lift"); }], [80.5, () => { cheer(6); sting("crowd"); }],
+    [81.5, () => { sting("spell"); tell(me, "?", 1.4); }], [82.5, () => sting("whoosh1")], [96, () => sting("whoosh2")], [97, () => { sting("land"); sting("city"); document.documentElement.classList.add("planet"); }], [112.6, () => sting("lift2")], [116.4, () => sting("whoosh2")], [117.2, () => sting("land")],
     ...TOWNCARS.map(([dir, q0, sp]) => [97 + q0 + (W / 2 + 14) / sp - .6, () => sting(dir > 0 ? "zoom" : "zoomL")]).filter(c => c[0] < 112.6), ...[98.6, 102.2, 105.8, 109.4].map(a => [a, () => sting("sip")]), ...[99.5, 104.5, 108.5, 111].map(a => [a, () => sting("chat")]),
     [104.6, () => { tell(all[1], "Hi!", 1.4); tell(all[3], "Hi!", 1.4, .3); }], [106.8, () => { sting("coo"); tell(all[0], "heart", 1.4); tell(all[2], "Aww!", 1.4, .3); }], [109.6, () => tell(me, "Coffee!", 1.4)], [110.2, () => { sting("honk"); tell(all[4], "Ha ha!", 1.4); }], [97, () => { d.planet = 1; d.sky = 1; d.cake = 0; d.table = 0; d.gifts = 0; for (const q of aliens) if (q.i < 2) q.out = false; }], [100.5, () => { for (const q of [me, ...all]) tell(q, pick(["?", "Wow!", "star"]), 1.6, Math.random() * 1.2); sting("wonder1"); }],
     [103.5, () => { tell(me, "Where are we?", 2); play("think"); }], [106, () => { for (const q of all.slice(0, 3)) tell(q, "?", 1.5, Math.random() * .5); }], [111.4, () => { tell(aliens[2], "Oops!", 2); sting("boing"); }], [113, () => sting("spell")],
-    [117, () => { d.planet = 0; d.sky = 0; d.table = 1; d.gifts = 5; d.food = 0; aliens[2].out = false; }], [119.6, () => { for (const q of [me, ...all]) tell(q, "Ha ha!", 1.6, Math.random() * .8); sting("giggle"); sting("crowd"); }], [122, () => cheer(5)],
+    [117, () => { document.documentElement.classList.remove("planet"); d.planet = 0; d.sky = 0; d.table = 1; d.gifts = 5; d.food = 0; aliens[2].out = false; }], [119.6, () => { for (const q of [me, ...all]) tell(q, "Ha ha!", 1.6, Math.random() * .8); sting("giggle"); sting("crowd"); }], [122, () => cheer(5)],
     ...all.map((q, i) => [125.4 + i * 1.6, () => { tell(q, "Bye!", 1.4); tell(me, "Bye!", 1.1, .3); if (!i) sting("hello"); }]),
     [134.4, () => { poofs(38, ty() - 3, 30, 26); d.table = 0; d.gifts = 0; d.tune = false; play("bounce"); }], [135.4, () => { poofs(bed.x, bed.y, 17); poofs(bowl.x, bowl.y - 3, 6, 8); poofs(ball.x, ball.y - 3, 4, 6); d.noBed = false; d.tidy = false; play("bounce"); const was = { ...s.v }; add("fun", 3); add("rest", -.8); save(); arrows(was); }],
-    [136.4, () => { keep("planet"); say("A little planet for the drawer!", "fun"); tell(me, "heart", 1.6); }],
-    ].map(([a, f]) => [a - S, f]),
+    [136.4, () => { keep("planet"); say("A little planet for my items!", "fun"); tell(me, "heart", 1.6); }],
+    ].map(([a, f]) => [a < 69.5 ? a - S : a - S - 11, f]),
   ], n => {
     const t = d.o = old(n);
     const F2 = floorY(F); d.beam = part(t, 56.4, 58) * (1 - part(t, 66, 68)); d.orb = t < 82.5 ? 0 : t < 97 ? 1 : t < 112.6 ? 0 : t < 117 ? 1 : 0; d.open = part(t, 81.5, 82.8) * (t < 97 ? 1 : 0);
@@ -1516,7 +1524,7 @@ SHOWS.bday.play = function* (d) {
     if (t > 3) me.extra = [["partyhat", 2]];
     all.forEach((q, i) => { if (q.hidden) return; const t0 = 4 + i * .3, [mx, my] = meet[i], [sx, sy, front] = seats[i], go2 = i < 2 ? 37.6 + i * .5 : 38.2 + (i - 2) * .5;
       if (t < go2) { along(q, t, [[t0, -18, .95], [t0 + 3.4, mx, my]]); if (t > t0 + 3.4) { q.pose = "sit"; q.flip = mx < 38; } }
-      else if (t < 125.4 + i * 1.6) { along(q, t, [[go2, mx, my], [go2 + 2.6, sx, sy]]); if (t > go2 + 2.6) { q.pose = "sit"; q.flip = !!front && sx > 38 && !(t > 97 && t < 117); } }
+      else if (t < 125.4 + i * 1.6) { along(q, t, [[go2, mx, my], [go2 + 2.6, sx, sy]]); if (t > go2 + 2.6) { const home = !(t > 97 && t < 117); q.pose = front === 1 && home ? "back" : "sit"; q.flip = front === 2 && home; } }   // across the table: the near side seen from behind
       else { along(q, t, [[125.4 + i * 1.6, sx, sy], [126 + i * 1.6, sx, .95], [128.8 + i * 1.6, -20, .95]], 8); if (t > 128.6 + i * 1.6) q.hidden = true; }
       q.eyes = t > 97 && t < 108 ? (Math.floor(t * 1.3 + i) % 2 ? "side" : "open") : "joy"; q.mouth = t > 43 && t < 55 && Math.floor(t * 3 + i) % 2 ? "open" : "smile"; });
     // the hugs: the one who wishes leans to my pet
@@ -1947,8 +1955,8 @@ function showPanel() {
   const w = realWeather(); $("now").textContent = `${w.known ? "Really outside: " + (w.word + ", " + w.temp + ". ") : "Weather not available right now. "}${turn.join(", ")}${turn.length ? "." : ""}`;
 }
 // The menu at the bottom right: the shop and the settings. One sheet at a time
-const SHEETS = ["menu", "shop", "panel"].map($), openSheet = id => { for (const d of SHEETS) if (d.open) d.close(); if (id === "panel") showPanel(); if (id === "shop") showShop(); $(id).showModal(); $(id).scrollTop = 0; play("click"); };
-$("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEventListener("click", () => openSheet("shop")); $("to-panel").addEventListener("click", () => openSheet("panel"));
+const SHEETS = ["menu", "shop", "items", "panel"].map($), openSheet = id => { for (const d of SHEETS) if (d.open) d.close(); if (id === "panel") showPanel(); if (id === "shop") showShop(); if (id === "items") showItems(); $(id).showModal(); $(id).scrollTop = 0; play("click"); };
+$("gear").addEventListener("click", () => openSheet("menu")); $("to-shop").addEventListener("click", () => openSheet("shop")); $("to-panel").addEventListener("click", () => openSheet("panel")); $("to-items").addEventListener("click", () => openSheet("items"));
 for (const d of SHEETS) {   // a sheet follows a finger that pulls it down from its top, and closes when let go far enough down or with a flick
   let y0 = null, dy = 0, t0 = 0; const back = () => { d.style.transition = "transform .2s ease-out"; d.style.transform = ""; };
   d.addEventListener("touchstart", e => { y0 = d.scrollTop <= 0 && !document.documentElement.classList.contains("turned") && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; t0 = performance.now(); d.style.transition = "none"; }, { passive: true });
@@ -2044,28 +2052,22 @@ const winY = () => Math.max(horizon - 40, 27);
 let buzz = 0, buzzAt = 0;   // the phone ringing on its stand: since when, and when it rings next
 let galaxy = 0, galaxyTo = 0;   // the view out of the window turned into the other planet, by the little planet from the birthday party
 const lampOn = dark => outNow() ? !!s.school.lamp : s.lamp && s.lamp.dark === dark ? s.lamp.on : dark;
-// The drawer of keepsakes ("snippets"): one from each experience. Closed, only its handle shows at the left, low on the screen; a swipe to the right (or a tap on the handle) opens it across, a swipe to the left or a tap outside closes it. Option D of docs/designs/drawer.png: one slim shelf of light wood, a label under each cubby
+// The keepsakes ("snippets"): one from each experience, shown under Items in the menu (version 115; it was a drawer at the bottom of the room before)
 const KEEPS = [["hat", "magic"], ["book", "chef"], ["disco", "party"], ["cucumber", "spa"], ["doll", "movie"], ["planet", "bday"]];
 const keep = k => { s.keeps ||= []; if (!s.keeps.includes(k)) { s.keeps.push(k); save(); } };
-const drawer = { at: 0, want: 0, drag: null };   // at: how far open, 0 to 1
-const drawerY = () => H - 15;
-function keepsake(k, x, y, n) {   // the keepsakes, about 5 wide, standing on (x, y)
-  const R = (c, a, b, w, h) => rect(n(c), x + a, y + b, w, h), D = (c, a, b, r) => disc(n(c), x + a, y + b, r);
+const KEEPNAME = { hat: ["Top hat", "Magic show"], book: ["Cookbook", "Chef dinner"], disco: ["Disco ball", "Dance party"], cucumber: ["Cucumber", "Spa day"], doll: ["Scary doll", "Movie night"], planet: ["Little planet", "Birthday party"] };
+function keepsake(k, x, y, n, c = g, u = unit) {   // the keepsakes, about 5 wide, standing on (x, y), drawn on c at u screen pixels to an art pixel
+  const P = v => Math.round(v * u), R = (col, a, b, w, h) => { c.fillStyle = n(col); c.fillRect(P(x + a), P(y + b), P(x + a + w) - P(x + a), P(y + b + h) - P(y + b)); }, D = (col, a, b, r) => { for (let j = -Math.ceil(r * DK); j <= r * DK; j++) { const q = 1 - ((j + .5) * FP / r) ** 2; if (q > 0) { const w = Math.sqrt(q) * r; R(col, a - w, b + j * FP, 2 * w, FP); } } };
   if (k === "hat") { R("#1E1A2C", -3, -1, 6, 1); R("#2A2540", -2, -6, 4, 5); R("#D94A5C", -2, -2.6, 4, .9); R("#4A4466", -2, -6, .6, 5); }
   if (k === "book") { R("#B8434F", -2.4, -6, 4.8, 6); R("#F3E6D0", 1.8, -5.6, .6, 5.4); R("#FFE9A8", -1.3, -4.4, 2.2, .5); D("#FFE9A8", -.2, -2.6, .9); R("#8E2F3A", -2.4, -6, .5, 6); }
   if (k === "disco") { D("#9AA3C0", 0, -2.8, 2.8); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) R("#E8ECF8", -2.2 + i * 1.1, -5 + j * 1.1, 1, 1); R("#6F7896", -.15, -7, .3, 1.4); }
   if (k === "cucumber") { D("#3E8F4A", 0, -2.6, 2.6); D("#CFEFB0", 0, -2.6, 2.1); for (const [a, b] of [[-.8, -.5], [.8, -.5], [0, .8], [-.6, .6], [.6, .6]]) D("#F2FBE4", a, -2.6 + b, .3); }
   if (k === "doll") { R("#3B2236", -2, -3.4, 4, 3.4); D("#F2E6E0", 0, -5.2, 2); R("#1A1018", -1.2, -5.8, .8, .9); R("#1A1018", .4, -5.8, .8, .9); R("#B0383E", -.6, -4.2, 1.2, .3); R("#5A2A20", -2.2, -7.4, 4.4, 1.2); R("#5A2A20", -2.4, -6.6, .8, 2.4); R("#5A2A20", 1.6, -6.6, .8, 2.4); }
-  if (k === "planet") { D("#7A4FC8", 0, -3, 2.4); D("#A07AE8", -.6, -3.6, 1.1); g.strokeStyle = n("#F2C8FF"); g.lineWidth = px(.55); g.beginPath(); g.ellipse(px(x), px(y - 3), px(4), px(1.1), -.25, 0, 7); g.stroke(); D("#7A4FC8", .3, -2.4, 1.3); }
+  if (k === "planet") { D("#7A4FC8", 0, -3, 2.4); D("#A07AE8", -.6, -3.6, 1.1); c.strokeStyle = n("#F2C8FF"); c.lineWidth = P(.55); c.beginPath(); c.ellipse(P(x), P(y - 3), P(4), P(1.1), -.25, 0, 7); c.stroke(); D("#7A4FC8", .3, -2.4, 1.3); }
 }
-function drawDrawer() {
-  drawer.at += clamp(drawer.want - drawer.at, -dt * 5, dt * 5); const o = drawer.drag ? drawer.drag.at : drawer.at, y = drawerY(), n = c => mix(c, "#2A2050", dim * .35), w = 62.4, x = -w + 4 + o * (w - 4);   // it ends before the menu button
-  if (o > .01) { g.globalAlpha = .2 * o; rect("#140A1E", x, y + 1, w + 2, 13); g.globalAlpha = 1; }
-  rect(n("#C9A070"), x, y, w, 12); rect(n("#E6C494"), x + .4, y + .4, w - .8, .6);
-  KEEPS.forEach(([k], i) => { const a = x + 1.4 + i * 10; rect(n("#A87C50"), a, y + 1.4, 9.4, 8.6); rect(n("#B88A5C"), a + .4, y + 1.8, 8.6, 7.8); if (s.keeps?.includes(k)) { keepsake(k, a + 4.7, y + 9.2, n); rect(n("#FFF6E4"), a + 2.4, y + 10.4, 4.6, 1); } else { g.globalAlpha = .35; rect(n("#8A6040"), a + 2.4, y + 10.4, 4.6, 1); g.globalAlpha = 1; } });
-  rect(n("#8A6040"), x + w, y + 4.6, 2.2, 2.8); rect(n("#C9A070"), x + w + 1.4, y + 3.4, 1.2, 5.2);   // the handle
+function showItems() {   // the Items sheet: each keepsake, or a faint one with the experience it comes with
+  $("keeps").replaceChildren(...KEEPS.map(([k]) => { const have = s.keeps?.includes(k), [name, from] = KEEPNAME[k], c = document.createElement("canvas"), box = document.createElement("div"); c.width = c.height = 120; const x = c.getContext("2d"); keepsake(k, 6, 9.6, q => q, x, 10); box.className = have ? "" : "no"; box.append(c, Object.assign(document.createElement("span"), { textContent: have ? name : "?" }), Object.assign(document.createElement("small"), { textContent: have ? from : "Comes with " + from })); return box; }));
 }
-const onHandle = (x, y) => x < drawer.at * 58 + 8 && y > drawerY() - 2 && y < drawerY() + 14;
 let hold = null, pull = null, lift = 0;   // pull: a finger on the window. lift: how far the window is open, 0 to 1
 const at = e => {
   if (turn) { const [x, y] = turn < 0 ? [innerHeight - e.clientY, e.clientX] : [e.clientY, innerWidth - e.clientX]; return [x / room.clientWidth * W, y / room.clientHeight * (H + EX)]; }
@@ -2073,7 +2075,6 @@ const at = e => {
 };
 room.addEventListener("pointerdown", e => {
   const [x, y] = at(e); touch(); room.setPointerCapture(e.pointerId);
-  if (drawer.at > .5 || onHandle(x, y)) { if (drawer.at > .5 && !(y > drawerY() - 1 && y < drawerY() + 13)) { drawer.want = 0; play("click"); return; } drawer.drag = { x0: x, at: drawer.at, moved: false }; return; }   // the drawer first: its handle, or anywhere while it is open
   // A dust bunny is small and a fingertip is not: it gets every tap up to 10 pixels away, before the pets, unless the toy or a poop is nearer
   const grip = Math.hypot(x - ball.x, y - (ball.y - ball.z - 4)), off = d => { const [a, b] = dustAt(d); return Math.hypot(x - a, y - b + 4); }, fluff = (s.dust || []).filter(d => off(d) < 10).sort((a, b) => off(a) - off(b))[0], dusty = fluff && off(fluff) < grip;
   if (grip < 8 && !dusty) { hold = { x, y, t: performance.now(), vx: 0, vy: 0 }; Object.assign(ball, { held: true, vx: 0, vy: 0, vz: 0 }); return; }
@@ -2111,10 +2112,8 @@ room.addEventListener("pointerdown", e => {
 // Swipe the window up to open it, down to shut it. A tap goes to the next weather on the list, and after the last one to the game's own again
 const slide = open => { if (!!s.ajar === open) return; s.ajar = open; say(open ? "Fresh air" : "Window shut", mood()[1]); play("click"); save(); };
 const nextSky = () => { const ring = ["own", ...Object.keys(SKIES)], next = ring[(Math.max(0, ring.indexOf(skyMode())) + 1) % ring.length]; s.wx = next; skyAt = -9; hurry = T + 3; say(next === "own" ? "Game weather" : SKIES[next].word, mood()[1]); play("click"); save(); };
-room.addEventListener("pointerup", () => { const k = drawer.drag; if (k) { drawer.drag = null; drawer.at = k.at; drawer.want = k.moved ? (k.at > (drawer.want ? .7 : .3) ? 1 : 0) : drawer.want ? 0 : 1; play("click"); } });
 room.addEventListener("pointerup", () => { if (pull) nextSky(); pull = null; }); room.addEventListener("pointercancel", () => { pull = null; });
 room.addEventListener("pointermove", e => {
-  if (drawer.drag) { const [x] = at(e), k = drawer.drag; if (Math.abs(x - k.x0) > 1.5) k.moved = true; k.at = clamp(drawer.at + (x - k.x0) / 56, 0, 1); return; }
   if (pull) { const [x, y] = at(e), up = pull[1] - y; if (Math.abs(up) > 4) { pull = null; slide(up > 0); } else if (Math.abs(x - pull[0]) > 5) pull = null; return; }
   if (!hold) return; const [x, y] = at(e), t = performance.now(), d = Math.max(8, t - hold.t) / 1000;
   hold.vx = hold.vx * .6 + (x - hold.x) / d * .4; hold.vy = hold.vy * .6 + (y - hold.y) / d * .4; Object.assign(hold, { x, y, t });
@@ -3068,7 +3067,6 @@ function paint() {
   for (let i = 0; i < 26; i++) { const a = (grain(i, 1) * W + T * (.5 + grain(i, 2))) % W, b = 18 + (grain(i, 3) * (H - 40) + Math.sin(T * .4 + i) * 3); light(a, b, .9 + grain(i, 4), dark ? "255,214,150" : "255,255,240", .25 + .4 * grain(i, 5) * (.5 + .5 * Math.sin(T + i * 2))); }
   }
   if (s.asleep) { g.fillStyle = "rgba(11,18,38,.34)"; g.fillRect(0, 0, room.width, room.height); for (const b of bits) if (b.art === "z" || b.art === "zs") { const c = ART[b.art]; g.globalAlpha = clamp((b.life - b.age) * 2, 0, 1); draw(c, b.x - c.width / 2, b.y - c.height / 2); g.globalAlpha = 1; } }
-  drawDrawer();
 }
 const WEIGHT = sprite([".KK...KK.", "KLBKKKLBK", "KBBWWWBBK", "KBBKKKBBK", ".KK...KK."], { K: "#14213D", B: "#3C63CF", L: "#86A6F5", W: "#DDE5F2" }), ARMS = {};
 // Short little arms, hardly more than a paw: down, to the side, up
