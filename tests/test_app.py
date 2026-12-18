@@ -229,8 +229,9 @@ def test_roomba(b):
 
 def test_v117(b):
     g = page(b, "2027-05-10T13:00"); g.evaluate(GOOD + "s.owned=['bed','roomba','books'];run((function*(){cat.x=20;cat.y=floorY(.9);face({pose:'sit'});yield* wait(999)})());0"); g.wait_for_timeout(300)
-    inside = "(()=>{const t=T;let n=0,hit=0;for(const p of [[[.3,.6]],[[.9,.15]],[[.55,.95]],[[.85,.7]]]){s.poops=p;s.dust=[];s.crumbs=[];s.litter=[];bot.out=false;startBot();for(let i=0;i<4000&&bot.out;i++){T+=1/60;dt=1/60;botStep();n++;if(Math.abs(bot.x-bed.x)<19&&bot.y>bed.y-10&&bot.y<bed.y+4)hit++}}T=t;return [n,hit]})()"
-    k = g.evaluate(inside); check(k[1] == 0 and k[0] > 50, f"the roomba goes around the bed, never over it ({k[1]} of {k[0]} steps on it)")
+    inside = "(()=>{const t=T;let n=0,hit=0,back=0;for(const p of [[[.3,.6]],[[.9,.15]],[[.55,.95]],[[.85,.7]],[[.1,.3]]]){s.poops=p;s.dust=[];s.crumbs=[];s.litter=[];bot.out=false;bot.via=null;startBot();for(let i=0;i<6000&&bot.out;i++){T+=1/60;dt=1/60;botStep();n++;if(bot.lift>.05)hit++}if(!bot.out&&!s.poops.length)back++}T=t;return [n,hit,back]})()"
+    k = g.evaluate(inside); check(k[1] == 0 and k[2] == 5, f"the roomba goes around the bed and finishes every trip ({k[2]} of 5, {k[1]} steps up on the bed)")
+    k = g.evaluate("(()=>{const t=T;s.poops=[];s.litter=[[bed.x+4,(bed.y-floorY(0))/(floorY(1)-floorY(0)),0]];bot.out=false;bot.via=null;startBot();let up=0;for(let i=0;i<6000&&bot.out;i++){T+=1/60;dt=1/60;botStep();up=Math.max(up,bot.lift)}T=t;return [up,s.litter.length,bot.out]})()"); check(k[0] > .9 and k[1] == 0 and not k[2], "with something on the bed it climbs up, cleans it and comes back")
     q = g.evaluate("(()=>{const r=room.getBoundingClientRect();return [r.left+(winX()+33)/W*r.width,r.top+(winY()+12)/(H+EX)*r.height]})()"); g.mouse.click(*q); g.wait_for_timeout(200); check(g.evaluate("jig('books')!==0||T-jiggle.books<.5"), "a tap on the books makes them shake")
     g.wait_for_function("bookOut", timeout=20000); check(True, "he takes a book from the shelf"); g.wait_for_function("book", timeout=20000); check(True, "and reads it"); g.close()
 
